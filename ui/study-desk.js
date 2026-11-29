@@ -224,6 +224,7 @@
     function render(focus) {
       derive(); renderChrome(); renderSidebar(); renderMain();
       if (focus) { var hd = main.querySelector("h1"); if (hd) { hd.setAttribute("tabindex", "-1"); hd.focus({ preventScroll: true }); } window.scrollTo(0, 0); }
+      if (state.focusSection) { var sec = document.getElementById(state.focusSection); if (sec) sec.scrollIntoView({ block: "start" }); state.focusSection = null; }
       if (state.focusLesson) { var el = document.getElementById("lesson-" + state.focusLesson); if (el) el.scrollIntoView({ block: "start" }); state.focusLesson = null; }
     }
 
@@ -1073,6 +1074,116 @@
         tools, count, list]);
       paint();
     }
+    function renderDiagram(d) {
+      var fig = h("figure", { class: "sd-diagram sd-diagram-" + (d.kind || "flow") });
+      fig.setAttribute("aria-label", d.title || "Diagram");
+      if (d.kind === "class") {
+        (d.boxes || []).forEach(function (box) {
+          var card = h("div", { class: "sd-classbox" }, h("strong", { text: box.name }));
+          if (box.fields && box.fields.length) card.appendChild(h("ul", null, box.fields.map(function (f) { return h("li", { text: f }); })));
+          if (box.methods && box.methods.length) card.appendChild(h("ul", null, box.methods.map(function (m) { return h("li", { text: m }); })));
+          fig.appendChild(card);
+        });
+        (d.relations || []).forEach(function (r) { fig.appendChild(h("p", { class: "sd-rel", text: r })); });
+      } else {
+        fig.appendChild(h("ol", { class: "sd-seq" }, (d.steps || []).map(function (s) { return h("li", { text: s }); })));
+      }
+      if (d.title) fig.appendChild(h("figcaption", { text: d.title }));
+      return fig;
+    }
+    function topicPageFor(found) {
+      var pages = opts.topicPages || {};
+      if (pages[found.entry.id]) return { page: pages[found.entry.id], focus: null };
+      if (found.topic && pages[found.topic.id]) return { page: pages[found.topic.id], focus: found.entry === found.topic ? null : found.entry.id };
+      return null;
+    }
+    function renderTopicPage(found, packed) {
+      var page = packed.page, e = found.entry, st = entryStatus(e);
+      if (packed.focus) state.focusSection = packed.focus;
+      var days = (e.days && e.days.length) ? e.days : (found.topic.days || []);
+      var n = days[0];
+      var sess = n && derived.res.sessions[n - 1];
+      add(main, [h("header", { class: "sd-hero" },
+        h("p", { class: "sd-eyebrow", text: found.subject.title + (e !== found.topic ? " · " + found.topic.title : "") }),
+        h("h1", { text: e.title }),
+        h("div", { class: "sd-meta" }, depthPill(page.depth || e.depth), statusPill(st), dayLinks(days)),
+        h("p", null, h("a", { href: "#index", text: "Back to the index" })))]);
+      add(main, [h("section", { class: "sd-card" }, h("h2", { text: "Why interviewers ask" }), h("p", { text: page.why }))]);
+      (page.sections || []).forEach(function (sec) {
+        var block = h("section", { class: "sd-card", id: sec.id }, h("h2", { text: sec.title }));
+        (sec.paragraphs || []).forEach(function (p) { block.appendChild(h("p", { text: p })); });
+        main.appendChild(block);
+      });
+      add(main, [h("section", { class: "sd-card sd-visual" }, h("h2", { text: "1-minute visual summary" }), h("p", { text: page.visual }))]);
+      if (page.diagram) main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Diagram" }), renderDiagram(page.diagram)));
+      if (page.code) {
+        var code = page.code;
+        main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Runnable Java 21" }),
+          h("p", { text: "From the repo root, with JDK 21:" }),
+          h("pre", { class: "sd-code", tabindex: "0" }, h("code", { text: code.run })),
+          h("p", { class: "sd-muted", text: code.file }),
+          h("pre", { class: "sd-code", tabindex: "0", role: "region", "aria-label": "Java source" }, h("code", { text: code.text })),
+          h("h3", { text: "Expected output" }),
+          h("pre", { class: "sd-code", tabindex: "0", "aria-label": "Expected output" }, h("code", { text: code.expected }))));
+      }
+      main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Common mistakes" }), h("ul", null, (page.mistakes || []).map(function (t) { return h("li", { text: t }); }))));
+      main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Production failures" }), h("ul", null, (page.failures || []).map(function (t) { return h("li", { text: t }); }))));
+      var trades = h("section", { class: "sd-card" }, h("h2", { text: "Trade-offs" }));
+      (page.tradeoffs || []).forEach(function (t) {
+        trades.appendChild(h("article", { class: "sd-trade" }, h("h3", { text: t.choice }),
+          h("p", null, h("strong", { text: "Use when " }), t.use),
+          h("p", null, h("strong", { text: "Avoid when " }), t.avoid),
+          h("p", null, h("strong", { text: "Alternative " }), t.alternative)));
+      });
+      main.appendChild(trades);
+      var qa = h("section", { class: "sd-card" }, h("h2", { text: "Interview questions" }), h("p", { class: "sd-muted", text: "Each one has a 30-second answer, a senior answer, follow-ups, and a red flag." }));
+      (page.questions || []).forEach(function (item, i) {
+        var body = h("div", null,
+          h("p", { class: "sd-muted", text: "30-second answer" }), h("p", { text: item.short }),
+          h("p", { class: "sd-muted", text: "Senior answer" }), h("p", { text: item.senior }),
+          h("p", { class: "sd-muted", text: "Follow-ups" }),
+          h("ul", null, (item.followups || []).map(function (f) { return h("li", null, h("strong", { text: f.q + " " }), f.a); })),
+          h("p", { class: "sd-callout sd-callout-warn", text: "Do not say: " + item.red }));
+        qa.appendChild(h("details", { class: "sd-qa", open: i === 0 ? true : null }, h("summary", null, h("span", { class: "sd-pill", text: item.level }), " " + (i + 1) + ". " + item.q), body));
+      });
+      main.appendChild(qa);
+      main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Quick revision" }), h("ul", null, (page.revision || []).map(function (t) { return h("li", { text: t }); }))));
+      var prompt = h("textarea", { class: "sd-notes-ta", id: "sd-deep-prompt", readonly: "readonly", rows: "8" });
+      prompt.value = page.prompt || "";
+      var copyStatus = h("p", { class: "sd-muted", id: "sd-copy-status", "aria-live": "polite" });
+      var copy = h("button", { type: "button", class: "sd-btn", text: "Copy deep-learn prompt" });
+      copy.addEventListener("click", function () {
+        var done = function (ok) { copyStatus.textContent = ok ? "Copied" : "Select the prompt and copy it."; if (!ok) { prompt.focus(); prompt.select(); } };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(prompt.value).then(function () { done(true); }, function () { done(false); });
+        else done(false);
+      });
+      main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Deep-learn prompt" }), h("p", { class: "sd-muted", text: "Paste this into any model. It does not call an API and it contains no key." }), prompt, copy, copyStatus));
+      if (page.docs && page.docs.length) main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Sources" }), h("ul", { class: "sd-links" }, page.docs.map(function (d) { return h("li", null, h("a", { href: d.url, target: "_blank", rel: "noopener", text: d.title + " ↗" })); }))));
+      if (sess) {
+        var ta = h("textarea", { class: "sd-notes-ta", id: "sd-notes-ta", rows: "8", placeholder: "Your own words for this topic. Saved with this session's notes." });
+        var key = "n-" + sess.id;
+        ta.value = state.drafts[key] != null ? state.drafts[key] : (data.progress.notes[sess.id] || "");
+        var status = h("p", { class: "sd-muted", id: "sd-notes-status", "aria-live": "polite" });
+        ta.addEventListener("input", function () {
+          state.drafts[key] = ta.value; status.textContent = "Saving…";
+          var pn = state.pendingNotes[key] || (state.pendingNotes[key] = {});
+          clearTimeout(pn.timer);
+          pn.save = function () {
+            var text = state.drafts[key] != null ? state.drafts[key] : ta.value;
+            delete state.drafts[key];
+            emit({ type: "note", key: sess.id, text: text }).then(function (r) {
+              var el = document.getElementById("sd-notes-status");
+              if (el) el.textContent = r && r.ok === false ? "Not saved: " + (r.reason || "error") : "Saved";
+            });
+          };
+          pn.timer = setTimeout(function () { delete state.pendingNotes[key]; pn.save(); }, 600);
+        });
+        ta.addEventListener("blur", flushNotes);
+        main.appendChild(h("section", { class: "sd-card sd-mynotes-card" }, h("label", { for: "sd-notes-ta", class: "sd-h2label", text: "My notes" }),
+          h("p", { class: "sd-muted", text: "This is the same box as session " + n + " My notes. It is saved in your existing progress, not in a new store." }),
+          ta, status, h("p", null, h("a", { href: "#day-" + n + "/my-notes", text: "Open it on the session page" }))));
+      }
+    }
     function viewTopic(id) {
       var found = findRoadEntry(id);
       if (!found) {
@@ -1080,6 +1191,8 @@
         add(main, [h("h1", { text: "No topic with that id" }), h("p", null, h("a", { href: "#index", text: "Back to the index" }))]);
         return;
       }
+      var packed = topicPageFor(found);
+      if (packed) return renderTopicPage(found, packed);
       var e = found.entry, st = entryStatus(e);
       add(main, [h("header", { class: "sd-hero" },
         h("p", { class: "sd-eyebrow", text: found.subject.title + (found.entry !== found.topic ? " · " + found.topic.title : "") }),
