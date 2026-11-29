@@ -34,11 +34,13 @@ const visuals = {
   'hld-ride-sharing': 'Draw fast-moving GPS markers over regional cells and a separate durable assignment record. Several riders can see one driver dot, while only one valid reservation can become an assignment.'
 };
 
-export function hldPage(id, { title, why, sections, steps, questions, mistakes, failures, tradeoffs, revision, docs, code, videos }) {
+export function hldPage(id, { title, why, sections, steps, diagram, questions, mistakes, failures, tradeoffs, revision, docs, code, videos }) {
+  const sequence = { kind: 'sequence', title, steps };
   return {
     id, why, sections,
     visual: visuals[id],
-    diagram: { kind: 'sequence', title, steps },
+    diagram: diagram || sequence,
+    ...(diagram && { sequence }),
     ...(code && { code }),
     mistakes, failures,
     tradeoffs: tradeoffs.map(([choice, use, avoid, alternative]) => ({ choice, use, avoid, alternative })),

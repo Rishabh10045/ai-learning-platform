@@ -10,6 +10,10 @@ const outline = [
   ['failure', '37–45 min · Test failures and justify the next scale step']
 ];
 
+function componentDiagram(names, relations) {
+  return { kind: 'class', title: 'System components', boxes: names.map(name => ({ name })), relations };
+}
+
 function designCase(id, data) {
   return hldPage(id, {
     ...data,
@@ -21,6 +25,15 @@ function designCase(id, data) {
 const cases = {
   'hld-url-shortener': {
     title: 'URL shortener',
+    diagram: componentDiagram(
+      ['Browser', 'Regional gateway', 'Link service', 'Redirect cache', 'Link DB', 'Click event stream'],
+      [
+        'Browser → Regional gateway · creates or resolves a link',
+        'Regional gateway → Link service · routes requests',
+        'Link service → Redirect cache · reads and invalidates mappings',
+        'Link service → Link DB · reads misses and conditionally inserts codes',
+        'Link service → Click event stream · publishes redirect analytics asynchronously'
+      ]),
     why: 'This case asks a senior engineer to make a simple read-heavy API robust under collision, deletion, abuse and viral traffic while keeping redirect latency measurable.',
     requirements: [
       'Create a short link to an HTTP(S) destination, resolve it, and let its authenticated owner disable it. Clarify editable versus immutable links, expiry and private links. For this design redirects are public, destinations mutable and detailed analytics asynchronous.',
@@ -138,6 +151,19 @@ const cases = {
     docs: [doc('IETF RFC 9110 · Redirection','https://www.rfc-editor.org/rfc/rfc9110.html#name-redirection-3xx'),doc('PostgreSQL · Unique indexes','https://www.postgresql.org/docs/current/indexes-unique.html')]
   },
   'hld-bookmyshow': {
+    diagram: componentDiagram(
+      ['Ticket buyer', 'Catalogue and search', 'Seat-map cache', 'Sale admission gate', 'Inventory service', 'Show database', 'Payment service', 'Payment provider', 'Booking events', 'Ticket worker'],
+      [
+        'Ticket buyer → Catalogue and search · browses shows and seat maps',
+        'Catalogue and search → Seat-map cache · reads advisory availability',
+        'Ticket buyer → Sale admission gate · requests a hold',
+        'Sale admission gate → Inventory service · forwards admitted claims',
+        'Inventory service → Show database · commits the hold or booking and event together',
+        'Inventory service → Payment service · tracks the attempt by intent ID',
+        'Payment service → Payment provider · authorizes or reconciles the charge',
+        'Show database → Booking events · relays committed outbox records',
+        'Booking events → Ticket worker · delivers confirmed-booking events'
+      ]),
     title: 'BookMyShow-style ticketing',
     why: 'A senior ticketing design must balance read-heavy catalogue search with flash-sale admission and enforce multi-seat ownership despite concurrent holds and uncertain payments.',
     requirements: [
@@ -255,6 +281,18 @@ const cases = {
     docs: [doc('PostgreSQL · Explicit locking','https://www.postgresql.org/docs/current/explicit-locking.html'),doc('Stripe · Payment intents','https://docs.stripe.com/payments/payment-intents')]
   },
   'hld-whatsapp': {
+    diagram: componentDiagram(
+      ['Messaging client', 'Connection gateway', 'Conversation shard', 'Message log', 'Delivery queue', 'Delivery worker', 'Presence leases', 'Media object store'],
+      [
+        'Messaging client → Connection gateway · sends messages and resumes by cursor',
+        'Connection gateway → Conversation shard · forwards messages and history requests',
+        'Conversation shard → Message log · assigns the sequence and appends before acknowledgement',
+        'Conversation shard → Delivery queue · publishes durable message references',
+        'Delivery queue → Delivery worker · hands off fan-out work',
+        'Delivery worker → Connection gateway · routes delivery to online devices',
+        'Connection gateway → Presence leases · renews heartbeats with expiry',
+        'Messaging client → Media object store · transfers bytes through scoped links'
+      ]),
     title: 'WhatsApp-style chat',
     why: 'Senior chat interviews ask you to define acknowledgement and ordering separately for senders, devices and groups, then recover offline messages without mixing them with transient presence.',
     requirements: [
@@ -372,6 +410,19 @@ const cases = {
     docs: [doc('IETF RFC 6455 · The WebSocket protocol','https://www.rfc-editor.org/rfc/rfc6455.html'),doc('Signal · Protocol documentation','https://signal.org/docs/')]
   },
   'hld-news-feed': {
+    diagram: componentDiagram(
+      ['Reader or author', 'Post service', 'Post store', 'Post events', 'Fan-out worker', 'Follower inboxes', 'Feed service', 'Post cache', 'Visibility and ranker'],
+      [
+        'Reader or author → Post service · publishes or deletes a post',
+        'Post service → Post store · commits content and version',
+        'Post service → Post events · emits committed changes',
+        'Post events → Fan-out worker · supplies ordinary-author updates',
+        'Fan-out worker → Follower inboxes · writes recipient and post pointers',
+        'Reader or author → Feed service · requests a page',
+        'Feed service → Follower inboxes · reads materialized candidates',
+        'Feed service → Post cache · hydrates candidates and reads popular author streams with store fallback',
+        'Feed service → Visibility and ranker · checks permissions before ranking'
+      ]),
     title: 'News feed',
     why: 'A senior feed design must quantify fan-out cost, keep ranking and pagination stable enough to use, and respect deletions or access changes after materializing a feed.',
     requirements: [
@@ -488,6 +539,18 @@ const cases = {
     docs: [doc('Apache Kafka · Documentation','https://kafka.apache.org/documentation/'),doc('Google SRE · Handling overload','https://sre.google/sre-book/handling-overload/')]
   },
   'hld-payment': {
+    diagram: componentDiagram(
+      ['Checkout client', 'Payment API', 'Payment provider', 'Webhook inbox', 'Posting worker', 'Payment and ledger DB', 'Reconciliation worker'],
+      [
+        'Checkout client → Payment API · creates, queries or retries an intent',
+        'Payment API → Payment and ledger DB · stores the intent and provider operation ID',
+        'Payment API → Payment provider · submits a capture with stable identity',
+        'Payment provider → Webhook inbox · sends authenticated events',
+        'Webhook inbox → Posting worker · delivers events for idempotent processing',
+        'Posting worker → Payment and ledger DB · advances state and posts balanced entries atomically',
+        'Reconciliation worker → Payment provider · reads provider records and statements',
+        'Reconciliation worker → Payment and ledger DB · compares authoritative references and effects'
+      ]),
     title: 'Payment system',
     why: 'Senior backend interviews test whether you can prevent duplicate economic effects, model uncertain provider outcomes, and explain how a ledger and reconciliation work together.',
     requirements: [
@@ -605,6 +668,19 @@ const cases = {
     docs: [doc('Stripe · Idempotent requests','https://docs.stripe.com/api/idempotent_requests'),doc('Stripe · Payment intents','https://docs.stripe.com/payments/payment-intents')]
   },
   'hld-notification': {
+    diagram: componentDiagram(
+      ['Calling service', 'Notification API', 'Intent and status DB', 'Scheduler', 'Channel queues', 'Delivery worker', 'Preference and template store', 'Email, SMS or push provider', 'Dead-letter queue'],
+      [
+        'Calling service → Notification API · creates a scheduled intent',
+        'Notification API → Intent and status DB · persists the intent and its identity',
+        'Scheduler → Intent and status DB · reads due intents',
+        'Scheduler → Channel queues · routes by channel and priority',
+        'Channel queues → Delivery worker · supplies attempts',
+        'Delivery worker → Preference and template store · checks current consent and loads the chosen version',
+        'Delivery worker → Email, SMS or push provider · sends under quota',
+        'Delivery worker → Intent and status DB · records accepted, failed and delivered outcomes',
+        'Delivery worker → Dead-letter queue · moves repairable failures after retries'
+      ]),
     title: 'Notification system',
     why: 'A senior design needs to show how a durable notification intent becomes a policy-compliant send across channels and how the platform limits retry and provider failure.',
     requirements: [
@@ -721,6 +797,16 @@ const cases = {
     docs: [doc('AWS · SQS dead-letter queues','https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html'),doc('AWS · SES quotas','https://docs.aws.amazon.com/ses/latest/dg/quotas.html')]
   },
   'hld-distributed-cache': {
+    diagram: componentDiagram(
+      ['Application client', 'Cache router and miss loader', 'Primary cache shards', 'Cache replicas', 'Backing store', 'Membership control plane'],
+      [
+        'Application client → Cache router and miss loader · looks up a namespaced key',
+        'Cache router and miss loader → Primary cache shards · routes by shard and epoch',
+        'Primary cache shards → Cache replicas · copies values asynchronously',
+        'Cache router and miss loader → Cache replicas · reads where the freshness policy permits',
+        'Cache router and miss loader → Backing store · coalesces and caps origin reads on a miss',
+        'Membership control plane → Cache router and miss loader · publishes shard ownership and epochs'
+      ]),
     title: 'Distributed cache',
     why: 'Senior candidates should distinguish a cluster’s key ownership, freshness, failover and hotspot limits from the mechanism demonstrated by a single in-process cache.',
     requirements: [
@@ -838,6 +924,16 @@ const cases = {
     docs: [doc('Redis · Cluster specification','https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/')]
   },
   'hld-autocomplete': {
+    diagram: componentDiagram(
+      ['Browser', 'Edge cache', 'Suggest service', 'Prefix index', 'Suppression store', 'Index builder'],
+      [
+        'Browser → Edge cache · requests a normalized prefix after debounce',
+        'Edge cache → Suggest service · loads a bounded result on a miss',
+        'Suggest service → Prefix index · reads ranked candidates by locale and version',
+        'Suggest service → Suppression store · checks current exclusions',
+        'Index builder → Prefix index · publishes a validated index version',
+        'Edge cache → Suppression store · enforces current removals on cached results'
+      ]),
     title: 'Autocomplete',
     why: 'Typeahead asks senior engineers to reason about latency budgets, prefix popularity, ranking freshness and indexing at a scale the single-trie exercise does not model.',
     requirements: [
@@ -954,6 +1050,18 @@ const cases = {
     docs: [doc('Elastic · Completion suggester','https://www.elastic.co/guide/en/elasticsearch/reference/current/search-suggesters.html#completion-suggester')]
   },
   'hld-file-storage': {
+    diagram: componentDiagram(
+      ['Upload client', 'Metadata API', 'Metadata DB', 'Object store', 'Scan worker', 'Download CDN'],
+      [
+        'Upload client → Metadata API · starts or finalizes the upload',
+        'Metadata API → Metadata DB · writes ownership, checksums and visibility state',
+        'Upload client → Object store · transfers multipart bytes using scoped URLs',
+        'Metadata API → Object store · verifies completion, size and integrity before publishing',
+        'Scan worker → Object store · reads pending bytes for inspection',
+        'Scan worker → Metadata DB · records pass or quarantine',
+        'Upload client → Download CDN · reads an authorized immutable version',
+        'Download CDN → Object store · fetches eligible bytes on a miss'
+      ]),
     title: 'File storage',
     why: 'A senior storage design has to explain how files become visible only after a durable upload, handle large interrupted transfers and choose consistent metadata for access.',
     requirements: [
@@ -1071,6 +1179,16 @@ const cases = {
     docs: [doc('AWS S3 · Multipart upload overview','https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html'),doc('AWS S3 · Consistency','https://aws.amazon.com/s3/consistency/')]
   },
   'hld-rate-limiter-case': {
+    diagram: componentDiagram(
+      ['API client', 'Edge gateway', 'Counter service', 'Quota state', 'Policy control plane', 'Backend service'],
+      [
+        'API client → Edge gateway · sends a request under a tenant policy',
+        'Edge gateway → Counter service · checks strict quota or asks for a lease',
+        'Counter service → Quota state · atomically checks and charges the authoritative counter',
+        'Policy control plane → Counter service · publishes versioned policy and ownership',
+        'Edge gateway → Backend service · forwards admitted traffic',
+        'Edge gateway → API client · returns the quota decision or Retry-After'
+      ]),
     title: 'Fleet-wide rate limiter',
     why: 'This case separates admission across many replicas from a local bucket and asks a senior engineer to state what remains enforceable during a hot tenant or a regional split.',
     requirements: [
@@ -1188,6 +1306,19 @@ const cases = {
     docs: [doc('Redis · Rate limiter patterns','https://redis.io/docs/latest/commands/incr/#pattern-rate-limiter'),doc('IETF RFC 6585 · 429 Too Many Requests','https://www.rfc-editor.org/rfc/rfc6585.html#section-4')]
   },
   'hld-ride-sharing': {
+    diagram: componentDiagram(
+      ['Driver app', 'Rider app', 'Location service', 'Geospatial index', 'Match and dispatch service', 'Assignment authority', 'Trip database', 'Trip events', 'Notification worker'],
+      [
+        'Driver app → Location service · reports versioned positions',
+        'Location service → Geospatial index · writes fresh position hints',
+        'Rider app → Match and dispatch service · requests a ride',
+        'Match and dispatch service → Geospatial index · reads candidates from nearby cells',
+        'Driver app → Match and dispatch service · accepts an offer by ID',
+        'Match and dispatch service → Assignment authority · requests a fenced reservation',
+        'Assignment authority → Trip database · commits one assignment and its event',
+        'Trip database → Trip events · relays committed state changes',
+        'Trip events → Notification worker · delivers assignment updates'
+      ]),
     title: 'Ride sharing',
     why: 'A senior ride-sharing design must keep rapidly changing location advisory while committing one driver and rider assignment and operating through timeout and reconnect.',
     requirements: [

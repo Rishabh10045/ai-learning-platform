@@ -37,24 +37,33 @@ function youtube(id, title, channel, focus) {
     url: 'https://www.youtube.com/watch?v=' + id, focus, minutes: null };
 }
 
+const distributedCacheVideo = focus => youtube('U3RkDLtS7uY',
+  'What are Distributed CACHES and how do they manage DATA CONSISTENCY?', 'Gaurav Sen', focus);
+const rateLimiterVideo = focus => youtube('YXkOdWBwqaA',
+  'Rate Limiter System Design: Token Bucket, Leaky Bucket, Scaling', 'ByteByteGo', focus);
+
 const youtubeByTopic = {
   'hld-requirements': [
     youtube('CtmBGH8MkX4', '5 Tips for System Design Interviews', 'Gaurav Sen',
       'Watch how he clarifies scope and explains decisions. The page adds booking acceptance criteria and a worked QPS, storage and bandwidth estimate.')
   ],
+  'hld-caching': [
+    distributedCacheVideo('Watch how multiple caches handle stale copies. Day 22 is a single cache-aside lab. Use the distributed cache case to study cluster routing, replication and failover.')
+  ],
   'hld-databases': [
     youtube('zaRkONvyGr8', 'What is CONSISTENT HASHING and Where is it used?', 'Gaurav Sen',
       'Watch key ownership and movement around the ring. The Consistent hashing section traces virtual nodes and adds a versioned data handoff.'),
-    youtube('b53huOGcsZ8', 'Database Query Optimizers Part 1', 'CMU Database Group',
+    youtube('b53huOGcsZ8', '#15 - Database Query Optimizers Part 1 (CMU Intro to Database Systems)', 'CMU Database Group',
       'Watch how optimizers choose plans. The Indexes and EXPLAIN section applies the reasoning to a show query and distinguishes estimates from actual execution.')
   ],
+  'hld-rate-limiting': [
+    rateLimiterVideo('Watch the bucket algorithms and compare them with Day 42, a local sliding-window exercise. The rate-limiter case page covers the full fleet-wide design.')
+  ],
   'hld-distributed-cache': [
-    youtube('U3RkDLtS7uY', 'What are Distributed CACHES and how do they manage DATA CONSISTENCY?', 'Gaurav Sen',
-      'Watch the distributed cache and consistency overview. This case adds a stale-fill race, origin protection and a hot-key estimate beyond the single-cache Day 22 lab.')
+    distributedCacheVideo('Watch the distributed cache and consistency overview. This case adds a stale-fill race, origin protection and a hot-key estimate beyond the single-cache Day 22 lab.')
   ],
   'hld-rate-limiter-case': [
-    youtube('YXkOdWBwqaA', 'Rate Limiter System Design: Token Bucket, Leaky Bucket, Scaling', 'ByteByteGo',
-      'Watch the token and leaky buckets and scaling choices. This case adds a finite lease calculation and separate policies for strict writes and degraded reads.')
+    rateLimiterVideo('Watch the token and leaky buckets and scaling choices. This case adds a finite lease calculation and separate policies for strict writes and degraded reads.')
   ]
 };
 

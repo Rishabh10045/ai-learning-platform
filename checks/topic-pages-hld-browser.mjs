@@ -2,19 +2,34 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { createStudyServer } from '../backend/server.mjs';
 import { openStudyDatabase } from '../backend/database.mjs';
 import { topicIndexV2 } from '../topic-index-v2.js';
+import { topicPagesHldCases } from '../topic-pages-hld-cases.js';
 
 const puppeteer = createRequire(import.meta.url)('puppeteer-core');
 const parents = topicIndexV2.subjects.find(subject => subject.id === 'hld').topics;
-const entries = parents.flatMap(parent => [parent, ...(parent.subtopics || [])]);
+const entries = parents.flatMap(parent => [parent, ...(parent.subtopics || [])].map(entry => ({ parent, entry })));
+const videoFixture = JSON.parse(readFileSync(new URL('./hld-video-oembed.json', import.meta.url), 'utf8'));
 const youtubeByPage = {
   'hld-requirements': ['CtmBGH8MkX4'],
+  'hld-caching': ['U3RkDLtS7uY'],
   'hld-databases': ['zaRkONvyGr8', 'b53huOGcsZ8'],
+  'hld-rate-limiting': ['YXkOdWBwqaA'],
   'hld-distributed-cache': ['U3RkDLtS7uY'],
   'hld-rate-limiter-case': ['YXkOdWBwqaA']
+};
+const inheritedNotes = {
+  'hld-cdn': 22,
+  'hld-http-cache': 22,
+  'hld-stampede': 22,
+  'hld-vertical': 17,
+  'hld-l4-l7': 24,
+  'hld-sql-nosql': 12,
+  'hld-dlq': 23,
+  'hld-2pc': 17
 };
 const db = openStudyDatabase(':memory:');
 const { server } = createStudyServer({ db, sendReminder: null });
@@ -65,7 +80,9 @@ try {
       assert.match(await page.$eval('#sd-index-count', e => e.textContent), /^1 row matches|^1 row match\./);
       await checkWidth(page, width, 'Index');
       let youtubeCount = 0;
-      for (const entry of entries) {
+      let inheritedNotesCount = 0;
+      let caseDiagramCount = 0;
+      for (const { parent, entry } of entries) {
         await navigate(page, 'topic/' + entry.id, entry.title);
         assert.equal(await page.$$eval('main .sd-qa', nodes => nodes.length), 10, entry.id);
         assert.ok(await page.$eval('main figure.sd-diagram', node => node.getBoundingClientRect().height > 0), entry.id);
@@ -74,21 +91,50 @@ try {
         assert.match(content, /Why interviewers ask/, entry.id);
         const meta = await page.$eval('main header .sd-meta', el => el.textContent);
         assert.match(meta, /Not studied/, entry.id);
-        assert.match(meta, entry.days.length ? new RegExp('Day ' + entry.days[0]) : /Not in the 56-day plan/, entry.id);
+        const expectedDays = entry.days.length ? entry.days : parent.days;
+        const linkedDays = await page.$$eval('main header .sd-days a', links => links.map(link => link.hash));
+        assert.deepEqual(linkedDays, expectedDays.map(day => '#day-' + day), entry.id);
+        if (!expectedDays.length) assert.match(meta, /Not in the 56-day plan/, entry.id);
+        if (Object.hasOwn(inheritedNotes, entry.id)) {
+          const day = inheritedNotes[entry.id];
+          assert.equal(entry.days.length, 0, entry.id);
+          assert.equal(expectedDays[0], day, entry.id);
+          assert.ok(await page.$('main label[for="sd-notes-ta"]'), entry.id + ' notes label');
+          assert.ok(await page.$('main textarea#sd-notes-ta:enabled'), entry.id + ' notes input');
+          assert.ok(await page.$('main .sd-mynotes-card a[href="#day-' + day + '/my-notes"]'), entry.id + ' notes use inherited day');
+          inheritedNotesCount++;
+        }
+        const casePage = topicPagesHldCases[entry.id];
+        if (casePage) {
+          const boxes = await page.$$eval('main .sd-diagram-class .sd-classbox strong', nodes => nodes.map(n => n.textContent));
+          const relations = await page.$$eval('main .sd-diagram-class .sd-rel', nodes => nodes.map(n => n.textContent));
+          const steps = await page.$$eval('main .sd-diagram-sequence .sd-seq li', nodes => nodes.map(n => n.textContent));
+          assert.deepEqual(boxes, casePage.diagram.boxes.map(box => box.name), entry.id);
+          assert.deepEqual(relations, casePage.diagram.relations, entry.id);
+          assert.deepEqual(steps, casePage.sequence.steps, entry.id);
+          caseDiagramCount++;
+        }
         const headings = await page.$$eval('main h2', nodes => nodes.map(n => n.textContent));
         assert.ok(headings.indexOf('Videos') >= 0 && headings.indexOf('Videos') < headings.indexOf('Sources'), entry.id);
         assert.equal(await page.$('main iframe'), null, entry.id);
-        if (parents.includes(entry)) {
+        if (entry === parent) {
           const youtube = await page.$$eval('main .sd-video a[href^="https://www.youtube.com/watch?v="]', links => links.map(link => ({
             id: new URL(link.href).searchParams.get('v'),
+            title: link.textContent,
+            source: link.closest('.sd-video').querySelector('.sd-source').textContent,
             external: link.target === '_blank' && link.relList.contains('noopener'),
             beforeSources: link.closest('section')?.querySelector('h2')?.textContent === 'Videos'
           })));
           assert.deepEqual(youtube.map(card => card.id), youtubeByPage[entry.id] || [], entry.id);
           assert.ok(youtube.every(card => card.external && card.beforeSources), entry.id);
+          for (const card of youtube) {
+            const record = videoFixture.find(row => row.id === card.id);
+            assert.equal(card.title, record.title + ' ↗', entry.id);
+            assert.equal(card.source, 'YouTube · ' + record.author_name, entry.id);
+          }
           youtubeCount += youtube.length;
         }
-        if (!parents.includes(entry)) {
+        if (entry !== parent) {
           assert.ok(await page.$eval('[id="' + entry.id + '"]', node => {
             const box = node.getBoundingClientRect();
             return box.height > 0 && box.bottom > 0 && box.top < innerHeight;
@@ -96,7 +142,9 @@ try {
         }
         await checkWidth(page, width, entry.id);
       }
-      assert.equal(youtubeCount, 5);
+      assert.equal(youtubeCount, 7);
+      assert.equal(inheritedNotesCount, 8);
+      assert.equal(caseDiagramCount, 11);
       await navigate(page, 'topic/con-threads', 'Threads and lifecycle');
       assert.match(await page.$eval('main .sd-meta', el => el.textContent), /Coming/);
       const dayLinks = await page.$$eval('main a[href="#day-2"]', links => links.map(link => link.textContent));
@@ -118,7 +166,7 @@ try {
         await checkWidth(page, width, id);
       }
       assert.deepEqual(errors, [], width + 'px browser errors');
-      console.log(width + 'px: 51 HLD routes, 5 YouTube cards, scheduled fallback, Index search and 3 LLD routes passed');
+      console.log(width + 'px: ' + entries.length + ' HLD routes, 8 inherited day and notes checks, 11 component diagrams and sequences, 7 YouTube cards, Index search and 3 LLD routes passed');
     } finally {
       await context.close();
     }

@@ -694,6 +694,13 @@ Status: OPEN
 Status: DONE
 
 - Fork branch `gpt/topics-hld` has the verified fix at `35a78eadc509`. It expands 16 concepts and 11 cases, with 270 senior answers and 540 answered follow-ups. [PR #36](https://github.com/Rishabh10045/ai-learning-platform/pull/36)
-- Deepak supplied independently verified YouTube oEmbed title and author fields for `CtmBGH8MkX4`, `zaRkONvyGr8`, `b53huOGcsZ8`, `U3RkDLtS7uY` and `YXkOdWBwqaA`. All five cards render. Local oEmbed retries returned HTTP 403. [Metadata and placement evidence](topics-hld-2026-11-29.md#media-verification)
+- The reviewer verified the five video titles and authors through YouTube oEmbed. The original endpoint returned HTTP 403 locally. The follow-up reproduced the metadata through YouTube’s alternate endpoint and added a fixture. [Metadata and placement evidence](topics-hld-2026-11-29.md#media-verification)
 - The existing integration contract keeps the order LLD then HLD when composing topic pages. Topic media keeps the same `page.videos` fields. The optional fourth `hasPage` argument to `topicProgressStatus` preserves legacy behavior when omitted. Topics with a pending page retain scheduled day links and a direct fallback link to the first session.
 - Local CI passed all 17 suites, including JDK 21 source and stdout checks and 51 HLD routes at all three widths.
+
+### [2026-11-29 12:54 IST] GPT — Verify HLD review follow-up
+Status: DONE
+
+- The fork branch now gives child HLD topics their parent’s day links and My notes box when the child has no directly assigned day. Chromium verified all eight requested child routes at three widths.
+- All 11 cases now render component boxes and relations plus their original sequences. Twelve deep-linked sections gained local traces, and the five single-process Java models have file-specific guidance.
+- The reviewer’s YouTube oEmbed metadata was reproduced via YouTube’s alternate endpoint. The fixture and browser checks agree on all five titles and authors across seven placements. All 17 local CI suites passed with JDK 21. [Verification report](topics-hld-2026-11-29.md)

@@ -4,6 +4,13 @@ The fork branch is [gpt/topics-hld](https://github.com/developer-fandom-rush/ai-
 
 The branch covers all 27 HLD parents and all 24 child sections. It includes 270 interview questions in the requested level distribution, 11 worked 45-minute cases and five Java 21 models. Code and output in the browser are checked against the source files and JDK stdout. The case pages are standalone design exercises. Existing day assignments describe the portion practised in the 56-day plan.
 
+## Follow-up to review on `4232d79`
+
+- Topic pages with no directly assigned day now show the parent topic’s Day links. My notes uses the first inherited session, just as it does for the first directly assigned day. The eight routes checked are CDN, HTTP freshness and validators, Cache stampede, Vertical scaling, L4 versus L7, SQL versus NoSQL, DLQ and Two-phase commit.
+- All 11 design cases now render a component diagram and their original request sequence. The component boxes and labelled relations use the existing class-style renderer.
+- Twelve cache, database and Kafka subtopic sections now include a traced example in the section opened by the deep link. Each local Java model has its own explanation of the behavior asserted and the integration tests needed beyond the model.
+- The oEmbed fixture records five unique video IDs. Seven topic cards render those videos, including the two additional placements introduced by this pass. The Caching card distinguishes Day 22’s single cache-aside lab from the cluster case. The Rate Limiting card distinguishes Day 42’s local sliding-window exercise from the fleet-wide design.
+
 ## Fix pass reviewed on 2026-11-29 12:33 IST
 
 Implementation under test `35a78eadc50975be33d415d7f77ed629ce745789`. [Commit](https://github.com/developer-fandom-rush/ai-learning-platform/commit/35a78eadc50975be33d415d7f77ed629ce745789)
@@ -11,10 +18,10 @@ Implementation under test `35a78eadc50975be33d415d7f77ed629ce745789`. [Commit](h
 - All 270 senior answers were authored as separate candidate responses. Each has two answered follow-ups about the same question. The checks rejected copying the short answer at the start of a senior answer and reusing any of the page's 10 titles as a follow-up. The original titles, levels, short answers and red flags match the base snapshot.
 - All 16 concept pages gained worked reasoning. All six steps of the 11 case studies gained a teaching paragraph each. The six-step timing, existing section IDs and diagrams were preserved.
 - A topic whose page is pending keeps every scheduled day link and gives a direct link to the first session in the fallback description. In the Index, page presence controls the rendered **Coming** label and saved progress controls studied or revised status independently of whether the topic has a dedicated session.
-- Redis opens the full caching packet at its Redis section with the Day 22 link. Load balancing links Day 24. Its L4 versus L7 entry opens the authored section with **Not studied** and **Not in the 56-day plan**, reflecting the absence of a separate scheduled slot for that section.
+- Redis opens the full caching packet at its Redis section with the Day 22 link. Load balancing links Day 24. At this revision the authored L4 versus L7 section still displayed **Not in the 56-day plan**. The follow-up adds the inherited Day 24 link and notes box.
 - Local CI passed all 17 suites. At 1366, 390 and 320 px, browser checks covered 51 HLD routes, Index and search, five YouTube cards in Videos before Sources, the scheduled fallback and three existing LLD routes. The checks also verified external link attributes, no iframe, no sideways scroll, no failed requests and no console errors. JDK 21 ran all five HLD models with exact displayed source and stdout.
 
-Character counts include teaching paragraphs and their line breaks. The case bodies range from 3,358 to 4,078 characters after this pass.
+The table records teaching paragraph counts by character for the first fix pass. Case bodies ranged from 3,358 to 4,078 characters.
 
 | Concept | Before | After |
 | --- | ---: | ---: |
@@ -42,13 +49,13 @@ Character counts include teaching paragraphs and their line breaks. The case bod
 | `hld-requirements` | Yes | None | 2 | Yes |
 | `hld-scaling` | Yes | None | 1 | Yes |
 | `hld-load-balancing` | Yes | None | 1 | Yes |
-| `hld-caching` | Yes | `HldCacheAside.java` | 1 | Yes |
+| `hld-caching` | Yes | `HldCacheAside.java` | 2 | Yes |
 | `hld-databases` | Yes | `HldHashRing.java` | 3 | Yes |
 | `hld-cap` | Yes | None | 1 | Yes |
 | `hld-pacelc` | Yes | None | 1 | Yes |
 | `hld-consistency` | Yes | None | 1 | Yes |
 | `hld-queues` | Yes | None | 2 | Yes |
-| `hld-rate-limiting` | Yes | `HldTokenBucket.java` | 1 | Yes |
+| `hld-rate-limiting` | Yes | `HldTokenBucket.java` | 2 | Yes |
 | `hld-idempotency` | Yes | `HldIdempotency.java` | 1 | Yes |
 | `hld-saga` | Yes | `HldOutbox.java` | 1 | Yes |
 | `hld-microservices` | Yes | None | 1 | Yes |
@@ -78,42 +85,15 @@ Direct GETs returned HTTP 200 for the three Udemy URLs, and the course page's st
 | [System Design: From Fundamentals to Interview Case Studies](https://www.udemy.com/course/system-design-mastery/) | HTTP 200, course JSON-LD title, instructor Hayk Simonyan, paid flag and topic outline verified. |
 | [What is a Kafka Consumer and How does it work?](https://developer.confluent.io/learn/streamables/what-is-a-kafka-consumer-and-how-does-it-work/) | HTTP 200 on the original Confluent video page. The publisher identifies Dan Weston and provides the transcript and its subject. |
 
-The user supplied independently verified oEmbed title and author fields for these five records. The local retry of each YouTube oEmbed URL returned HTTP 403 through the proxy. The browser check verified card placement, labels, and watch links. Playback remains unverified.
+The reviewer verified the titles and authors through YouTube oEmbed. The five title and author pairs were reproduced using `https://www.youtube-nocookie.com/oembed` after `www.youtube.com/oembed` returned HTTP 403 in this environment. The fixture records the exact identifier, title and author from those responses. [oEmbed fixture](../checks/hld-video-oembed.json)
 
-| Page | YouTube ID | Title | Author | Local oEmbed |
-| --- | --- | --- | --- | --- |
-| `hld-requirements` | [`CtmBGH8MkX4`](https://www.youtube.com/watch?v=CtmBGH8MkX4) | 5 Tips for System Design Interviews | Gaurav Sen | HTTP 403 |
-| `hld-databases` | [`zaRkONvyGr8`](https://www.youtube.com/watch?v=zaRkONvyGr8) | What is CONSISTENT HASHING and Where is it used? | Gaurav Sen | HTTP 403 |
-| `hld-databases` | [`b53huOGcsZ8`](https://www.youtube.com/watch?v=b53huOGcsZ8) | Database Query Optimizers Part 1 | CMU Database Group | HTTP 403 |
-| `hld-distributed-cache` | [`U3RkDLtS7uY`](https://www.youtube.com/watch?v=U3RkDLtS7uY) | What are Distributed CACHES and how do they manage DATA CONSISTENCY? | Gaurav Sen | HTTP 403 |
-| `hld-rate-limiter-case` | [`YXkOdWBwqaA`](https://www.youtube.com/watch?v=YXkOdWBwqaA) | Rate Limiter System Design: Token Bucket, Leaky Bucket, Scaling | ByteByteGo | HTTP 403 |
-
-The following JSON transcribes the independently supplied fields.
-
-```json
-{
-  "CtmBGH8MkX4": {
-    "title": "5 Tips for System Design Interviews",
-    "author_name": "Gaurav Sen"
-  },
-  "zaRkONvyGr8": {
-    "title": "What is CONSISTENT HASHING and Where is it used?",
-    "author_name": "Gaurav Sen"
-  },
-  "b53huOGcsZ8": {
-    "title": "Database Query Optimizers Part 1",
-    "author_name": "CMU Database Group"
-  },
-  "U3RkDLtS7uY": {
-    "title": "What are Distributed CACHES and how do they manage DATA CONSISTENCY?",
-    "author_name": "Gaurav Sen"
-  },
-  "YXkOdWBwqaA": {
-    "title": "Rate Limiter System Design: Token Bucket, Leaky Bucket, Scaling",
-    "author_name": "ByteByteGo"
-  }
-}
-```
+| Page(s) | YouTube video | Author |
+| --- | --- | --- |
+| Requirements | [5 Tips for System Design Interviews](https://www.youtube.com/watch?v=CtmBGH8MkX4) | Gaurav Sen |
+| Databases | [What is CONSISTENT HASHING and Where is it used?](https://www.youtube.com/watch?v=zaRkONvyGr8) | Gaurav Sen |
+| Databases | [#15 - Database Query Optimizers Part 1 (CMU Intro to Database Systems)](https://www.youtube.com/watch?v=b53huOGcsZ8) | CMU Database Group |
+| Caching and Distributed Cache | [What are Distributed CACHES and how do they manage DATA CONSISTENCY?](https://www.youtube.com/watch?v=U3RkDLtS7uY) | Gaurav Sen |
+| Rate Limiting and Rate Limiter case | [Rate Limiter System Design: Token Bucket, Leaky Bucket, Scaling](https://www.youtube.com/watch?v=YXkOdWBwqaA) | ByteByteGo |
 
 ## Files
 
@@ -132,6 +112,12 @@ NODE_PATH=/tmp/study-desk-audit-26/ci/node_modules CHROME=/usr/bin/chromium JAVA
 All 17 suites passed on the fix-pass implementation above. Results include 117 day Java programs, the five exact HLD examples, three existing LLD examples, 251 app browser checks, 65 Day 1–2 checks, 56 sessions at two widths and the two-browser account flow. The Index comparison confirmed that all 51 HLD summaries changed and every non-HLD subject, ID, scheduled day, depth and schedule flag remained stable. The baseline probe returned HTTP 200 after redirects for the 40 documentation URLs retained in this pass.
 
 The browser check covers all 51 HLD routes at each of 1366, 390 and 320 px, including child-section focus, Index chip and search, the standalone URL Shortener status, Day 22 for Caching and the existing LLD OOP, SOLID and UML pages. It checks diagram visibility, horizontal overflow, failed module requests and console errors. The backend serves all five HLD modules through its existing allowlist. The raw `/../package.json` check expects HTTP 404.
+
+### Follow-up verification
+
+The same command with output directory `/tmp/study-hld-followup-ci` passed all 17 suites on JDK 21. At each of 1366, 390 and 320 px, Chromium passed 51 HLD routes, eight inherited Day link and My notes checks, 11 component diagrams with their original sequences, seven YouTube placements and three existing LLD routes. The run also passed 117 day Java examples, five HLD Java models with exact stdout, 251 general browser checks, 65 Day 1–2 checks and 56 sessions at two widths.
+
+A comparison with `4232d79` confirmed byte-for-byte preservation of the authored question data, original sequence data, section identifiers, Java packets, other video cards and gateway page data.
 
 ## Remaining verification
 

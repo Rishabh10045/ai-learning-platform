@@ -1103,7 +1103,7 @@
     function renderTopicPage(found, packed) {
       var page = packed.page, e = found.entry, st = entryStatus(e, found.topic);
       if (packed.focus) state.focusSection = packed.focus;
-      var days = e.days || [];
+      var days = (e.days && e.days.length) ? e.days : (found.topic.days || []);
       var n = days[0];
       var sess = n && derived.res.sessions[n - 1];
       add(main, [h("header", { class: "sd-hero" },
@@ -1125,6 +1125,7 @@
       });
       add(main, [h("section", { class: "sd-card sd-visual" }, h("h2", { text: "1-minute visual summary" }), h("p", { text: page.visual }))]);
       if (page.diagram) main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Diagram" }), renderDiagram(page.diagram)));
+      if (page.sequence) main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Request sequence" }), renderDiagram(page.sequence)));
       if (page.code) {
         var code = page.code;
         main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Runnable Java 21" }),
