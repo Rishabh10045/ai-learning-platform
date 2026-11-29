@@ -19,6 +19,7 @@ import { accountCard } from './study-panels.js';
 import { warmupLessons, depthPackets, stretchPlans } from './day-depth.js';
 import { topicIndexV2, topicProgressStatus } from './topic-index-v2.js';
 import { topicPagesLld } from './topic-pages-lld.js';
+import { topicPagesHld } from './topic-pages-hld.js';
 import { createCodexAdapter, createCodexHost } from './ui/adapters/codex-adapter.js';
 
 const S = window.StudyDeskSchedule, E = window.StudyDeskEngagement, qs = new URLSearchParams(location.search);
@@ -67,7 +68,7 @@ async function start() {
   desk = window.StudyDesk.mount(document.getElementById('app'), {
     course: adapter.course, progress: host.progress(), today: today(), sync: pill(), quizLock: id => host.quizLock(id),
     headerLinks: [{ label: 'Account', href: '#account' }], renderAccount,
-    roadmap: topicIndexV2, topicStatus: topicProgressStatus, topicPages: topicPagesLld,
+    roadmap: topicIndexV2, topicStatus: topicProgressStatus, topicPages: { ...topicPagesLld, ...topicPagesHld },
     onChange: async change => { const r = await host.change(change); refresh(); return r; }
   });
   window.STUDY_DESK.desk = desk;

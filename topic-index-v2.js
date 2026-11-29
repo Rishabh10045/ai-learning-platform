@@ -1145,8 +1145,10 @@ export const topicIndexV2 = {
   ]
 };
 
-export function topicProgressStatus(entry, progress, sessionByDay) {
-  if (!entry || entry.coming || !entry.days || !entry.days.length) return 'coming';
+export function topicProgressStatus(entry, progress, sessionByDay, hasPage) {
+  if (!entry || hasPage === false) return 'coming';
+  if (!entry.days?.length) return hasPage ? 'not-studied' : 'coming';
+  if (hasPage === undefined && entry.coming) return 'coming';
   progress = progress || {};
   sessionByDay = sessionByDay || {};
   var studied = entry.days.map(function (n) {
