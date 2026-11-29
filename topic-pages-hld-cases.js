@@ -336,7 +336,7 @@ const cases = {
     failures: ['A late accept overwrites a previously confirmed assignment.', 'A dense city cell becomes a hotspot even with low global trip volume.'],
     tradeoffs: [['Short fenced offers','Drivers need time to respond while avoiding duplicate confirmed trips.','Long leases cause poor matching availability or product needs immediate matching.','Use staged search with shorter bounded candidate holds and revalidation.']],
     revision: ['Estimate GPS and trip writes separately.', 'Search neighboring cells and drop stale updates.', 'Rank by useful ETA.', 'Fence assignment and expiry.', 'Recover through authoritative trip state.'],
-    docs: [doc('Uber · H3 geospatial indexing','https://www.uber.com/blog/h3/'),doc('PostgreSQL · Explicit locking','https://www.postgresql.org/docs/current/explicit-locking.html')]
+    docs: [doc('H3 · Geospatial indexing','https://h3geo.org/docs/'),doc('PostgreSQL · Explicit locking','https://www.postgresql.org/docs/current/explicit-locking.html')]
   }
 };
 

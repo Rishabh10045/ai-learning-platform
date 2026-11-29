@@ -8,6 +8,7 @@ OUT="${1:-${RUNNER_TEMP:-/tmp}/study-desk-ci}"
 mkdir -p "$OUT"
 export NODE_PATH="${NODE_PATH:-$PWD/ci/node_modules}"
 export CHROME="${CHROME:-/usr/bin/google-chrome}"
+export JAVA="${JAVA:-java}"
 status=0; summary=()
 run() {
   local name="$1"; shift

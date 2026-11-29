@@ -187,7 +187,7 @@ const concepts = {
     failures: ['A former leader accepts writes after it lost ownership.', 'Clients confuse a stale display with an actual reservation.'],
     tradeoffs: [['Reject claims without authority','A conflicting confirmation is unacceptable.','The operation is explicitly mergeable and should accept local writes.','Give each region exclusive rights to different seats or use a mergeable data type for other operations.']],
     revision: ['Name the operation and invariant.', 'State the partition.', 'Define C and A accurately.', 'Identify which side can commit.', 'Test the promised outcome after recovery.'],
-    docs: [doc('Gilbert and Lynch · Brewer’s conjecture','https://doi.org/10.1145/564585.564601')]
+    docs: [doc('Gilbert and Lynch · Perspectives on the CAP theorem','https://dspace.mit.edu/entities/publication/dfcb6512-af44-4fc9-8e8b-1a8f28f1b53a')]
   },
   'hld-pacelc': {
     title: 'PACELC',
@@ -213,7 +213,7 @@ const concepts = {
     failures: ['Remote acknowledgement latency dominates the tail before monitors signal an outage.', 'Failover promotes a replica missing previously acknowledged local writes.'],
     tradeoffs: [['Synchronous remote durability','Acknowledged writes must survive an agreed remote failure.','Fast writes matter and the accepted loss budget permits asynchronous replication.','Use regional affinity or separate weaker read paths with a freshness contract.']],
     revision: ['Answer the partition question.', 'Answer the healthy latency question.', 'Name operation and configuration.', 'Measure acknowledgement delay.', 'Explain failover and staleness.'],
-    docs: [doc('Daniel Abadi · Consistency tradeoffs and PACELC','https://doi.org/10.1109/MC.2012.33')]
+    docs: [doc('Daniel Abadi · Consistency tradeoffs and PACELC','https://www.cs.umd.edu/~abadi/papers/abadi-pacelc.pdf')]
   },
   'hld-consistency': {
     title: 'Consistency models',
