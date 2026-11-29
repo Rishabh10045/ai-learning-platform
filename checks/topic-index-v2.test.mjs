@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { topicIndexV2, topicProgressStatus } from '../topic-index-v2.js';
+
+const required = {
+  lld: ['OOP', 'SOLID', 'UML', 'Class diagrams', 'Sequence diagrams', 'Singleton', 'Factory', 'Builder', 'Prototype', 'Adapter', 'Decorator', 'Proxy', 'Facade', 'Composite', 'Strategy', 'Observer', 'Command', 'State', 'Chain of Responsibility', 'Template Method', 'Iterator', 'Parking Lot', 'Elevator', 'Vending Machine', 'LRU Cache', 'Splitwise', 'BookMyShow', 'Rate Limiter', 'Chess', 'Snake and Ladder', 'Library Management', 'Logger', 'Notification system'],
+  hld: ['Requirements and estimation', 'Scaling', 'Load balancing', 'L4 versus L7', 'Redis', 'CDN', 'HTTP caching headers', 'Cache stampede', 'SQL versus NoSQL', 'Indexes and EXPLAIN', 'Replication', 'Sharding', 'Consistent hashing', 'CAP', 'PACELC', 'Consistency models', 'Queues and Kafka', 'Rate limiting', 'Idempotency', 'Saga and outbox', 'Microservices', 'API gateway', 'Service discovery', 'Observability', 'URL shortener', 'BookMyShow', 'WhatsApp and chat', 'News feed', 'Payment system', 'Notification system', 'Distributed cache', 'Autocomplete', 'File storage', 'Rate limiter design case', 'Ride sharing'],
+  concurrency: ['Threads and lifecycle', 'Java Memory Model and happens-before', 'volatile', 'synchronized', 'ReentrantLock', 'ReadWriteLock', 'StampedLock', 'Atomics and CAS', 'Deadlock', 'Livelock', 'Starvation', 'Executors and thread pools', 'CompletableFuture', 'Virtual threads', 'ConcurrentHashMap', 'BlockingQueue', 'Producer-consumer', 'CountDownLatch', 'CyclicBarrier', 'Semaphore', 'ThreadLocal', 'Bounded buffer', 'Dining philosophers', 'Print odd-even'],
+  llm: ['LLM basics', 'Tokens and context window', 'Temperature', 'Embeddings', 'Vector databases', 'RAG', 'Chunking', 'Prompt engineering', 'Tool calling', 'Agents', 'Structured output', 'Evaluation', 'Hallucination and guardrails', 'Cost and latency', 'Spring AI', 'LangChain4j', 'RAG chatbot', 'Support assistant'],
+  java: ['OOP internals', 'equals and hashCode', 'Collections internals', 'Generics', 'Streams', 'Records', 'Sealed classes', 'Exceptions', 'Immutability', 'JVM memory', 'G1', 'ZGC', 'Class loading', 'Heap dumps', 'Thread dumps', 'Inversion of Control and dependency injection', 'Bean lifecycle', 'Bean scopes', 'Auto-configuration', 'AOP', 'Transactional pitfalls', 'Profiles', 'Actuator', 'REST design', 'Validation', 'RFC 9457', 'Spring Security', 'JWT', 'OAuth 2 and OIDC', 'N+1 queries', 'Dirty checking', 'Lazy loading', 'Unit tests', 'Slice tests', 'Testcontainers']
+};
+
+function rowsOf(subject) {
+  return subject.topics.flatMap(t => [t, ...(t.subtopics || [])]);
+}
+
+test('subjects stay in the interview order', () => {
+  assert.deepEqual(topicIndexV2.subjects.map(s => s.id), ['lld', 'hld', 'concurrency', 'llm', 'java']);
+});
+
+test('every required roadmap title is present once in its subject', () => {
+  for (const subject of topicIndexV2.subjects) {
+    const titles = rowsOf(subject).map(r => r.title);
+    for (const title of required[subject.id]) {
+      assert.equal(titles.filter(t => t === title).length, 1, subject.id + ' / ' + title);
+    }
+  }
+});
+
+test('ids are unique, days are real, and coming means no day', () => {
+  const ids = new Set();
+  for (const subject of topicIndexV2.subjects) for (const row of rowsOf(subject)) {
+    assert.equal(ids.has(row.id), false, row.id);
+    ids.add(row.id);
+    assert.ok(['Basic', 'Mid', 'Senior'].includes(row.depth), row.id);
+    assert.equal(row.coming, row.days.length === 0, row.id);
+    for (const day of row.days) assert.ok(day >= 1 && day <= 56, row.id);
+  }
+  assert.equal(ids.size, 181);
+});
+
+test('studied and revised come only from saved lesson and revision progress', () => {
+  const sessions = { 4: { id: 'S04', lessonId: 'L4' }, 5: { id: 'S05', lessonId: 'L5' } };
+  const entry = { coming: false, days: [4] };
+  assert.equal(topicProgressStatus({ coming: true, days: [] }, {}, {}), 'coming');
+  assert.equal(topicProgressStatus(entry, { lessons: {} }, sessions), 'not-studied');
+  assert.equal(topicProgressStatus(entry, { lessons: { L4: { status: 'complete' } } }, sessions), 'studied');
+  assert.equal(topicProgressStatus(entry, { lessons: { L4: { status: 'complete' } }, revisions: { S05: { doneOn: '2026-11-29' } } }, sessions), 'revised');
+  assert.equal(topicProgressStatus(entry, { lessons: { L4: { status: 'complete' } }, spaced: { 'S04+1': { doneOn: '2026-11-29' } } }, sessions), 'revised');
+});
