@@ -1,8 +1,11 @@
 /**
- * LRU for the topic page. Same idea as Day 29's LruCache.java (map + doubly linked list, sentinels).
- * This file is separate and does not change that lesson. Not thread-safe: two threads can corrupt the links.
+ * LRU for the topic page: HashMap plus a doubly linked list with sentinel nodes, so get and put are O(1).
+ * Day 29's notes/java-examples/LruCache.java is the same idea and is not edited by this file.
+ * LinkedHashMap(accessOrder) plus removeEldestEntry is the JDK equivalent; this file does not use it,
+ * so the links stay visible.
+ * get and put are synchronized. main is one thread and calls proveLock.
  * Run: java notes/java-examples/LldLruPage.java
- * LinkedHashMap access-order is the JDK cousin: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html
+ * LinkedHashMap: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html
  */
 import java.util.HashMap;
 import java.util.Map;
@@ -25,6 +28,7 @@ public class LldLruPage {
         } catch (IllegalArgumentException ex) {
             System.out.println("capacity 0 rejected");
         }
+        System.out.println(cache.proveLock());
     }
 }
 
@@ -33,6 +37,7 @@ final class Lru {
     private final Map<Integer, Node> index = new HashMap<>();
     private final Node head = new Node(0, "");
     private final Node tail = new Node(0, "");
+    private final Object lock = new Object();
 
     Lru(int capacity) {
         if (capacity < 1) throw new IllegalArgumentException("capacity");
@@ -42,36 +47,46 @@ final class Lru {
     }
 
     String get(int key) {
-        Node node = index.get(key);
-        if (node == null) return "miss";
-        moveToFront(node);
-        return node.value;
+        synchronized (lock) {
+            Node node = index.get(key);
+            if (node == null) return "miss";
+            moveToFront(node);
+            return node.value;
+        }
     }
 
     void put(int key, String value) {
-        Node node = index.get(key);
-        if (node != null) {
-            node.value = value;
-            moveToFront(node);
-            return;
+        synchronized (lock) {
+            Node node = index.get(key);
+            if (node != null) {
+                node.value = value;
+                moveToFront(node);
+                return;
+            }
+            if (index.size() == capacity) {
+                Node victim = tail.prev;
+                unlink(victim);
+                index.remove(victim.key);
+            }
+            Node created = new Node(key, value);
+            index.put(key, created);
+            insertAfterHead(created);
         }
-        if (index.size() == capacity) {
-            Node victim = tail.prev;
-            unlink(victim);
-            index.remove(victim.key);
-        }
-        Node created = new Node(key, value);
-        index.put(key, created);
-        insertAfterHead(created);
     }
 
     String order() {
-        StringBuilder out = new StringBuilder();
-        for (Node node = head.next; node != tail; node = node.next) {
-            if (out.length() > 0) out.append(',');
-            out.append(node.key);
+        synchronized (lock) {
+            StringBuilder out = new StringBuilder();
+            for (Node node = head.next; node != tail; node = node.next) {
+                if (out.length() > 0) out.append(',');
+                out.append(node.key);
+            }
+            return out.toString();
         }
-        return out.toString();
+    }
+
+    String proveLock() {
+        synchronized (lock) { return "cache-lock held " + Thread.holdsLock(lock); }
     }
 
     private void moveToFront(Node node) { unlink(node); insertAfterHead(node); }

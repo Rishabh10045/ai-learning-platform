@@ -265,7 +265,7 @@ export const topicIndexV2 = {
         {
           id: "lld-snake", title: "Snake and Ladder", depth: "Senior",
           days: [], coming: true,
-          summary: "A snake moves on a fixed board and grows when it eats. Ladders are not in this slice, and there is no session in the 56 days.",
+          summary: "Players share a board of 10 cells and an injected dice. A ladder goes up, a snake goes down, and a roll past the last cell stays put. There is no session in the 56 days.",
           subtopics: []
         },
         {

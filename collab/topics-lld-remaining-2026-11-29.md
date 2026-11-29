@@ -47,3 +47,17 @@ Not linked on purpose: ByteByteGo "Rate Limiter System Design" (the day 24/49 ga
 ## Not done
 
 HLD, concurrency, LLM in Java, and Java + Spring Boot topic pages. No new Index ids.
+
+## Fix pass, same branch
+
+`LldSnake.java` is Snake and Ladder on a board of 10. It is not the arcade game. `LldBehavioral.java` uses `SeatState`, `EmptyState`, `HeldState` and `BookedState`. `Report.render()` is final.
+
+Each machine page has sections clarify, entities, classes, walk, hard, concurrency and extensions. Diagrams include relations. BookMyShow charges and releases the hold when payment is declined. The rook checks the path. Parking has a ticket and an hourly fee. The elevator has two cars. Day 29 `LruCache.java` and `ExpenseSplit.java` were not edited.
+
+`ci/run-all.sh` now runs `checks/topic-index-v2.test.mjs` and `checks/topic-pages-lld.test.mjs`. Both use `JAVA` if set, otherwise `java`, same as the Java suite.
+
+An unwritten topic that has days keeps the Day N link and adds "Day N notes are on the session page".
+
+Snake video `L7hvkK188Ek` was checked again with YouTube oEmbed on 29 Nov 2026. The title is still "Snakes and Ladders LLD in Java | UML, Extensible Design & Code Explained" by Shubh Patel. No new video URL was added. No Udemy URL was invented.
+
+HLD, concurrency, LLM and Java + Spring Boot pages were not started.

@@ -1,64 +1,105 @@
 /**
- * Snake on a fixed board. Food, growth and a wall are deterministic. Ladders are not in this slice.
- * Not thread-safe; the game is one turn at a time.
+ * Snake and Ladder on a board of 10 cells, numbered 1 to 10. Players start at 0, off the board.
+ * A ladder start is lower than its end. A snake start is higher than its end.
+ * Two jumps may not share a start. A jump may not start on cell 10.
+ * Exact landing: position + roll past 10 leaves the player where they were.
+ * The dice is injected. takeTurn is synchronized so one roll and the following jump cannot interleave.
+ * The main method is one thread and also calls proveTurnLock.
  * Run: java notes/java-examples/LldSnake.java
- * Java Language Specification 21: https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html
+ * java.util.HashMap: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html
  */
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 
 public class LldSnake {
     public static void main(String[] args) {
-        Game game = new Game(4, 1, 1);
-        System.out.println(game.step(1, 0));
-        System.out.println(game.step(1, 0));
-        System.out.println(game.step(0, 1));
-        System.out.println(game.step(-1, 0));
+        Board board = new Board(10);
+        System.out.println(board.addJump("ladder", 2, 8));
+        System.out.println(board.addJump("snake", 9, 4));
+        System.out.println(board.addJump("ladder", 2, 5));
+        System.out.println(board.addJump("snake", 10, 1));
+        Game game = new Game(board, new FixedDice(2, 3, 3, 5, 1, 2), "P1", "P2");
+        while (!game.finished()) System.out.println(game.takeTurn());
+        System.out.println(game.winnerLine());
+        System.out.println(game.proveTurnLock());
+    }
+}
+
+interface Dice { int roll(); }
+
+final class FixedDice implements Dice {
+    private final int[] rolls;
+    private int index;
+    FixedDice(int... rolls) { this.rolls = rolls; }
+    public int roll() { return rolls[index++]; }
+}
+
+final class Board {
+    final int last;
+    private final Map<Integer, Integer> jumps = new HashMap<>();
+
+    Board(int last) { this.last = last; }
+
+    String addJump(String kind, int start, int end) {
+        if (start == last) return "reject start on last " + start;
+        if (start < 1 || end < 1 || start > last || end > last || start == end) return "reject bad " + start;
+        if ("ladder".equals(kind) && end < start) return "reject ladder down " + start;
+        if ("snake".equals(kind) && end > start) return "reject snake up " + start;
+        if (jumps.containsKey(start)) return "reject overlap " + start;
+        jumps.put(start, end);
+        return "ok " + kind + " " + start + " -> " + end;
+    }
+
+    int land(int cell) {
+        return jumps.getOrDefault(cell, cell);
     }
 }
 
 final class Game {
-    private final int size;
-    private final Deque<int[]> body = new ArrayDeque<>();
-    private final Set<String> occupied = new HashSet<>();
-    private int foodX;
-    private int foodY;
-    private boolean alive = true;
+    private final Board board;
+    private final Dice dice;
+    private final String[] players;
+    private final int[] at;
+    private final Object turnLock = new Object();
+    private int turn;
+    private String winner;
 
-    Game(int size, int foodX, int foodY) {
-        this.size = size;
-        this.foodX = foodX;
-        this.foodY = foodY;
-        body.addFirst(new int[] {0, 0});
-        occupied.add("0,0");
+    Game(Board board, Dice dice, String... players) {
+        this.board = board;
+        this.dice = dice;
+        this.players = players;
+        this.at = new int[players.length];
     }
 
-    String step(int dx, int dy) {
-        if (!alive) return "dead";
-        int[] head = body.peekFirst();
-        int x = head[0] + dx;
-        int y = head[1] + dy;
-        if (x < 0 || y < 0 || x >= size || y >= size) {
-            alive = false;
-            return "wall";
+    boolean finished() { return winner != null; }
+
+    String takeTurn() {
+        synchronized (turnLock) {
+            if (winner != null) return "done";
+            int i = turn % players.length;
+            String player = players[i];
+            int roll = dice.roll();
+            int from = at[i];
+            int raw = from + roll;
+            if (raw > board.last) {
+                turn++;
+                return player + " roll " + roll + " from " + from + " to " + from + " stay";
+            }
+            int landed = board.land(raw);
+            at[i] = landed;
+            turn++;
+            String line = player + " roll " + roll + " from " + from + " to " + raw;
+            if (landed != raw) line += " jump " + landed;
+            if (landed == board.last) winner = player;
+            return line;
         }
-        boolean eat = x == foodX && y == foodY;
-        if (!eat) {
-            int[] tail = body.removeLast();
-            occupied.remove(tail[0] + "," + tail[1]);
+    }
+
+    String winnerLine() { return "winner " + winner; }
+
+    String proveTurnLock() {
+        synchronized (turnLock) {
+            return "turn-lock held " + Thread.holdsLock(turnLock);
         }
-        if (occupied.contains(x + "," + y)) {
-            alive = false;
-            return "self";
-        }
-        body.addFirst(new int[] {x, y});
-        occupied.add(x + "," + y);
-        if (eat) {
-            foodX = -1;
-            return "eat length " + body.size();
-        }
-        return "move " + x + "," + y + " length " + body.size();
     }
 }

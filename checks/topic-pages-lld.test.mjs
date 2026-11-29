@@ -69,12 +69,48 @@ test('every LLD row resolves to a written page, so the unwritten placeholder is 
   }
   const ui = readFileSync(new URL('../ui/study-desk.js', import.meta.url), 'utf8');
   assert.match(ui, /Not in the 56-day plan/);
+  assert.match(ui, /notes are on the session page/);
   assert.doesNotMatch(ui, /next pull request/);
   assert.match(ui, /Coming means the full page is not written yet/);
+  const behavioral = readFileSync(new URL('../notes/java-examples/LldBehavioral.java', import.meta.url), 'utf8');
+  assert.match(behavioral, /interface SeatState/);
+  assert.doesNotMatch(behavioral, /String state/);
+  assert.match(behavioral, /final String render\(\)/);
+  const stateText = pages['lld-behavioral'].sections.find(s => s.id === 'lld-state').paragraphs.join(' ');
+  assert.doesNotMatch(stateText, /string state/i);
+  assert.match(stateText, /EmptyState/);
+  const templateText = pages['lld-behavioral'].sections.find(s => s.id === 'lld-template').paragraphs.join(' ');
+  assert.doesNotMatch(templateText, /final in spirit/);
+  assert.match(templateText, /final/);
+  const snake = pages['lld-snake'];
+  assert.equal(snake.sections.some(s => s.title === 'Clarify') || snake.sections.some(s => s.id === 'clarify'), true);
+  assert.doesNotMatch(JSON.stringify(snake), /ladders are not/i);
+  assert.match(JSON.stringify(snake), /Snake and Ladder/);
+  const snakeJava = readFileSync(new URL('../notes/java-examples/LldSnake.java', import.meta.url), 'utf8');
+  assert.doesNotMatch(snakeJava, /food/);
+  assert.match(snakeJava, /ladder/);
+  const machines = ['lld-parking','lld-elevator','lld-vending','lld-lru','lld-splitwise','lld-bookmyshow','lld-rate-limiter','lld-chess','lld-snake','lld-library','lld-logger','lld-notification'];
+  for (const id of machines) {
+    const page = pages[id];
+    const ids = new Set(page.sections.map(s => s.id));
+    for (const need of ['clarify','entities','classes','walk','hard','concurrency','extensions']) assert.ok(ids.has(need), id + ' ' + need);
+    assert.ok(page.diagram.relations && page.diagram.relations.length >= 1, id);
+    assert.ok(page.docs.length >= 2, id);
+    for (const section of page.sections) assert.ok(section.paragraphs.join(' ').length > 400, id + ' ' + section.id);
+  }
+  for (const page of Object.values(pages)) {
+    if (!page.sections) continue;
+  }
+  for (const id of ['lld-creational','lld-structural','lld-behavioral']) {
+    for (const section of pages[id].sections) {
+      assert.ok(section.paragraphs.length >= 3, section.id);
+      assert.ok(section.paragraphs.join(' ').length > 700, section.id);
+    }
+  }
 });
 
 test('JDK 21 runs every LLD program and matches the page output', () => {
-  const java = process.env.JAVA || '/tmp/jdk/jdk-21.0.13.1+2/bin/java';
+  const java = process.env.JAVA || 'java';
   const version = spawnSync(java, ['-version'], { encoding: 'utf8' });
   if (version.error) assert.fail('JDK 21 was not found at ' + java + '. Set JAVA to a JDK 21 binary.');
   assert.match(version.stderr || '', /version "21\./, version.stderr || version.stdout);

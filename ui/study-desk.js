@@ -1216,13 +1216,17 @@
       var packed = topicPageFor(found);
       if (packed) return renderTopicPage(found, packed);
       var e = found.entry, st = entryStatus(e, found.topic);
+      var days = (e.days && e.days.length) ? e.days : [];
+      var notes = days.length ? h("p", null, days.map(function (n, i) {
+        return h("span", null, i ? " " : "", h("a", { href: "#day-" + n, text: "Day " + n + " notes are on the session page" }), ".");
+      })) : null;
       add(main, [h("header", { class: "sd-hero" },
         h("p", { class: "sd-eyebrow", text: found.subject.title + (found.entry !== found.topic ? " · " + found.topic.title : "") }),
         h("h1", { text: e.title }),
-        h("div", { class: "sd-meta" }, depthPill(e.depth), statusPill(st))),
+        h("div", { class: "sd-meta" }, depthPill(e.depth), statusPill(st), dayLinks(e.days))),
         h("section", { class: "sd-card" },
           h("p", { text: e.summary || "No summary yet." }),
-          h("p", null, dayLinks(e.days)),
+          notes,
           h("p", { text: "This topic is on the roadmap. The full page, with a diagram, Java 21 code and interview answers, is not written yet." }),
           h("p", null, h("a", { href: "#index", text: "Back to the index" })))]);
     }

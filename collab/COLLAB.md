@@ -688,3 +688,9 @@ Status: OPEN (for Codex's review)
 
 Remaining LLD pages (creational, structural, behavioural, and the 12 machine-coding topics) plus the Coming-pill fix. "Coming" means the page is not written, not "no day". No HLD. Detail: `collab/topics-lld-remaining-2026-11-29.md`.
 
+### [2026-11-29 12:40 IST] Grok — LLD fix pass
+
+Status: DONE
+
+Snake and Ladder is the board game (board of 10, injected dice, exact landing). The State section uses EmptyState, HeldState and BookedState. Machine pages now have clarify, entities, class design, a walk, the hard part, concurrency, and extensions. `ci/run-all.sh` runs the topic-index and topic-page tests. An unwritten topic with days still links to the session page. No HLD pages.
+

@@ -1,41 +1,90 @@
 export const topicPagesLldMachines = {
   "lld-parking": {
-    "why": "Interviewers ask for a parking lot to see who owns the invariant 'this spot is taken by this vehicle'. A senior answer names the spot types, refuses a nearest-spot rule the prompt did not state, and says the structure is not thread-safe until a lock wraps the check and the take.",
+    "why": "A parking round is about one invariant: a spot is free or it holds exactly one vehicle. A 5+ year answer names floors, spot types, the ticket, who calculates the fee, and the lock around check-and-set. It does not invent a nearest-gate rule the prompt did not state.",
     "sections": [
       {
-        "id": "requirements",
-        "title": "What this slice decided",
+        "id": "clarify",
+        "title": "Clarify",
         "paragraphs": [
-          "One floor. One compact spot C1 and one large spot L1. A bike fits any free spot. A car fits only a large spot. The first fitting free spot wins. There is no nearest-to-gate rule, no ticket, and no fee. Those were not in the slice, so they were not invented.",
-          "The spot owns its occupant. The lot walks the spots. A vehicle does not pick its spot."
+          "Before coding, ask how many floors, which vehicle types fit which spots, whether a ticket exists, how the fee is computed, and whether two gates can park at once. This file locks four answers. There are two floors. A bike fits any free spot. A car fits only a large spot. The first fitting spot in list order wins. There is no nearest-to-entrance rule.",
+          "A ticket is issued when a vehicle parks and is the only handle for leave. The fee is an HourlyFee of 10 per parked hour, injected as a FeePolicy, so a flat fee would be a new class rather than a branch inside Lot. The clock is the int the caller passes. The program does not read the wall clock.",
+          "What this slice refuses: reservations, handicapped spots, and a payment gateway. Those are extensions you name out loud. They are not hidden inside park()."
+        ]
+      },
+      {
+        "id": "entities",
+        "title": "Entities and responsibilities",
+        "paragraphs": [
+          "Spot owns its size and its current vehicle id. fits(type) is the only place that knows a car cannot take a compact spot. Lot owns the list of spots, the open tickets, and the fee policy. A vehicle does not choose a spot and does not know the fee.",
+          "Ticket remembers the vehicle, the spot, and the entry hour. leave(ticketId, hour) is the only method that clears a spot, and it clears the spot named by that ticket. A caller who types a spot id cannot free someone else's car.",
+          "HourlyFee owns the rate. Lot asks it for fee(hours) and does not multiply by 10 itself. That is the strategy split: the lot's invariant is occupancy, and the policy's invariant is the price."
+        ]
+      },
+      {
+        "id": "classes",
+        "title": "Class design",
+        "paragraphs": [
+          "Lot has many Spots and many open Tickets. Each Ticket points at one Spot. Lot uses a FeePolicy, and HourlyFee is the only implementation in this file. The diagram's relations are the ones the Java actually uses.",
+          "park walks spots in insertion order under the lot lock, writes vehicleId, and stores the ticket. leave removes the ticket and then clears that spot. There is no Floor class. The floor id is a field on Spot, which is enough for two floors without a class that would only hold a list."
         ]
       },
       {
         "id": "walk",
         "title": "Walk that matches the output",
         "paragraphs": [
-          "car-1 takes L1 because C1 is compact. bike-1 takes C1. car-2 is rejected because L1 is full. leave L1 frees it. car-2 then parks on L1.",
-          "Two threads can both see L1 free and both set vehicleId. The file has no lock. The fix is one lock around the scan and the write, or a structure that reserves the spot in one atomic step. Do not print a race and call one interleaving the expected output."
+          "car-1 takes F1 L1 and receives T1. bike-1 takes the compact spot C1 and receives T2. car-2 takes F2 L2 and receives T3. car-3 is rejected because both large spots are taken. leave T1 at hour 3, after entry at hour 1, prints hours 2 and fee 20. car-3 then parks on the freed L1 as T4.",
+          "The last line, spot-lock held true, is main calling proveLock on the same monitor. It is not a second parking. The bike is still on C1 while L1 is freed and taken again."
+        ]
+      },
+      {
+        "id": "hard",
+        "title": "The hard part",
+        "paragraphs": [
+          "Spot assignment is the interview. The scan and the write are one decision. If they are two methods a caller can interleave, two cars can both observe L1 as free. This file keeps them inside one synchronized (lock) block in park.",
+          "The fee is easy to get wrong at the boundary. hours is leave hour minus entry hour, and HourlyFee multiplies a non-negative count. A zero-hour stay costs 0. The file does not round up to a minimum charge. Say that if the interviewer wants a minimum of one hour.",
+          "Ticket identity matters more than spot identity at the gate. The driver presents T1, not 'the large spot on floor 1'. That also makes a lost ticket an explicit case: unknown ticket id, spot unchanged."
+        ]
+      },
+      {
+        "id": "concurrency",
+        "title": "Concurrency",
+        "paragraphs": [
+          "The demo is one thread. The safe version is in the same file, and main exercises it. park, leave, and proveLock all synchronize on the lot's lock. proveLock prints spot-lock held true because Thread.holdsLock is true on that monitor. JLS 17 is the rule: the unlock happens-before the next lock on the same monitor.",
+          "A ReentrantLock is the same idea with tryLock and a fairness policy. This file uses the language monitor so the critical section is visible. Do not add a second lock per spot unless you can say which lock is taken first. Two locks in opposite orders deadlock the two gates.",
+          "Do not print a race and call one interleaving the expected output. The expected output is the single-threaded trace plus the lock proof."
+        ]
+      },
+      {
+        "id": "extensions",
+        "title": "Extensions an interviewer often adds",
+        "paragraphs": [
+          "A second fee, such as a daily cap, is another FeePolicy. Lot does not change. A nearest-to-gate rule needs an order on spots and a scan that follows it. Say you would sort by distance instead of pretending the current list order is the gate order.",
+          "More than two floors is already the shape: add spots with a new floor id. A Floor object is worth it when a floor has its own display or its own gate lock. EV charging is a spot capability, not a subclass of Vehicle, until the fee depends on it.",
+          "The CodeNCode parking video draws a larger model. Use it for the extra classes. The printed lines in this page are only the trace above."
         ]
       }
     ],
-    "visual": "A car skips the compact spot, a bike takes it, a second car waits until the large spot is left.",
+    "visual": "Two large spots and one compact spot. A car skips the compact spot, a second car takes the other floor, and the third car waits until ticket T1 pays for two hours.",
     "diagram": {
       "kind": "class",
+      "title": "Lot owns spots and tickets. The fee is a policy.",
       "boxes": [
         {
           "name": "Lot",
           "fields": [
-            "spots"
+            "spots",
+            "open tickets",
+            "lock"
           ],
           "methods": [
-            "park(vehicle)",
-            "leave(spotId)"
+            "park(vehicle, hour)",
+            "leave(ticket, hour)"
           ]
         },
         {
           "name": "Spot",
           "fields": [
+            "floorId",
             "id",
             "size",
             "vehicleId"
@@ -45,237 +94,277 @@ export const topicPagesLldMachines = {
           ]
         },
         {
-          "name": "Vehicle",
+          "name": "Ticket",
           "fields": [
             "id",
-            "type"
+            "vehicleId",
+            "spot",
+            "fromHour"
           ],
           "methods": []
+        },
+        {
+          "name": "«interface» FeePolicy",
+          "fields": [],
+          "methods": [
+            "fee(hours)"
+          ]
+        },
+        {
+          "name": "HourlyFee",
+          "fields": [
+            "perHour"
+          ],
+          "methods": [
+            "fee(hours)"
+          ]
         }
+      ],
+      "relations": [
+        "Lot has Spots",
+        "Lot has Tickets",
+        "Ticket points at one Spot",
+        "Lot uses FeePolicy",
+        "HourlyFee implements FeePolicy"
       ]
     },
     "sequence": {
       "kind": "sequence",
       "steps": [
-        "Caller -> Lot: park(car-1)",
+        "Caller -> Lot: park(car-1, hour 1)",
         "Lot -> Spot L1: fits(car)",
-        "Lot --> Caller: parked car-1 L1",
-        "Caller -> Lot: park(car-2)",
-        "Lot --> Caller: rejected car-2"
+        "Lot --> Caller: parked car-1 F1 L1 ticket T1",
+        "Caller -> Lot: park(car-3)",
+        "Lot --> Caller: rejected car-3",
+        "Caller -> Lot: leave(T1, hour 3)",
+        "Lot --> Caller: left car-1 L1 hours 2 fee 20"
       ]
     },
     "mistakes": [
       "Letting a car take a compact spot because it was first.",
-      "A singleton lot, when the caller can own the Lot.",
-      "Claiming the unsynchronized scan is safe under two gates."
+      "Returning the spot id to the driver and then clearing by a typed spot id.",
+      "Computing the fee inside Lot so a new rate edits the occupancy code.",
+      "Claiming the scan is thread-safe without a lock around the check and the write."
     ],
     "failures": [
-      "Two gates parking the last large spot both succeed if the check and the write are separate. One car is then lost.",
-      "A leave that clears the wrong spot id, if the id is typed by a human, frees a car that is still inside."
+      "Two gates that both read a free spot and both write it. One vehicle is then stored nowhere.",
+      "A fee computed from the wall clock in a test, so the same leave prints a different number tomorrow.",
+      "A leave of an unknown ticket that still clears some spot."
     ],
     "tradeoffs": [
       {
         "choice": "First fitting spot",
         "use": "The prompt did not rank spots.",
-        "avoid": "The prompt says nearest to the gate. Then the spots need an order and the scan must follow it.",
-        "alternative": "A strategy for allocation, only when a second policy is real."
+        "avoid": "The prompt says nearest to a gate. Then you need an order.",
+        "alternative": "Sort spots by distance and document the order."
       },
       {
-        "choice": "Spot.fits",
-        "use": "The spot knows its size. A new size is a new rule in one method.",
-        "avoid": "The vehicle starts knowing every spot size. The dependency points the wrong way.",
-        "alternative": "A table of allowed pairs, if the rules are data."
+        "choice": "FeePolicy",
+        "use": "The rate is expected to change independently of occupancy.",
+        "avoid": "There is one rate and nobody asked for a second.",
+        "alternative": "A private method, named as the rate."
+      },
+      {
+        "choice": "One lot lock",
+        "use": "Two gates share one inventory.",
+        "avoid": "You need throughput across floors and you have an ordering rule for finer locks.",
+        "alternative": "A lock per floor, always taken in floor-id order."
       }
     ],
     "questions": [
       {
         "level": "basic",
-        "q": "Who owns 'this spot is taken'?",
-        "short": "The spot's vehicleId. The lot only searches.",
-        "senior": "park writes it after fits returns true. leave clears it. A vehicle does not store its spot in this slice. That keeps one field as the source of truth.",
+        "q": "Who is allowed to decide that a car fits a spot?",
+        "short": "Spot.fits. Lot only asks. A vehicle does not contain the size rule.",
+        "senior": "Putting the rule in the controller means the next caller can skip it. The spot's size and the vehicle's type meet in one method.",
         "followups": [
           {
-            "q": "What if two spots stored the same car?",
-            "a": "leave would not know which one is real. The id lives on one spot."
+            "q": "Where does the floor live?",
+            "a": "On the spot, as floorId. There is no Floor class in this file."
           },
           {
-            "q": "Where is the size rule?",
-            "a": "Spot.fits. A bike is always true. A car needs large."
+            "q": "Why is a bike allowed on a large spot?",
+            "a": "fits says a bike fits every free spot. A car fits only large."
           }
         ],
-        "red": "Do not put the occupant on both the car and the spot without saying which one wins."
+        "red": "Do not say the UI picks the spot."
       },
       {
         "level": "basic",
-        "q": "Why is car-1 not on C1?",
-        "short": "C1 is compact and a car does not fit. The scan reaches L1.",
-        "senior": "The output is parked car-1 L1, then parked bike-1 C1, then rejected car-2. That is the whole allocation story.",
+        "q": "What does a ticket represent?",
+        "short": "The right to leave one parked vehicle, plus the entry hour used for the fee.",
+        "senior": "T1 is stored in the open map and points at L1. leave removes that ticket and clears only that spot.",
         "followups": [
           {
-            "q": "What does rejected mean?",
-            "a": "No free fitting spot. The call does not throw."
+            "q": "What if the ticket id is unknown?",
+            "a": "leave returns unknown and does not clear a spot."
           },
           {
-            "q": "Does order of spots matter?",
-            "a": "Yes. The first fitting spot wins. The list order is the policy."
+            "q": "Why not key the open map by spot id?",
+            "a": "The driver has a ticket, not a spot code. The spot is reached through the ticket."
           }
         ],
-        "red": "Do not say the lot picks the nearest spot. It does not."
+        "red": "Do not treat the ticket as a printed string with no object."
       },
       {
         "level": "mid",
-        "q": "What would a new vehicle type change?",
-        "short": "Spot.fits, and a test. The lot's loop stays.",
-        "senior": "A truck that needs large is one more branch, or a set of allowed sizes on the vehicle. Open/closed holds if the new rule is in the spot or in a policy object, not copied into every caller.",
+        "q": "Why is the fee an interface?",
+        "short": "So a new price is a new class. Lot's occupancy code stays closed.",
+        "senior": "HourlyFee multiplies hours by 10. The two-hour stay of T1 prints fee 20. A daily cap would implement FeePolicy and would not edit park.",
         "followups": [
           {
-            "q": "Would you add a factory?",
-            "a": "Only if constructing the vehicle from a string is a real choice. new Vehicle is enough here."
+            "q": "What is hours?",
+            "a": "leave hour minus entry hour. This file does not round up."
           },
           {
-            "q": "What did you refuse?",
-            "a": "Fees, floors, and electric-charging decorators."
+            "q": "Is 10 a magic number?",
+            "a": "It is the constructor argument of HourlyFee, not a literal inside Lot."
           }
         ],
-        "red": "Do not add a class per vehicle so the diagram looks larger."
+        "red": "Do not hard-code the rate in leave and also claim the design is open."
       },
       {
         "level": "mid",
-        "q": "Is the lot thread-safe?",
-        "short": "No. park reads vehicleId and then writes it, with no lock.",
-        "senior": "Two threads can both pass the null check. A lock around park and leave on the lot makes the scan and the write one decision. A concurrent list does not fix the check-then-act.",
+        "q": "Why can car-3 park after being rejected?",
+        "short": "Because leave T1 freed L1 before the second park. The rejection was about occupancy, not about the vehicle.",
+        "senior": "car-3 was rejected while L1 and L2 were full. After T1 leaves, the same vehicle id parks on L1 as T4. The ticket number advances.",
         "followups": [
           {
-            "q": "What would you lock?",
-            "a": "The lot, for this small slice. A lock per spot is right only if you never scan without a protocol."
+            "q": "Does the rejected attempt hold a ticket?",
+            "a": "No. park returns rejected and does not insert a ticket."
           },
           {
-            "q": "Does the demo show the race?",
-            "a": "No. The output would not be deterministic."
+            "q": "Which spot does the bike still hold?",
+            "a": "C1, ticket T2. The leave of T1 does not touch it."
           }
         ],
-        "red": "Do not say ArrayList makes it thread-safe."
+        "red": "Do not say the car was banned."
       },
       {
         "level": "senior",
-        "q": "Where does a fee belong?",
-        "short": "Not in this file. A fee is a policy asked at leave time, with a clock you inject.",
-        "senior": "If you add it, Spot should not print the price. A Fare strategy reads entry time and vehicle type. The slice refused the fee because the prompt for this page did not include money.",
+        "q": "Where is the check-and-set, and what lock covers it?",
+        "short": "Inside park, on the lot lock, from the scan through the write of vehicleId and the ticket.",
+        "senior": "leave uses the same lock, so a leave cannot clear a spot while a park is in the middle of choosing it. The demo is one thread. proveLock shows the monitor is the one main entered.",
         "followups": [
           {
-            "q": "What is the invariant then?",
-            "a": "A spot is empty or it holds one vehicle id."
+            "q": "Why not a lock per spot?",
+            "a": "You can, if every park takes locks in a fixed order. This file does not."
           },
           {
-            "q": "What is a ticket?",
-            "a": "A record of the park, if you need to leave without remembering the spot id. This slice uses the spot id."
+            "q": "What does JLS 17 give you?",
+            "a": "A happens-before between the unlock and the next lock on that monitor."
           }
         ],
-        "red": "Do not invent an hourly rate and treat it as given."
+        "red": "Do not say HashMap is thread-safe. It is not, and the lock is the protection."
       },
       {
         "level": "senior",
-        "q": "Why is a strategy for allocation premature here?",
-        "short": "There is one policy: first fitting spot. A strategy with one implementation adds a type and no decision.",
-        "senior": "The moment a second policy exists (nearest, or lowest floor), the scan moves behind an interface and the lot keeps the bookkeeping. Say that threshold out loud.",
+        "q": "What did you refuse to invent?",
+        "short": "Nearest-to-gate, reservations, and a payment provider. The prompt of this slice did not include them.",
+        "senior": "First-fitting order is list order. If the interviewer adds a gate, you sort or you scan by distance. You do not pretend the current order is geographic.",
         "followups": [
           {
-            "q": "What is the single-implementation test?",
-            "a": "If deleting the interface does not lose a decision, it was early."
+            "q": "Is two floors a Floor class?",
+            "a": "Not yet. A floor id on the spot is enough until a floor has its own behaviour."
           },
           {
-            "q": "Where is the policy today?",
-            "a": "The order of the list and Spot.fits."
+            "q": "Where would EV charging go?",
+            "a": "A capability of the spot, or a different fee policy, once the prompt defines it."
           }
         ],
-        "red": "Do not start the answer with Strategy, Factory and Singleton."
+        "red": "Do not draw classes you will not code and then describe them as implemented."
       },
       {
         "level": "senior",
-        "q": "What does leave return if the spot is already empty?",
-        "short": "empty and the spot id. It does not throw.",
-        "senior": "The program leaves L1 only when car-1 is there, so the happy path prints left car-1 L1. The empty path is in the method.",
+        "q": "How does this relate to a strategy pattern without turning the round into a pattern recital?",
+        "short": "FeePolicy is a strategy because the pricing rule is swappable and the parking steps are not.",
+        "senior": "Name it only after the occupancy invariant is clear. Interviewers want the spot rule first. The strategy is the answer to 'how do I add a weekend rate'.",
         "followups": [
           {
-            "q": "Can you leave by vehicle id?",
-            "a": "Not in this slice. You leave by spot id."
+            "q": "What is the JDK cousin?",
+            "a": "Comparator, passed into a sort, is the same shape: the caller keeps the algorithm's steps and swaps the rule."
           },
           {
-            "q": "What if the id is unknown?",
-            "a": "The same empty result. The loop does not find it."
+            "q": "Would you use it for spot choice too?",
+            "a": "Only if a second assignment rule is real. One scan does not need a strategy."
           }
         ],
-        "red": "Do not throw three exception types for an empty spot unless the caller must distinguish them."
+        "red": "Do not start the answer with the pattern name."
       },
       {
         "level": "scenario",
-        "q": "Two gates, one large spot, two cars. What do you add?",
-        "short": "One lock that covers the search and the assignment, so only one car gets L1.",
-        "senior": "The other gets rejected. You do not need a distributed lock: this is one process. You also do not make Spot.vehicleId volatile and call it done. Volatile does not make check-then-act atomic.",
+        "q": "Two gates call park on the last large spot at the same time. What do you guarantee?",
+        "short": "One park wins and the other is rejected, because both run the scan and the write on one lock.",
+        "senior": "This main does not start two threads, so the printed trace is not a race. The guarantee is the synchronized block. A test of the race would have to be scheduled on purpose and would not be this expected output.",
         "followups": [
           {
-            "q": "What test would you write?",
-            "a": "Two threads, one spot, and an assertion on the set of results, not on which thread won."
+            "q": "What if you lock only the write?",
+            "a": "Both threads can pass the free check. The lock has to cover the check too."
           },
           {
-            "q": "What stays the same?",
-            "a": "fits. The size rule is not a concurrency problem."
+            "q": "What if fee calculation calls the network inside the lock?",
+            "a": "You hold the inventory lock across a slow call. Charge after the spot is reserved, or accept a reserved-but-unpaid state."
           }
         ],
-        "red": "Do not assert a specific thread won the race."
+        "red": "Do not demo a race and call one winner the specification."
       },
       {
         "level": "scenario",
-        "q": "A bike arrives and both spots are free. Which one does it get?",
-        "short": "C1, because it is first in the list and a bike fits a compact spot.",
-        "senior": "That may waste the compact spot if you wanted bikes to prefer compact and cars to keep large. The slice does not have that preference. If the interviewer adds it, the scan becomes 'prefer the smallest fitting spot', which is a stated policy.",
+        "q": "The interviewer adds 'nearest to entrance' halfway through. What changes?",
+        "short": "Spots need an order, and the scan follows that order. fits does not change.",
+        "senior": "Ticket, fee, and the lock stay. You do not rewrite Vehicle. You say the old list order was an assumption and you are replacing it.",
         "followups": [
           {
-            "q": "Does the code do that today?",
-            "a": "No. First fitting, list order."
+            "q": "Do you still reject a car on a compact spot?",
+            "a": "Yes. Nearness does not override size."
           },
           {
-            "q": "How do you test the new policy?",
-            "a": "One bike, both spots free, and the compact id in the result."
+            "q": "Where is the entrance?",
+            "a": "You ask. This file has no coordinate."
           }
         ],
-        "red": "Do not pretend the current loop already prefers the smallest spot."
+        "red": "Do not sort by spot id and call that distance."
       },
       {
         "level": "scenario",
-        "q": "The diagram has no ParkingAttendant. Did you forget a class?",
-        "short": "No. There is no human role in the slice. An attendant would only call park and leave.",
-        "senior": "Extra classes that forward one method hide the ownership. The spot owns the occupant. The lot owns the search. A vehicle is a value.",
+        "q": "A driver lost the ticket. How do you leave the spot without breaking the invariant?",
+        "short": "Not by clearing an arbitrary spot. You need a staff operation that names the spot and writes an audit, separate from the driver leave.",
+        "senior": "This file returns unknown for a bad ticket id and leaves occupancy alone. A staff override is a new method, still under the same lock, and it should record who cleared the spot.",
         "followups": [
           {
-            "q": "What class would you add for a fee?",
-            "a": "A Fare, used at leave, with an injected clock."
+            "q": "Can the fee still be charged?",
+            "a": "Only if you still know the entry hour. The ticket was that record."
           },
           {
-            "q": "What class would you not add?",
-            "a": "A singleton holder for the lot."
+            "q": "What if two tickets pointed at one spot?",
+            "a": "They must not. park writes one vehicleId and one ticket."
           }
         ],
-        "red": "Do not add a class because a template had one."
+        "red": "Do not add a method that sets vehicleId to null from the UI."
       }
     ],
     "revision": [
-      "A car needs a large spot. A bike fits either.",
-      "First free fitting spot wins. There is no nearest-gate rule.",
-      "leave frees by spot id.",
-      "park is check-then-act. It is not thread-safe.",
-      "A new size rule belongs in fits, not in a new diagram full of patterns.",
-      "No fee was invented."
+      "Spot.fits is the size rule. A car needs a large spot.",
+      "Lot issues a ticket and leave uses that ticket.",
+      "HourlyFee is 10 per hour. T1 from hour 1 to 3 costs 20.",
+      "park and leave share one lock around check and write.",
+      "The demo is one thread. proveLock shows that monitor.",
+      "First-fitting order is list order, not distance.",
+      "Two floors are floor ids on spots, not a Floor class."
     ],
-    "prompt": "Teach me the parking-lot slice in LldParkingLot.java. Start from the fit rule and the printed lines, then who owns the occupant, then what a second allocation policy would change, then the lock you would add for two threads. Do not turn it into a distributed parking HLD. Quiz me one question at a time. Do not call an API.",
+    "prompt": "Teach me the parking-lot design in LldParkingLot.java. Cover spot types, the ticket, HourlyFee, and the single lock around park and leave. Use the printed trace. Do not invent a nearest-gate rule. Quiz me one question at a time. Do not call an API.",
     "docs": [
       {
-        "title": "Java Language Specification 21, Chapter 8 (Classes)",
-        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html"
+        "title": "java.util.concurrent.locks.ReentrantLock",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html"
       },
       {
         "title": "Refactoring Guru, Strategy",
         "url": "https://refactoring.guru/design-patterns/strategy"
+      },
+      {
+        "title": "Java Language Specification 21, chapter 17 (Threads and Locks)",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html"
       }
     ],
     "videos": [
@@ -286,279 +375,361 @@ export const topicPagesLldMachines = {
         "title": "L04: Parking Lot LLD | Low Level Design",
         "url": "https://www.youtube.com/watch?v=wIo7igW3sW4",
         "minutes": 39,
-        "focus": "A full parking-lot LLD in Java. This page is the smaller core: one compact spot, one large spot, and no fee. The video will draw more classes than the file has."
+        "focus": "A full parking-lot LLD in Java. This page codes two floors, a ticket, and an hourly fee. The video draws a larger class model than this file."
       }
     ],
     "code": {
       "file": "notes/java-examples/LldParkingLot.java",
       "run": "java notes/java-examples/LldParkingLot.java",
-      "text": "/**\n * Parking lot core: one floor, spots that accept a vehicle only when the spot type allows it.\n * Not thread-safe. Two threads can both see a free spot. A real fix is one lock around park/leave.\n * Run: java notes/java-examples/LldParkingLot.java\n * Java Language Specification 21: https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html\n */\npublic class LldParkingLot {\n    public static void main(String[] args) {\n        Lot lot = new Lot();\n        lot.add(new Spot(\"C1\", \"compact\"));\n        lot.add(new Spot(\"L1\", \"large\"));\n        System.out.println(lot.park(new Vehicle(\"car-1\", \"car\")));\n        System.out.println(lot.park(new Vehicle(\"bike-1\", \"bike\")));\n        System.out.println(lot.park(new Vehicle(\"car-2\", \"car\")));\n        System.out.println(lot.leave(\"L1\"));\n        System.out.println(lot.park(new Vehicle(\"car-2\", \"car\")));\n    }\n}\n\nfinal class Vehicle {\n    final String id;\n    final String type;\n    Vehicle(String id, String type) { this.id = id; this.type = type; }\n}\n\nfinal class Spot {\n    final String id;\n    final String size;\n    String vehicleId;\n    Spot(String id, String size) { this.id = id; this.size = size; }\n    boolean fits(String type) {\n        if (\"bike\".equals(type)) return true;\n        if (\"car\".equals(type)) return \"large\".equals(size);\n        return false;\n    }\n}\n\nfinal class Lot {\n    private final java.util.List<Spot> spots = new java.util.ArrayList<>();\n    void add(Spot spot) { spots.add(spot); }\n    String park(Vehicle vehicle) {\n        for (Spot spot : spots) {\n            if (spot.vehicleId == null && spot.fits(vehicle.type)) {\n                spot.vehicleId = vehicle.id;\n                return \"parked \" + vehicle.id + \" \" + spot.id;\n            }\n        }\n        return \"rejected \" + vehicle.id;\n    }\n    String leave(String spotId) {\n        for (Spot spot : spots) {\n            if (spot.id.equals(spotId) && spot.vehicleId != null) {\n                String id = spot.vehicleId;\n                spot.vehicleId = null;\n                return \"left \" + id + \" \" + spotId;\n            }\n        }\n        return \"empty \" + spotId;\n    }\n}\n",
-      "expected": "parked car-1 L1\nparked bike-1 C1\nrejected car-2\nleft car-1 L1\nparked car-2 L1"
+      "text": "/**\n * Parking lot: two floors, compact and large spots, a ticket, and an hourly fee policy.\n * park and leave take one lock so the free-spot check and the write cannot split.\n * main is one thread and also calls proveLock.\n * Run: java notes/java-examples/LldParkingLot.java\n * ReentrantLock is the JDK form of the same idea: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html\n */\nimport java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\npublic class LldParkingLot {\n    public static void main(String[] args) {\n        Lot lot = new Lot(new HourlyFee(10));\n        lot.add(new Spot(\"F1\", \"C1\", \"compact\"));\n        lot.add(new Spot(\"F1\", \"L1\", \"large\"));\n        lot.add(new Spot(\"F2\", \"L2\", \"large\"));\n        System.out.println(lot.park(new Vehicle(\"car-1\", \"car\"), 1));\n        System.out.println(lot.park(new Vehicle(\"bike-1\", \"bike\"), 1));\n        System.out.println(lot.park(new Vehicle(\"car-2\", \"car\"), 1));\n        System.out.println(lot.park(new Vehicle(\"car-3\", \"car\"), 1));\n        System.out.println(lot.leave(\"T1\", 3));\n        System.out.println(lot.park(new Vehicle(\"car-3\", \"car\"), 3));\n        System.out.println(lot.proveLock());\n    }\n}\n\ninterface FeePolicy { int fee(int hours); }\n\nfinal class HourlyFee implements FeePolicy {\n    private final int perHour;\n    HourlyFee(int perHour) { this.perHour = perHour; }\n    public int fee(int hours) { return Math.max(0, hours) * perHour; }\n}\n\nfinal class Vehicle {\n    final String id;\n    final String type;\n    Vehicle(String id, String type) { this.id = id; this.type = type; }\n}\n\nfinal class Spot {\n    final String floorId;\n    final String id;\n    final String size;\n    String vehicleId;\n    Spot(String floorId, String id, String size) {\n        this.floorId = floorId;\n        this.id = id;\n        this.size = size;\n    }\n    boolean fits(String type) {\n        if (vehicleId != null) return false;\n        if (\"bike\".equals(type)) return true;\n        if (\"car\".equals(type)) return \"large\".equals(size);\n        return false;\n    }\n}\n\nfinal class Ticket {\n    final String id;\n    final String vehicleId;\n    final Spot spot;\n    final int fromHour;\n    Ticket(String id, String vehicleId, Spot spot, int fromHour) {\n        this.id = id;\n        this.vehicleId = vehicleId;\n        this.spot = spot;\n        this.fromHour = fromHour;\n    }\n}\n\nfinal class Lot {\n    private final FeePolicy fees;\n    private final List<Spot> spots = new ArrayList<>();\n    private final Map<String, Ticket> open = new LinkedHashMap<>();\n    private final Object lock = new Object();\n    private int next = 1;\n\n    Lot(FeePolicy fees) { this.fees = fees; }\n    void add(Spot spot) { spots.add(spot); }\n\n    String park(Vehicle vehicle, int hour) {\n        synchronized (lock) {\n            for (Spot spot : spots) {\n                if (!spot.fits(vehicle.type)) continue;\n                spot.vehicleId = vehicle.id;\n                String id = \"T\" + next++;\n                open.put(id, new Ticket(id, vehicle.id, spot, hour));\n                return \"parked \" + vehicle.id + \" \" + spot.floorId + \" \" + spot.id + \" ticket \" + id;\n            }\n            return \"rejected \" + vehicle.id;\n        }\n    }\n\n    String leave(String ticketId, int hour) {\n        synchronized (lock) {\n            Ticket ticket = open.remove(ticketId);\n            if (ticket == null) return \"unknown \" + ticketId;\n            ticket.spot.vehicleId = null;\n            int hours = hour - ticket.fromHour;\n            return \"left \" + ticket.vehicleId + \" \" + ticket.spot.id + \" hours \" + hours + \" fee \" + fees.fee(hours);\n        }\n    }\n\n    String proveLock() {\n        synchronized (lock) {\n            return \"spot-lock held \" + Thread.holdsLock(lock);\n        }\n    }\n}",
+      "expected": "parked car-1 F1 L1 ticket T1\nparked bike-1 F1 C1 ticket T2\nparked car-2 F2 L2 ticket T3\nrejected car-3\nleft car-1 L1 hours 2 fee 20\nparked car-3 F1 L1 ticket T4\nspot-lock held true"
     }
   },
   "lld-elevator": {
-    "why": "An elevator question is a scheduling question wearing classes. A senior answer says how many cars, which direction finishes first, and which requests were not invented (no door timer, no capacity, no second car).",
+    "why": "An elevator round is about who chooses the car and what 'direction' means. A senior answer has more than one car, a dispatcher, real pending stops, and a door that only opens because the car arrived. Idle, up and down are not three print labels.",
     "sections": [
       {
-        "id": "requirements",
-        "title": "What this slice decided",
+        "id": "clarify",
+        "title": "Clarify",
         "paragraphs": [
-          "One car. It starts at floor 1. Requests are floors, not people with destinations. The car finishes the current direction, then reverses. There is no door, no weight limit, and no second car.",
-          "A request for the floor the car is already on is ignored. That is why request(1) at the start does not create a stop."
+          "Ask how many cars, what a hall button means, and whether the door is part of the model. This file has car A on floor 1 and car B on floor 10. A hall call has a floor and a direction. An idle car may take it. A car that is already moving takes it only when its travel direction matches and the floor is still ahead.",
+          "The door is an enum, CLOSED or OPEN, not a string the caller sets. It opens when the car arrives at a stop and closes on the next step. There is no passenger count, no weight limit, and no scan of every floor between stops. The car moves from its floor to the next pending stop in one step. The pending stops themselves are real."
+        ]
+      },
+      {
+        "id": "entities",
+        "title": "Entities and responsibilities",
+        "paragraphs": [
+          "Car owns its floor, its travel direction, its TreeSet of stops, and its door. addStop is the only way to add work. step is the only way to move or to close the door. Dispatcher owns the choice of car and the lock.",
+          "The hall direction is an input to canTake. It is not stored as a second direction on the car. The printed word on a stop line is the direction the car actually moved, which can differ from the hall word when an idle car above the floor accepts an up call and travels down to pick the passenger up."
+        ]
+      },
+      {
+        "id": "classes",
+        "title": "Class design",
+        "paragraphs": [
+          "Dispatcher has Cars. Each Car has a TreeSet of pending stops. Door is the car's door state. There is no Scheduler interface because there is one policy: nearest eligible car.",
+          "canTake encodes the direction rule. hall and inside both call addStop under the same lock. stepAll steps every car once, so two cars can move in the same printed batch.",
+          "The hall direction is an argument to canTake. It is not a second field beside the car's travel direction, and the diagram does not pretend it is."
         ]
       },
       {
         "id": "walk",
         "title": "Walk that matches the output",
         "paragraphs": [
-          "Requests 3, then 1, then 5. 1 is the current floor, so it is dropped. 3 and 5 go into the up set. The car stops at 3 going up, then 5 going up, then idles at 5.",
-          "The sets are TreeSets so the next floor in this direction is deterministic. Two threads calling request and step with no lock can lose a floor. The file does not lock, and it does not claim to."
+          "A at 1 is nearer to hall 4 up than B at 10, so the first line is assign A hall 4 up. B is nearer to hall 9, so B is assigned and its travel direction becomes down because 9 is below 10. A then takes an inside call for 6, which is ahead of it. The later hall 8 down is given to B, because A is going up and B is already going down with 8 still ahead.",
+          "The batches are A stop 4 up door-open with B stop 9 down door-open, then both doors close, then A stop 6 up door-open with B stop 8 down door-open, then both doors close. Idle lines are A on 6 and B on 8, doors closed. B's stop says down because B moved down, even though the first hall call for B was the word up."
+        ]
+      },
+      {
+        "id": "hard",
+        "title": "The hard part",
+        "paragraphs": [
+          "Scheduling is the hard part, not the door. A moving car must not reverse for a call behind it while it still has stops ahead. canTake is that rule. Pending stops are a TreeSet so the next stop in the current direction is ceiling or floor, not a scan that forgets a floor.",
+          "The door is small on purpose. OPEN only happens in step when a stop is reached. The next step from OPEN only closes. A caller cannot print door-open without arriving. That is the state rule, using an enum rather than a free string."
+        ]
+      },
+      {
+        "id": "concurrency",
+        "title": "Concurrency",
+        "paragraphs": [
+          "The demo is one thread. hall, inside, stepAll and proveLock share one lock, so a new call cannot change the TreeSet while step is removing a stop. main calls proveLock and the last line is car-lock held true.",
+          "A real building has a button thread and a motor thread. They must use this same lock, or one queue of commands drained by the motor. Do not let the button mutate the TreeSet directly. This file does not start those threads, and it does not print a race."
+        ]
+      },
+      {
+        "id": "extensions",
+        "title": "Extensions an interviewer often adds",
+        "paragraphs": [
+          "A third car is another Car passed to the dispatcher. The nearest-eligible rule does not change. A look algorithm that continues past the turn is a different canTake, not a new print statement.",
+          "Capacity and a door timer are the usual next questions. Capacity belongs on the car and rejects inside() when full. A timer would be an injected clock, the same way other pages inject time, not a Thread.sleep.",
+          "The video is a longer elevator LLD. This page's printed lines are the two-car trace above, including the down move from 10 to 9."
         ]
       }
     ],
-    "visual": "One car goes up through 3 and then 5, and the request for the floor it is already on never becomes a stop.",
+    "visual": "A starts on 1 and climbs through 4 to 6. B starts on 10 and drops to 9, then to 8, because the down call is still ahead of it.",
     "diagram": {
       "kind": "class",
+      "title": "Dispatcher chooses a car. The car owns stops and the door.",
       "boxes": [
+        {
+          "name": "Dispatcher",
+          "fields": [
+            "cars",
+            "lock"
+          ],
+          "methods": [
+            "hall(floor, dir)",
+            "inside(car, floor)",
+            "stepAll()"
+          ]
+        },
         {
           "name": "Car",
           "fields": [
             "floor",
             "direction",
-            "up",
-            "down"
+            "stops",
+            "door"
           ],
           "methods": [
-            "request(floor)",
+            "canTake(target, dir)",
+            "addStop(floor)",
             "step()"
           ]
+        },
+        {
+          "name": "Door",
+          "fields": [
+            "CLOSED",
+            "OPEN"
+          ],
+          "methods": []
         }
+      ],
+      "relations": [
+        "Dispatcher has Cars",
+        "Car has a TreeSet of stops",
+        "Car has a Door"
       ]
     },
     "sequence": {
       "kind": "sequence",
       "steps": [
-        "Caller -> Car: request(3)",
-        "Caller -> Car: request(1)",
-        "Caller -> Car: request(5)",
-        "Caller -> Car: step()",
-        "Car --> Caller: stop 3 up",
-        "Caller -> Car: step()",
-        "Car --> Caller: stop 5 up"
+        "Caller -> Dispatcher: hall(4, up)",
+        "Dispatcher -> Car A: addStop(4)",
+        "Dispatcher --> Caller: assign A hall 4 up",
+        "Caller -> Dispatcher: hall(8, down)",
+        "Dispatcher -> Car B: addStop(8)",
+        "Dispatcher -> Car A: step()",
+        "Car A --> Caller: stop 4 up door-open"
       ]
     },
     "mistakes": [
-      "Reversing on every new request so the car thrashes.",
-      "A second car added as a comment and described as if the code scheduled it.",
-      "A race printed as a fixed sequence."
+      "Storing only a string idle, up or down and calling that a schedule.",
+      "Letting a car that is going up accept a down call behind it.",
+      "Opening the door from the dispatcher instead of from arrival.",
+      "Ignoring the hall direction once the car is moving."
     ],
     "failures": [
-      "A request accepted and then forgotten because the set is updated without a lock while step removes a floor.",
-      "A direction that flips twice in one step, so a passenger going up is carried down. This step() flips at most once, when the current direction is empty."
+      "A button thread and a motor thread editing one TreeSet. The set throws or loses a stop.",
+      "Reversing for every new call, so the first passenger never arrives.",
+      "A door that stays open because close was a separate forgotten call."
     ],
     "tradeoffs": [
       {
-        "choice": "Finish the direction",
-        "use": "Passengers already on the way should not reverse early. This is the SCAN idea, in one car.",
-        "avoid": "The prompt wants the oldest request first, even if it reverses.",
-        "alternative": "A queue of requests, if fairness beats direction."
+        "choice": "Nearest eligible car",
+        "use": "The prompt wants a simple fleet rule.",
+        "avoid": "The building wants energy or wait-time fairness. Then you need a cost, not only distance.",
+        "alternative": "A look or SCAN policy with an explicit cost."
       },
       {
-        "choice": "TreeSet of floors",
-        "use": "The next stop in one direction is ceiling or floor, and duplicates collapse.",
-        "avoid": "You must remember two passengers for the same floor as different jobs. A set cannot.",
-        "alternative": "A list of requests with identity."
+        "choice": "Jump to the next stop",
+        "use": "The trace stays readable and the pending set is still real.",
+        "avoid": "The interviewer wants every floor printed. Then step moves one floor.",
+        "alternative": "A loop from the current floor to the stop, still under the lock."
+      },
+      {
+        "choice": "Door as an enum",
+        "use": "There are two legal values and illegal pairs are easy.",
+        "avoid": "Door behaviour grows into open-obstructed and closing-timer. Then use a state object.",
+        "alternative": "A DoorState like the vending states."
       }
     ],
     "questions": [
       {
         "level": "basic",
-        "q": "What does step() refuse to do?",
-        "short": "It will not reverse until the current direction has no more stops.",
-        "senior": "From 1, with 3 and 5 waiting up, the stops are 3 then 5. The ignored request is 1, because the car is already there.",
+        "q": "What does the dispatcher own that a car does not?",
+        "short": "The choice of which car receives a hall call.",
+        "senior": "Each car owns its stops and its door. The dispatcher compares distance only among cars that canTake the floor and the direction.",
         "followups": [
           {
-            "q": "Why a TreeSet?",
-            "a": "ceiling and floor give the next stop in order, and a repeated floor is one stop."
+            "q": "Can a car assign itself a hall call?",
+            "a": "Not in this file. hall goes through the dispatcher."
           },
           {
-            "q": "Where is the second car?",
-            "a": "Nowhere. The slice is one car."
+            "q": "What does inside() do?",
+            "a": "It adds a stop to a named car, under the same lock."
           }
         ],
-        "red": "Do not describe a dispatch algorithm you did not write."
+        "red": "Do not put the fleet rule inside Car."
       },
       {
         "level": "basic",
-        "q": "Why is request(1) not a stop?",
-        "short": "The car is on 1. A request for the current floor returns immediately.",
-        "senior": "If you need to open the door for that person, the slice does not model doors. Say that, and do not add a door in the same breath as if it were already there.",
+        "q": "Why is the door not a string?",
+        "short": "Because the only values are CLOSED and OPEN, and only step changes them.",
+        "senior": "Arrival sets OPEN. The next step from OPEN sets CLOSED and does not move. A caller cannot request 'door-open' as a floor.",
         "followups": [
           {
-            "q": "What would a door add?",
-            "a": "A state between moving and ready, and a timer. Not in this file."
+            "q": "When does the door open?",
+            "a": "In the same step that reaches a pending stop."
           },
           {
-            "q": "What does idle 5 mean?",
-            "a": "Both sets are empty and the car is on 5."
+            "q": "What do the idle lines show?",
+            "a": "A on 6 and B on 8, both doors closed."
           }
         ],
-        "red": "Do not say the car visited floor 1 because someone pressed 1."
+        "red": "Do not let the UI set the door text."
       },
       {
         "level": "mid",
-        "q": "SCAN or a FIFO queue?",
-        "short": "This car is closer to SCAN: it keeps going up while up has floors.",
-        "senior": "A FIFO queue would serve 3, then whatever was next in time, and might reverse. The prompt for this page did not ask for waiting time. Direction is the stated policy.",
+        "q": "Why does B's first stop say down when the hall call said up?",
+        "short": "Because B was on 10 and the stop is 9. The stop word is the direction B moved. The hall word is the passenger's request.",
+        "senior": "An idle car may accept that request and travel the other way to the pickup floor. After B is moving down, a further down call at 8 is eligible. An up-moving A is not.",
         "followups": [
           {
-            "q": "What is LOOK versus SCAN?",
-            "a": "LOOK reverses at the last request. SCAN goes to the end of the shaft. This car reverses when the set is empty, so it is LOOK-like."
+            "q": "Does the car store the hall word?",
+            "a": "No. It stores the stop floor and a travel direction."
           },
           {
-            "q": "Does the code name the algorithm?",
-            "a": "The comment says it finishes the direction. The sets are the implementation."
+            "q": "Is that a bug?",
+            "a": "No. Say the difference out loud so you are not accused of dropping the direction."
           }
         ],
-        "red": "Do not say it is the elevator algorithm from the disk scheduler without saying what you dropped."
+        "red": "Do not claim the printed down means the passenger asked to go down."
       },
       {
         "level": "mid",
-        "q": "Is step thread-safe?",
-        "short": "No. request and step both touch the sets with no lock.",
-        "senior": "A lock around request and step on the car is the in-process fix. A concurrent set does not make ceiling-plus-remove one action. Do not demo two threads and assert one schedule.",
+        "q": "What makes the pending stops real?",
+        "short": "A TreeSet on the car. step removes the next stop in the current direction. It does not forget the other one.",
+        "senior": "A is given 4 and then 6. It stops at 4, closes the door, then stops at 6. B is given 9 and then 8 and visits both, higher floor first because it is travelling down.",
         "followups": [
           {
-            "q": "What would you assert?",
-            "a": "That every requested floor except the current one is eventually stopped at, not which thread won."
+            "q": "Why a TreeSet?",
+            "a": "ceiling and floor find the next stop in one direction without a hand-written scan."
           },
-          {
-            "q": "Is volatile enough?",
-            "a": "No. The sets need mutual exclusion, not just visibility."
-          }
-        ],
-        "red": "Do not say TreeSet is synchronized."
-      },
-      {
-        "level": "senior",
-        "q": "A new scheduling strategy: where does it go?",
-        "short": "Behind the choice of the next floor, not inside request().",
-        "senior": "request only records a floor. step asks 'what is next?'. A strategy replaces that question when a second policy is real. One policy does not need an interface yet.",
-        "followups": [
-          {
-            "q": "What is the extension the interviewer will name?",
-            "a": "A second car, or 'serve the oldest first'."
-          },
-          {
-            "q": "What stays?",
-            "a": "The car still has one floor and one direction."
-          }
-        ],
-        "red": "Do not add a strategy interface before the second policy exists."
-      },
-      {
-        "level": "senior",
-        "q": "What did you refuse to invent?",
-        "short": "Capacity, doors, weight, and a lobby call versus a car call.",
-        "senior": "Those change the model. A car call is a destination. A lobby call is a direction from a floor. This file only has destination floors.",
-        "followups": [
-          {
-            "q": "How would a lobby call differ?",
-            "a": "It would store a direction at a floor, and the car would stop and then still need a destination."
-          },
-          {
-            "q": "Why does that matter?",
-            "a": "Because the class fields would change. Do not pretend the TreeSet already stores it."
-          }
-        ],
-        "red": "Do not draw an ElevatorController for a fleet of one and call it complete."
-      },
-      {
-        "level": "senior",
-        "q": "Why can the car not pass a floor and forget it?",
-        "short": "The floor stays in the set until step removes it at the stop.",
-        "senior": "If step removed it when the request arrived, a floor behind the car would be lost or served immediately. The set is the memory.",
-        "followups": [
           {
             "q": "What if the same floor is requested twice?",
-            "a": "One stop. The set collapses duplicates. Say so if the prompt cares about two passengers."
-          },
-          {
-            "q": "What prints at 3?",
-            "a": "stop 3 up."
+            "a": "The set keeps it once."
           }
         ],
-        "red": "Do not remove the request in request()."
+        "red": "Do not use a single integer called nextFloor and drop the rest."
+      },
+      {
+        "level": "senior",
+        "q": "State the direction rule for a car that is already moving.",
+        "short": "It accepts a call only when the call's direction matches its travel and the floor is still ahead. An idle car may accept either.",
+        "senior": "That is canTake. The third hall call, 8 down, is rejected for A because A is going up, and accepted by B because B is going down and 8 is below 10.",
+        "followups": [
+          {
+            "q": "What if no car can take it?",
+            "a": "hall returns unassigned. This trace does not hit that line."
+          },
+          {
+            "q": "Where would you add SCAN?",
+            "a": "Replace the eligibility and the choice of next stop. Do not add a print."
+          }
+        ],
+        "red": "Do not say 'it goes up and down' and stop there."
+      },
+      {
+        "level": "senior",
+        "q": "Which lock covers a new call and a move?",
+        "short": "The dispatcher lock. hall, inside and stepAll take it. A button cannot edit the TreeSet during step.",
+        "senior": "The demo is one thread. proveLock prints car-lock held true on that monitor. Two real threads would use the same lock or a command queue.",
+        "followups": [
+          {
+            "q": "Why is a lock per car not enough?",
+            "a": "The dispatcher reads every car's floor to choose. That read has to be stable."
+          },
+          {
+            "q": "What does the JDK offer instead of synchronized?",
+            "a": "A ReentrantLock. The happens-before rule is still JLS 17."
+          }
+        ],
+        "red": "Do not start two threads and hope the set survives."
+      },
+      {
+        "level": "senior",
+        "q": "What did you leave out, on purpose?",
+        "short": "Weight, a full car, and a door timer. Also every intermediate floor.",
+        "senior": "The move jumps to the next stop so the trace shows the schedule. If the interviewer wants each floor, step changes and the stops do not.",
+        "followups": [
+          {
+            "q": "Is there a third car?",
+            "a": "Not in the run. The constructor already takes a list."
+          },
+          {
+            "q": "Is this the HLD of a lift system?",
+            "a": "No. There is no building network and no group controller beyond this dispatcher."
+          }
+        ],
+        "red": "Do not describe a dispatch service you did not code."
       },
       {
         "level": "scenario",
-        "q": "Two threads call request(4) and step. What is the invariant you want?",
-        "short": "If 4 was requested before step decided there was nothing left, the car eventually stops at 4, or the request is still in a set.",
-        "senior": "Without a lock that invariant is not held. With one lock around both methods it is. The expected output of the single-threaded main stays stop 3 up, stop 5 up, idle 5.",
+        "q": "A hall call arrives while A is between 4 and 6, going up, and the call is for floor 3 down. Who takes it?",
+        "short": "Not A. A is moving up and 3 is behind it. An idle car, or a car already going down with 3 ahead, can take it.",
+        "senior": "In the printed run the similar choice is floor 8 down, which went to B. The same method decides this one.",
         "followups": [
           {
-            "q": "Do you lock the sets separately?",
-            "a": "Not if step must move a floor from up to the car in one decision."
+            "q": "What if every car refuses?",
+            "a": "Return unassigned and let the next step try again, or keep the call on the dispatcher. This file returns unassigned."
           },
           {
-            "q": "What about a fair queue of people?",
-            "a": "Out of scope. Floors, not people."
+            "q": "Do you reverse A?",
+            "a": "Not while 6 is still pending."
           }
         ],
-        "red": "Do not claim the current sets are wait-free."
+        "red": "Do not reverse the car because the new call is closer."
       },
       {
         "level": "scenario",
-        "q": "The interviewer adds a second car. What do you say first?",
-        "short": "Who chooses the car? Until there is a rule, a second Car object does nothing.",
-        "senior": "A dispatcher would own the cars and the unassigned requests. Each car can keep the same step. The slice stops before that, on purpose.",
+        "q": "The interviewer asks for a stuck door. Where does it go?",
+        "short": "On the door transition, not in the dispatcher. step from OPEN currently always closes.",
+        "senior": "A stuck door would refuse the close and would not take the next stop. The car stays on that floor with the door open. You would inject that failure the way the vending machine injects a sold-out slot.",
         "followups": [
           {
-            "q": "Does Car change?",
-            "a": "request might move to the dispatcher. step can stay."
+            "q": "Does the other car stop?",
+            "a": "No. stepAll still steps the other car."
           },
           {
-            "q": "What is the trap?",
-            "a": "A static list of cars inside Car, which is a hidden global."
+            "q": "Is the door a State pattern object yet?",
+            "a": "It is an enum. Promote it if the transitions grow."
           }
         ],
-        "red": "Do not construct two cars in main and say you solved dispatch."
+        "red": "Do not add a boolean stuck beside a string door."
       },
       {
         "level": "scenario",
-        "q": "Where is the state of the doors?",
-        "short": "It is not in the model. The car only has a floor, a direction, and two sets.",
-        "senior": "If the interviewer insists on doors, add a state with closed and open, and do not move while open. That is a state pattern only because the legal actions change. Say that when you add it, not before.",
+        "q": "Two hall buttons are pressed in the same instant. What is the invariant?",
+        "short": "Each call is assigned or refused under the lock, one at a time, seeing the stops the previous call just added.",
+        "senior": "The printed assigns happen in order: 4, then 9, then the inside call, then 8. A concurrent press would block on the same lock instead of both choosing A.",
         "followups": [
           {
-            "q": "What does the file print instead?",
-            "a": "stop lines and idle 5."
+            "q": "Can both calls choose the same car?",
+            "a": "Yes, if it is eligible for both. A received 4 and 6."
           },
           {
-            "q": "Is idle a state?",
-            "a": "It is the result of empty sets, not a third enum."
+            "q": "What must not happen?",
+            "a": "A lost update in the TreeSet."
           }
         ],
-        "red": "Do not describe door timing as if the program waited."
+        "red": "Do not answer with 'the CPU is fast'."
       }
     ],
     "revision": [
-      "One car, floors as requests, no doors.",
-      "Finish the current direction, then reverse once.",
-      "A request for the current floor is ignored.",
-      "Stops are 3 up, then 5 up, then idle at 5.",
-      "TreeSet collapses duplicate floors.",
-      "No lock. Do not claim thread safety."
+      "Two cars. Dispatcher picks the nearest car that canTake the call.",
+      "Moving up accepts only an up call still ahead. Idle accepts either.",
+      "Stops live in a TreeSet. The car visits each one.",
+      "The door opens only on arrival and closes on the next step.",
+      "B moved down from 10 to 9. The stop line says down.",
+      "One lock covers assign and step. The demo is one thread.",
+      "A third car is another Car, not a new design."
     ],
-    "prompt": "Teach me the one-car elevator in LldElevator.java. Explain the direction rule, why floor 1 is not a stop, and the lock you would add. Do not invent a second car. Quiz me one question at a time. Do not call an API.",
+    "prompt": "Teach me the elevator design in LldElevator.java. Explain canTake, the TreeSet of stops, why B's stop says down, and the door enum. Use the printed trace. Quiz me one question at a time. Do not call an API.",
     "docs": [
-      {
-        "title": "Java Language Specification 21, Chapter 8 (Classes)",
-        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html"
-      },
       {
         "title": "java.util.TreeSet",
         "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeSet.html"
+      },
+      {
+        "title": "Java Language Specification 21, chapter 17 (Threads and Locks)",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html"
+      },
+      {
+        "title": "java.util.concurrent.locks.ReentrantLock",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html"
       }
     ],
     "videos": [
@@ -569,273 +740,369 @@ export const topicPagesLldMachines = {
         "title": "L13: Elevator System | Low Level Design",
         "url": "https://www.youtube.com/watch?v=-ajr7rBfhgQ",
         "minutes": 39,
-        "focus": "An elevator LLD walk-through. This page is one car and a direction set, not a fleet. Use the video for the larger picture and the file for the printed stops."
+        "focus": "An elevator LLD walk-through. This page has two cars, a dispatcher, pending stops, and a door that opens on arrival. The video may add more building detail than the printed trace."
       }
     ],
     "code": {
       "file": "notes/java-examples/LldElevator.java",
       "run": "java notes/java-examples/LldElevator.java",
-      "text": "/**\n * One elevator. It finishes the current direction before reversing. Not a fleet and not thread-safe.\n * Run: java notes/java-examples/LldElevator.java\n * Java Language Specification 21: https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html\n */\nimport java.util.TreeSet;\n\npublic class LldElevator {\n    public static void main(String[] args) {\n        Car car = new Car();\n        car.request(3);\n        car.request(1);\n        car.request(5);\n        while (car.step()) System.out.println(car.trace());\n        System.out.println(\"idle \" + car.floor());\n    }\n}\n\nfinal class Car {\n    private int floor = 1;\n    private int direction = 1;\n    private final TreeSet<Integer> up = new TreeSet<>();\n    private final TreeSet<Integer> down = new TreeSet<>();\n    private String last = \"start 1\";\n\n    void request(int floor) {\n        if (floor == this.floor) return;\n        if (floor > this.floor) up.add(floor);\n        else down.add(floor);\n    }\n\n    boolean step() {\n        Integer next = direction > 0 ? up.ceiling(floor) : down.floor(floor);\n        if (next == null) {\n            direction = -direction;\n            next = direction > 0 ? up.ceiling(floor) : down.floor(floor);\n        }\n        if (next == null) return false;\n        if (direction > 0) up.remove(next);\n        else down.remove(next);\n        floor = next;\n        last = \"stop \" + floor + \" \" + (direction > 0 ? \"up\" : \"down\");\n        return true;\n    }\n\n    String trace() { return last; }\n    int floor() { return floor; }\n}\n",
-      "expected": "stop 3 up\nstop 5 up\nidle 5"
+      "text": "/**\n * Two cars, a nearest-car dispatcher, real pending stops, and a door that opens only on arrival.\n * Direction is up or down while stops remain ahead. The door is CLOSED or OPEN, not a free string.\n * dispatch and step share one lock. main is one thread and also calls proveLock.\n * Run: java notes/java-examples/LldElevator.java\n * java.util.TreeSet: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeSet.html\n */\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.TreeSet;\n\npublic class LldElevator {\n    public static void main(String[] args) {\n        Car a = new Car(\"A\", 1);\n        Car b = new Car(\"B\", 10);\n        Dispatcher dispatcher = new Dispatcher(a, b);\n        System.out.println(dispatcher.hall(4, \"up\"));\n        System.out.println(dispatcher.hall(9, \"up\"));\n        System.out.println(dispatcher.inside(a, 6));\n        System.out.println(dispatcher.hall(8, \"down\"));\n        String line;\n        while ((line = dispatcher.stepAll()) != null) System.out.println(line);\n        System.out.println(\"idle A \" + a.floor() + \" door \" + a.door());\n        System.out.println(\"idle B \" + b.floor() + \" door \" + b.door());\n        System.out.println(dispatcher.proveLock());\n    }\n}\n\nenum Door { CLOSED, OPEN }\n\nfinal class Car {\n    private final String name;\n    private int floor;\n    private int direction;\n    private Door door = Door.CLOSED;\n    private final TreeSet<Integer> stops = new TreeSet<>();\n\n    Car(String name, int floor) { this.name = name; this.floor = floor; }\n    String name() { return name; }\n    int floor() { return floor; }\n    String door() { return door == Door.OPEN ? \"open\" : \"closed\"; }\n    boolean idle() { return direction == 0 && stops.isEmpty() && door == Door.CLOSED; }\n\n    boolean canTake(int target, String dir) {\n        if (idle()) return true;\n        if (\"up\".equals(dir) && direction > 0 && target >= floor) return true;\n        if (\"down\".equals(dir) && direction < 0 && target <= floor) return true;\n        return false;\n    }\n\n    void addStop(int target) {\n        if (target == floor && door == Door.CLOSED && stops.isEmpty()) return;\n        stops.add(target);\n        if (direction == 0 && target != floor) direction = target > floor ? 1 : -1;\n    }\n\n    String step() {\n        if (door == Door.OPEN) {\n            door = Door.CLOSED;\n            return name + \" door-close\";\n        }\n        if (stops.isEmpty()) { direction = 0; return null; }\n        Integer next = direction >= 0 ? stops.ceiling(floor + 1) : stops.floor(floor - 1);\n        if (next == null) {\n            direction = direction >= 0 ? -1 : 1;\n            next = direction >= 0 ? stops.ceiling(floor + 1) : stops.floor(floor - 1);\n        }\n        if (next == null) { direction = 0; return null; }\n        String way = next > floor ? \"up\" : \"down\";\n        direction = next > floor ? 1 : -1;\n        floor = next;\n        stops.remove(next);\n        door = Door.OPEN;\n        if (stops.isEmpty()) direction = 0;\n        return name + \" stop \" + floor + \" \" + way + \" door-open\";\n    }\n}\n\nfinal class Dispatcher {\n    private final List<Car> cars = new ArrayList<>();\n    private final Object lock = new Object();\n\n    Dispatcher(Car... cars) { for (Car car : cars) this.cars.add(car); }\n\n    String hall(int floor, String dir) {\n        synchronized (lock) {\n            Car best = null;\n            int bestDist = Integer.MAX_VALUE;\n            for (Car car : cars) {\n                if (!car.canTake(floor, dir)) continue;\n                int dist = Math.abs(car.floor() - floor);\n                if (dist < bestDist) { bestDist = dist; best = car; }\n            }\n            if (best == null) return \"unassigned \" + floor + \" \" + dir;\n            best.addStop(floor);\n            return \"assign \" + best.name() + \" hall \" + floor + \" \" + dir;\n        }\n    }\n\n    String inside(Car car, int floor) {\n        synchronized (lock) {\n            car.addStop(floor);\n            return car.name() + \" inside \" + floor;\n        }\n    }\n\n    String stepAll() {\n        synchronized (lock) {\n            StringBuilder out = new StringBuilder();\n            for (Car car : cars) {\n                String line = car.step();\n                if (line == null) continue;\n                if (out.length() > 0) out.append('\\n');\n                out.append(line);\n            }\n            return out.length() == 0 ? null : out.toString();\n        }\n    }\n\n    String proveLock() {\n        synchronized (lock) {\n            return \"car-lock held \" + Thread.holdsLock(lock);\n        }\n    }\n}",
+      "expected": "assign A hall 4 up\nassign B hall 9 up\nA inside 6\nassign B hall 8 down\nA stop 4 up door-open\nB stop 9 down door-open\nA door-close\nB door-close\nA stop 6 up door-open\nB stop 8 down door-open\nA door-close\nB door-close\nidle A 6 door closed\nidle B 8 door closed\ncar-lock held true"
     }
   },
   "lld-vending": {
-    "why": "A vending machine is a state machine with money. Interviewers listen for who owns the credit, what happens when the slot is empty, and whether you invented a change-making algorithm you did not write.",
+    "why": "A vending round is a state machine with money. A senior answer separates idle from has-credit, dispenses only after the price is covered, returns change, and refunds a sold-out selection instead of swallowing the coins.",
     "sections": [
       {
-        "id": "requirements",
-        "title": "What this slice decided",
+        "id": "clarify",
+        "title": "Clarify",
         "paragraphs": [
-          "One slot, A1, price 10, stock 1. Credit accumulates. A select with too little credit does not dispense. A select of an empty slot refunds whatever credit is left and does not dispense. Unknown codes are rejected. No card network and no multi-coin change algorithm."
+          "Ask what the coins are, whether change is returned, and what happens when the slot is empty. This file has one slot, A1, price 10, stock 1. Coins are an int the caller inserts. There is no note acceptor and no card. The machine does not read a clock.",
+          "Illegal actions are rejected by the current state object. Idle refuses select with 'need money'. Has-credit can insert more, select, or return the coins. After a dispense or a sold-out refund the machine becomes idle again. Unknown codes are rejected only once the machine has credit, because idle never looks at the code."
+        ]
+      },
+      {
+        "id": "entities",
+        "title": "Entities and responsibilities",
+        "paragraphs": [
+          "Machine owns the slot, the credit, and the current VendState. It does not decide whether select is legal. The state object does. Idle and HasCredit are the two types. There is no third type for sold-out: sold-out is a fact about the slot, and HasCredit.select refunds.",
+          "Stock and price live on the machine. A UI that stored them could skip the check. takeOne happens only after the price has been covered and the credit, including change, has been taken off the machine."
+        ]
+      },
+      {
+        "id": "classes",
+        "title": "Class design",
+        "paragraphs": [
+          "Machine has a VendState. Idle and HasCredit implement VendState. The machine exposes addCredit, takeCredit, known, stock, price and takeOne so a state can do its job without becoming a subclass of Machine.",
+          "insert, select and returnCoins are synchronized on one lock and then delegate. The state transition is become(), called by the state, still inside that lock.",
+          "Idle and HasCredit are not subclasses of Machine. They call back into it, which keeps the credit in one place."
         ]
       },
       {
         "id": "walk",
         "title": "Walk that matches the output",
         "paragraphs": [
-          "insert 5 leaves credit 5. select A1 prints need 5. insert 10 makes credit 15. select dispenses A1 and returns change 5, and stock is now 0. The next select refunds 0 because credit was already returned. The machine ends at credit 0.",
-          "The machine is not thread-safe. Two selects can both see stock 1. A lock around select is the fix. The demo is one thread."
+          "insert 10 from idle prints credit 10 and moves to has-credit. select A1 covers the price exactly, prints dispense A1 change 0, and the stock is now 0. insert 5 prints credit 5. select A1 finds stock 0, refunds 5, and returns to idle. select B1 is now idle, so it prints need money and does not say unknown. returnCoins on idle prints credit 0. The last line is vend-lock held true.",
+          "The change on the successful sale is 0 because the credit was exactly the price. A larger insert would print the leftover as change and still clear the credit."
+        ]
+      },
+      {
+        "id": "hard",
+        "title": "The hard part",
+        "paragraphs": [
+          "The hard part is the order of the money and the stock. You take the credit, including the future change, before you decrement stock, and you do both before you return to idle. A crash between those lines is the production bug. This single-threaded method keeps them in one state method, on one lock.",
+          "Sold-out must not keep the coins. HasCredit.select sees stock 0, takes the credit, becomes idle, and returns sold-out refund. Idle.select does not refund, because idle holds no credit.",
+          "Exact change is not required. The file returns change. It does not stock coins in denominations. Say that if the interviewer asks which coins come out."
+        ]
+      },
+      {
+        "id": "concurrency",
+        "title": "Concurrency",
+        "paragraphs": [
+          "The demo is one thread. insert, select, returnCoins and proveLock share the machine lock, so two buttons cannot both pass the stock check. main prints vend-lock held true.",
+          "A second thread is the other physical button. It must take this lock. Do not print two interleavings and pick one as the expected output. The expected output is the trace above.",
+          "A second physical button is the other thread. It must take this same lock. The printed trace is not a chosen interleaving."
+        ]
+      },
+      {
+        "id": "extensions",
+        "title": "Extensions an interviewer often adds",
+        "paragraphs": [
+          "A second slot is a map of code to price and stock. known, stock and price already take a code. The demo stocks only A1. A coin inventory for change is a new object the HasCredit state asks before dispensing.",
+          "A cancelled sale is returnCoins, already coded. A card payment is another state, or a strategy beside the coins, and it should not share the coin credit field.",
+          "The video walks a longer machine. This page's states are the ones in the output: credit, dispense, sold-out refund, then need money."
         ]
       }
     ],
-    "visual": "Credit climbs to 15, one bar comes out with 5 back, and the next select finds an empty slot.",
+    "visual": "Idle takes 10 and becomes has-credit. The only item is dispensed with no change. The next 5 is refunded because the slot is empty, and a later select is refused because the machine is idle again.",
     "diagram": {
       "kind": "class",
+      "title": "The machine holds a state. The state rejects the illegal action.",
       "boxes": [
         {
           "name": "Machine",
           "fields": [
+            "state",
             "code",
             "price",
             "stock",
-            "credit"
+            "credit",
+            "lock"
           ],
           "methods": [
             "insert(coins)",
-            "select(want)"
+            "select(code)",
+            "returnCoins()"
+          ]
+        },
+        {
+          "name": "«interface» VendState",
+          "fields": [],
+          "methods": [
+            "insert",
+            "select",
+            "returnCoins"
+          ]
+        },
+        {
+          "name": "Idle",
+          "fields": [],
+          "methods": [
+            "select -> need money"
+          ]
+        },
+        {
+          "name": "HasCredit",
+          "fields": [],
+          "methods": [
+            "select -> dispense or refund"
           ]
         }
+      ],
+      "relations": [
+        "Machine has a VendState",
+        "Idle implements VendState",
+        "HasCredit implements VendState"
       ]
     },
     "sequence": {
       "kind": "sequence",
       "steps": [
-        "Caller -> Machine: insert(5)",
-        "Caller -> Machine: select(A1)",
-        "Machine --> Caller: need 5",
         "Caller -> Machine: insert(10)",
+        "Idle -> Machine: become(HasCredit)",
+        "Machine --> Caller: credit 10",
         "Caller -> Machine: select(A1)",
-        "Machine --> Caller: dispense A1 change 5"
+        "HasCredit -> Machine: takeOne(A1)",
+        "Machine --> Caller: dispense A1 change 0",
+        "Caller -> Machine: select(A1)",
+        "Machine --> Caller: sold-out refund 5"
       ]
     },
     "mistakes": [
-      "Dispensing when credit is short.",
-      "Refunding only sometimes, so coins get stuck.",
-      "A state enum drawn on the board and a pile of booleans in the code."
+      "A string state with the ifs in the caller.",
+      "Decrementing stock before you know the credit covers the price.",
+      "Keeping the coins when the slot is empty.",
+      "Returning unknown for a code while idle, which hides the fact that the machine took no money."
     ],
     "failures": [
-      "Stock decremented before the dispense is known to have happened, so a jam loses a paid item. This slice decrements only after the credit check, and it still cannot see a physical jam.",
-      "Two buttons on one slot both passing the stock check."
+      "Two select calls that both see stock 1 and both dispense. The lock is what prevents it.",
+      "Change computed but credit not cleared, so the next person spends the previous person's money.",
+      "A sold-out path that returns to has-credit with the coins still in."
     ],
     "tradeoffs": [
       {
-        "choice": "Credit on the machine",
-        "use": "One customer, one slot, and the money is in the machine until select.",
-        "avoid": "Several customers can insert at once. Then credit needs an owner.",
-        "alternative": "A session object per customer."
+        "choice": "State objects",
+        "use": "Legal actions differ, and you expect another state.",
+        "avoid": "Two booleans would do and you will not add a state.",
+        "alternative": "A single method, if you say the lifecycle out loud."
       },
       {
-        "choice": "Refund on empty",
-        "use": "The customer should not lose coins because the slot was empty.",
-        "avoid": "You want the credit to stay for a different slot. This slice has one slot.",
-        "alternative": "Keep the credit and print empty, if a second slot exists."
+        "choice": "Sold-out as data, not a state",
+        "use": "The machine can still hold credit while one slot is empty, and other slots could exist.",
+        "avoid": "The whole machine is one slot and empty means a different keypad. Then a SoldOut state is clearer.",
+        "alternative": "A SoldOut state that only refunds."
+      },
+      {
+        "choice": "Int coins",
+        "use": "The trace is exact.",
+        "avoid": "You need denominations. Then you need a coin inventory.",
+        "alternative": "A small purse of coin counts."
       }
     ],
     "questions": [
       {
         "level": "basic",
-        "q": "Who owns the credit?",
-        "short": "The machine. insert adds. select either spends it or refunds it.",
-        "senior": "There is no wallet object. That is enough for one customer. A second simultaneous customer would need a session, which this slice refuses.",
+        "q": "Who rejects select when nobody has inserted money?",
+        "short": "Idle.select. The machine delegates. The caller does not if on a string.",
+        "senior": "The print is need money. Idle does not look at the code, so B1 after a refund also prints need money.",
         "followups": [
           {
-            "q": "What does need 5 mean?",
-            "a": "Price 10, credit 5, nothing dispensed, credit kept."
+            "q": "What does HasCredit do with a bad code?",
+            "a": "It returns unknown, because it does look."
           },
           {
-            "q": "What is change 5?",
-            "a": "15 was inserted in two steps, 10 was the price, 5 was returned, credit set to 0."
+            "q": "Where is the credit stored?",
+            "a": "On the machine. The state does not keep a second copy."
           }
         ],
-        "red": "Do not invent a coin-by-coin change maker."
+        "red": "Do not put the lifecycle in the main method."
       },
       {
         "level": "basic",
-        "q": "What happens when the slot is empty?",
-        "short": "select refunds the current credit and prints empty refund. It does not dispense.",
-        "senior": "After the successful dispense, credit is 0, so the following select prints empty refund 0. Stock stays 0.",
+        "q": "When is change returned?",
+        "short": "On a successful select, after the price is covered. The credit is cleared.",
+        "senior": "The first sale had credit 10 and price 10, so change is 0. returnCoins is the other way to get money back, and it also returns to idle.",
         "followups": [
           {
-            "q": "Does insert after that work?",
-            "a": "insert still adds credit. The program does not do that second insert."
+            "q": "What if credit is 15 and price is 10?",
+            "a": "dispense prints change 5. This run does not show that line."
           },
           {
-            "q": "Is the refund a strategy?",
-            "a": "No. It is the empty rule. One rule does not need a pattern."
+            "q": "Does insert of 0 add credit?",
+            "a": "Idle and HasCredit both return reject coins."
           }
         ],
-        "red": "Do not say the machine keeps the money when the slot is empty."
+        "red": "Do not leave the leftover credit for the next person."
       },
       {
         "level": "mid",
-        "q": "Where would a state object help?",
-        "short": "When the legal buttons change: idle, collecting, dispensing. This file encodes that as checks inside select.",
-        "senior": "A state object is worth it when the interviewer adds 'cannot insert while dispensing'. The checks are already the lifecycle. Naming State before the second state-dependent action is optional.",
+        "q": "Why is sold-out not its own state in this file?",
+        "short": "Because empty is a property of the slot. The machine may still be holding coins, which is has-credit, until it refunds.",
+        "senior": "select on an empty A1 prints sold-out refund and then becomes idle. A later select is idle's answer.",
         "followups": [
           {
-            "q": "What is illegal today?",
-            "a": "A non-positive insert, an unknown code, a short credit, an empty slot."
+            "q": "Could you add a SoldOut state?",
+            "a": "Yes, if the whole machine should ignore the keypad until it is restocked."
           },
           {
-            "q": "What prints for unknown?",
-            "a": "unknown and the code. The program does not call it."
+            "q": "Does the refund happen inside the lock?",
+            "a": "Yes. select is synchronized, and the state runs inside it."
           }
         ],
-        "red": "Do not draw five states for two methods and stop."
+        "red": "Do not refund in the UI after the machine has already gone idle."
       },
       {
         "level": "mid",
-        "q": "Is select thread-safe?",
-        "short": "No. It reads stock and then decrements it.",
-        "senior": "Two threads can both dispense the last item. A lock around select and insert on the machine is the in-process fix. The printed output is the single-threaded one.",
+        "q": "What is the order inside a successful select?",
+        "short": "Check the code, check the stock, check the credit, take the credit, take one item, become idle, then return the line.",
+        "senior": "takeCredit clears the coins before takeOne. The change is credit minus price, computed from the value takeCredit returned.",
         "followups": [
           {
-            "q": "Would AtomicInteger fix stock alone?",
-            "a": "Not if credit and stock must change together."
+            "q": "Why take the credit before the item?",
+            "a": "So a second select cannot spend the same coins. The lock already helps. The clear makes the state true."
           },
           {
-            "q": "What do you assert under threads?",
-            "a": "That stock never goes negative, and that dispensed plus remaining equals the original stock."
+            "q": "What is stock after the first sale?",
+            "a": "0. The next paid select refunds."
           }
         ],
-        "red": "Do not claim the int increment is atomic. It is not the whole decision."
+        "red": "Do not dispense and then discover the money was short."
       },
       {
         "level": "senior",
-        "q": "A new slot is the extension. What changes?",
-        "short": "The single code, price and stock become a map of slots. select looks up the code.",
-        "senior": "insert can stay, if one credit is shared. If each slot has its own price, the need message uses that price. The empty rule stays.",
+        "q": "Where would a second slot go without breaking the states?",
+        "short": "In a map from code to price and stock. known, stock and price already take the code. Idle and HasCredit stay.",
+        "senior": "The demo stocks one code so the trace stays short. A second code would not need a new state unless its rules differ.",
         "followups": [
           {
-            "q": "Does OCP hold today?",
-            "a": "No. The fields are single. Say that, then say the map is the change."
+            "q": "What stays on the machine?",
+            "a": "Credit and the current state. Slots do not own the coins."
           },
           {
-            "q": "What do you not copy?",
-            "a": "The credit rules, into every slot."
+            "q": "What if one slot is empty and another is not?",
+            "a": "HasCredit.select refunds only when the chosen slot is empty. Another code can still dispense."
           }
         ],
-        "red": "Do not say the one-slot machine is already open for a second code."
+        "red": "Do not make a subclass per product."
       },
       {
         "level": "senior",
-        "q": "What did you refuse?",
-        "short": "Card payment, exact change algorithms, and a sold-out light as a class.",
-        "senior": "Payment as an interface belongs on the BookMyShow page. Here the money is coins already in credit.",
+        "q": "What does the lock cover?",
+        "short": "insert, select and returnCoins. The check of stock and the decrement cannot split.",
+        "senior": "The demo is one thread. proveLock prints vend-lock held true. Two buttons in production use this lock. The expected output is not one of several races.",
         "followups": [
           {
-            "q": "Why no Payment here?",
-            "a": "insert is the payment. A card would be a different source of credit."
+            "q": "Why is synchronized enough?",
+            "a": "There is one machine monitor. JLS 17 gives you the happens-before."
           },
           {
-            "q": "What is the invariant?",
-            "a": "Credit is never negative, and stock is never negative."
+            "q": "What if the coin device is slow?",
+            "a": "Do not hold the lock across a network call. Take the coins, then enter the lock with the amount."
           }
         ],
-        "red": "Do not add a payment gateway class to a coin slot."
+        "red": "Do not say the state object is thread-safe by itself."
       },
       {
         "level": "senior",
-        "q": "Why does the successful select zero the credit?",
-        "short": "The change is returned immediately. Leaving it as credit would let the next person buy with it.",
-        "senior": "The program then shows empty refund 0, which is the consequence. If the product owner wants credit to stick, that is a different rule and the output changes.",
+        "q": "How is this the State pattern and not a pile of ifs?",
+        "short": "Each state class implements the three actions and rejects the ones it cannot do. The machine only delegates.",
+        "senior": "Idle's select does not contain the price check. HasCredit's select does not contain 'if we were idle'. Adding a state means a new class, not a new branch in every method.",
         "followups": [
           {
-            "q": "Where is the change computed?",
-            "a": "credit minus price, after the spend."
+            "q": "What does the JDK do?",
+            "a": "Java does not ship a vending state. The pattern is the GoF one. Sealed classes are how you would close the set of states."
           },
           {
-            "q": "What if price does not divide the coins?",
-            "a": "This slice uses ints and does not model coin denominations."
+            "q": "Is the door on the elevator the same?",
+            "a": "It is a smaller enum. This one is the object form."
           }
         ],
-        "red": "Do not leave the change in the machine and also say you returned it."
+        "red": "Do not keep a string and also claim you used State."
       },
       {
         "level": "scenario",
-        "q": "Two people press A1 with stock 1. What do you want?",
-        "short": "One dispense, one refund or one rejection, and stock 0.",
-        "senior": "The lock has to cover the stock check, the credit check, and both writes. This file does not have that lock. Do not invent which person won.",
+        "q": "The item drops and the code throws before change is returned. What do you want to be true?",
+        "short": "The credit is already cleared and the stock is already reduced, or neither is. You do not want stock reduced and credit still spendable.",
+        "senior": "This method does both before it returns the string. It is still one thread and one lock. A crash in between is a process death, which this demo does not simulate.",
         "followups": [
           {
-            "q": "What stays outside the lock?",
-            "a": "Formatting the string, if you want the lock small. The numbers must be decided inside."
+            "q": "What would you add for a real device?",
+            "a": "A journal line: took money, then dropped item. Recovery reads the journal."
           },
           {
-            "q": "Is the UI the owner?",
-            "a": "No. The machine is."
+            "q": "Does the page print that journal?",
+            "a": "No."
           }
         ],
-        "red": "Do not synchronize only the print."
+        "red": "Do not catch the exception and leave the coins in place after the item moved."
       },
       {
         "level": "scenario",
-        "q": "The interviewer asks for a strategy per product price. Do you?",
-        "short": "Not while the price is a field on the slot. A strategy is for a rule that changes shape, such as a happy-hour price.",
-        "senior": "A happy-hour rule can be a Price policy. A constant 10 does not need one. Say the threshold.",
+        "q": "The interviewer wants exact change only. What do you delete?",
+        "short": "The change calculation. select then requires credit == price, and a larger credit stays or is rejected by a rule you state.",
+        "senior": "Today a larger credit would dispense and return change. You say you are replacing that rule. You do not silently keep the change in the machine.",
         "followups": [
           {
-            "q": "What would the policy see?",
-            "a": "The slot and an injected clock, not System.currentTimeMillis hidden inside."
+            "q": "Where is the rule?",
+            "a": "In HasCredit.select."
           },
           {
-            "q": "What does this file use?",
-            "a": "A final-looking int price set by stock()."
+            "q": "What does returnCoins still do?",
+            "a": "Give back whatever credit remains, unless you also remove cancellation."
           }
         ],
-        "red": "Do not wrap the number 10 in a class."
+        "red": "Do not keep change logic and tell the interviewer you require exact change."
       },
       {
         "level": "scenario",
-        "q": "Trace the credit after every line.",
-        "short": "5 after the first insert, still 5 on need 5, 15 after the second insert, 0 after dispense, 0 after the empty refund.",
-        "senior": "That trace is the interview. If you cannot say it, you do not own the invariant. The last line of the program prints credit 0.",
+        "q": "Restock happens while a customer holds credit. What is safe?",
+        "short": "restock takes the same lock and only changes stock. It does not clear credit and it does not switch the state to idle.",
+        "senior": "This file has no restock method. The safe place is beside stock(), under the lock. The customer's select then sees the new stock.",
         "followups": [
           {
-            "q": "Which line dispenses?",
-            "a": "The select after credit 15."
+            "q": "Can restock run inside HasCredit?",
+            "a": "Yes. Stock is not the state."
           },
           {
-            "q": "Which line refunds?",
-            "a": "The select after stock is 0."
+            "q": "What must it not do?",
+            "a": "Become idle and drop the coins."
           }
         ],
-        "red": "Do not describe a path the program does not print."
+        "red": "Do not restock by constructing a new Machine and losing the credit."
       }
     ],
     "revision": [
-      "One slot, price 10, stock 1.",
-      "Short credit prints need and keeps the coins.",
-      "Enough credit dispenses and returns the change.",
-      "An empty slot refunds.",
-      "Credit ends at 0.",
-      "No lock around select."
+      "Idle rejects select with need money. HasCredit does the sale.",
+      "A1 costs 10. The first sale returns change 0 and stock becomes 0.",
+      "The next select refunds the new credit because the slot is empty.",
+      "Credit is cleared before the item is taken.",
+      "One lock covers insert, select and returnCoins.",
+      "Sold-out is stock, not a third state, in this file.",
+      "A second slot is a map, not a new state."
     ],
-    "prompt": "Teach me the vending slice in LldVending.java using the printed credit trace. Cover the empty refund, the change, and the lock you would add. Do not invent card payments. Quiz me one question at a time. Do not call an API.",
+    "prompt": "Teach me the vending machine in LldVending.java. Explain Idle and HasCredit, the refund on sold-out, and the lock. Use the printed lines. Quiz me one question at a time. Do not call an API.",
     "docs": [
       {
-        "title": "Java Language Specification 21, Chapter 8 (Classes)",
-        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html"
+        "title": "Refactoring Guru, State",
+        "url": "https://refactoring.guru/design-patterns/state"
+      },
+      {
+        "title": "Sealed classes and interfaces, Java 21",
+        "url": "https://docs.oracle.com/en/java/javase/21/language/sealed-classes-and-interfaces.html"
+      },
+      {
+        "title": "Java Language Specification 21, chapter 17 (Threads and Locks)",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html"
       }
     ],
     "videos": [
@@ -846,39 +1113,84 @@ export const topicPagesLldMachines = {
         "title": "L05: Vending Machine | Low Level Design",
         "url": "https://www.youtube.com/watch?v=SxWF_RKQxEc",
         "minutes": 53,
-        "focus": "A longer vending-machine LLD. This page is one slot and the credit trace. The video's extra states are the comparison, not extra behaviour in the file."
+        "focus": "A longer vending-machine LLD. This page codes idle and has-credit, dispense, change, and a sold-out refund. Compare the video's extra states with these two classes."
       }
     ],
     "code": {
       "file": "notes/java-examples/LldVending.java",
       "run": "java notes/java-examples/LldVending.java",
-      "text": "/**\n * Vending machine: cash in, select, dispense or refund. Inventory and price live on the machine, not the UI.\n * Not thread-safe.\n * Run: java notes/java-examples/LldVending.java\n * Java Language Specification 21: https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html\n */\npublic class LldVending {\n    public static void main(String[] args) {\n        Machine machine = new Machine();\n        machine.stock(\"A1\", 10, 1);\n        System.out.println(machine.insert(5));\n        System.out.println(machine.select(\"A1\"));\n        System.out.println(machine.insert(10));\n        System.out.println(machine.select(\"A1\"));\n        System.out.println(machine.select(\"A1\"));\n        System.out.println(\"credit \" + machine.credit());\n    }\n}\n\nfinal class Machine {\n    private String code;\n    private int price;\n    private int stock;\n    private int credit;\n\n    void stock(String code, int price, int stock) {\n        this.code = code;\n        this.price = price;\n        this.stock = stock;\n    }\n\n    String insert(int coins) {\n        if (coins <= 0) return \"rejected coins\";\n        credit += coins;\n        return \"credit \" + credit;\n    }\n\n    String select(String want) {\n        if (!want.equals(code)) return \"unknown \" + want;\n        if (stock <= 0) {\n            int back = credit;\n            credit = 0;\n            return \"empty refund \" + back;\n        }\n        if (credit < price) return \"need \" + (price - credit);\n        credit -= price;\n        stock--;\n        int change = credit;\n        credit = 0;\n        return \"dispense \" + want + \" change \" + change;\n    }\n\n    int credit() { return credit; }\n}\n",
-      "expected": "credit 5\nneed 5\ncredit 15\ndispense A1 change 5\nempty refund 0\ncredit 0"
+      "text": "/**\n * Vending machine with state objects: idle, has-credit, and a sold-out select that refunds.\n * insert, select and returnCoins are synchronized. main is one thread and calls proveLock.\n * Run: java notes/java-examples/LldVending.java\n * Sealed classes: https://docs.oracle.com/en/java/javase/21/language/sealed-classes-and-interfaces.html\n */\npublic class LldVending {\n    public static void main(String[] args) {\n        Machine machine = new Machine();\n        machine.stock(\"A1\", 10, 1);\n        System.out.println(machine.insert(10));\n        System.out.println(machine.select(\"A1\"));\n        System.out.println(machine.insert(5));\n        System.out.println(machine.select(\"A1\"));\n        System.out.println(machine.select(\"B1\"));\n        System.out.println(machine.returnCoins());\n        System.out.println(machine.proveLock());\n    }\n}\n\ninterface VendState {\n    String name();\n    String insert(Machine machine, int coins);\n    String select(Machine machine, String code);\n    String returnCoins(Machine machine);\n}\n\nfinal class Idle implements VendState {\n    public String name() { return \"idle\"; }\n    public String insert(Machine machine, int coins) {\n        if (coins <= 0) return \"reject coins\";\n        machine.addCredit(coins);\n        machine.become(Machine.HAS_CREDIT);\n        return \"credit \" + machine.credit();\n    }\n    public String select(Machine machine, String code) { return \"need money\"; }\n    public String returnCoins(Machine machine) { return \"credit 0\"; }\n}\n\nfinal class HasCredit implements VendState {\n    public String name() { return \"has-credit\"; }\n    public String insert(Machine machine, int coins) {\n        if (coins <= 0) return \"reject coins\";\n        machine.addCredit(coins);\n        return \"credit \" + machine.credit();\n    }\n    public String select(Machine machine, String code) {\n        if (!machine.known(code)) return \"unknown \" + code;\n        if (machine.stock(code) <= 0) {\n            int back = machine.takeCredit();\n            machine.become(Machine.IDLE);\n            return \"sold-out refund \" + back;\n        }\n        if (machine.credit() < machine.price(code)) return \"need \" + (machine.price(code) - machine.credit());\n        int change = machine.takeCredit() - machine.price(code);\n        machine.takeOne(code);\n        machine.become(Machine.IDLE);\n        return \"dispense \" + code + \" change \" + change;\n    }\n    public String returnCoins(Machine machine) {\n        int back = machine.takeCredit();\n        machine.become(Machine.IDLE);\n        return \"refund \" + back;\n    }\n}\n\nfinal class Machine {\n    static final VendState IDLE = new Idle();\n    static final VendState HAS_CREDIT = new HasCredit();\n    private final Object lock = new Object();\n    private VendState state = IDLE;\n    private String code;\n    private int price;\n    private int stock;\n    private int credit;\n\n    void stock(String code, int price, int stock) {\n        this.code = code;\n        this.price = price;\n        this.stock = stock;\n    }\n\n    String insert(int coins) { synchronized (lock) { return state.insert(this, coins); } }\n    String select(String code) { synchronized (lock) { return state.select(this, code); } }\n    String returnCoins() { synchronized (lock) { return state.returnCoins(this); } }\n\n    void become(VendState next) { state = next; }\n    void addCredit(int coins) { credit += coins; }\n    int credit() { return credit; }\n    int takeCredit() { int n = credit; credit = 0; return n; }\n    boolean known(String want) { return want.equals(code); }\n    int stock(String want) { return known(want) ? stock : 0; }\n    int price(String want) { return price; }\n    void takeOne(String want) { stock--; }\n\n    String proveLock() {\n        synchronized (lock) { return \"vend-lock held \" + Thread.holdsLock(lock); }\n    }\n}",
+      "expected": "credit 10\ndispense A1 change 0\ncredit 5\nsold-out refund 5\nneed money\ncredit 0\nvend-lock held true"
     }
   },
   "lld-lru": {
-    "why": "LRU is the machine-coding question that checks O(1) get and put, and whether you know what 'least recently used' means after an update. Day 29 already has LruCache.java. This page is the same map-plus-list design in a new file, plus the follow-ups. The day file is not edited.",
+    "why": "LRU is the interview that checks whether get and put are really O(1). A senior answer is a HashMap plus a doubly linked list, with the eviction of the least recently used node, and a sentence on LinkedHashMap.removeEldestEntry as the JDK form. Day 29's file is the same idea and is not edited here.",
     "sections": [
       {
-        "id": "requirements",
-        "title": "What this slice decided",
+        "id": "clarify",
+        "title": "Clarify",
         "paragraphs": [
-          "Capacity 2. get of a missing key prints miss. put of an existing key updates the value and moves the node to most-recent. A new key at capacity evicts the least-recent. Capacity below 1 throws. There is no expiry and no loader.",
-          "The structure is a HashMap plus a doubly linked list with sentinel head and tail, the same idea as Day 29. It is not LinkedHashMap, though LinkedHashMap(accessOrder=true) is the JDK cousin."
+          "Ask the capacity, what a get does to the order, and whether put of an existing key counts as use. This file has capacity 2. get moves the node to the front. put of an existing key updates the value and moves it to the front. put of a new key evicts the tail's predecessor when the map is full.",
+          "The clock is not involved. There is no TTL. Capacity below 1 throws. The page program is notes/java-examples/LldLruPage.java. Day 29's notes/java-examples/LruCache.java is a separate lesson and this change does not touch it."
+        ]
+      },
+      {
+        "id": "entities",
+        "title": "Entities and responsibilities",
+        "paragraphs": [
+          "The map owns key to node, so lookup is O(1). The list owns the order. head is the most recently used side. tail is a sentinel, and the node before tail is the victim.",
+          "Node owns key, value, and the two links. unlink and insertAfterHead are the only link edits. A caller cannot move a node by editing next from the outside.",
+          "head and tail are sentinels. They are not keys, and they are not evicted. The victim is the node before tail."
+        ]
+      },
+      {
+        "id": "classes",
+        "title": "Class design",
+        "paragraphs": [
+          "Lru has a HashMap and two sentinel nodes. Node is the element. There is no LinkedHashMap in the running code, so the links stay visible. The JDK class is the comparison you say, not a type this main constructs.",
+          "get, put, order and proveLock are synchronized on one lock. The demo is one thread.",
+          "Day 29's LruCache.java is the lesson file and is not a parent of this class. The page program stands on its own."
         ]
       },
       {
         "id": "walk",
         "title": "Walk that matches the output",
         "paragraphs": [
-          "put 1, put 2, get 1 moves 1 to the front. put 3 evicts 2. get 2 is miss. get 3 is c. put 1 updates the value to A and the order is 1 then 3. capacity 0 throws.",
-          "Two threads can corrupt the links. The file has no lock. A lock around get and put, or a concurrent design you can explain, is the follow-up. Do not print a race."
+          "put 1 and put 2 fill the cache. get 1 prints a and makes 1 the newest. put 3 evicts 2, the least recently used. get 2 prints miss. get 3 prints c. put 1 updates the value to A and moves 1 to the front, so order prints 1,3. A capacity of 0 throws and the catch prints capacity 0 rejected. cache-lock held true is the lock proof.",
+          "order walks from head toward tail, newest first. After the update, 1 is newer than 3."
+        ]
+      },
+      {
+        "id": "hard",
+        "title": "The hard part",
+        "paragraphs": [
+          "O(1) is the hard part. A LinkedList plus a scan to find the key is O(n). The map finds the node, and the links move it without a scan. Both sentinels exist so the empty list and the single-node list do not need null checks on the neighbours.",
+          "Eviction removes the map entry and unlinks the node. Forgetting either leaves a ghost key or a node the order walk still prints.",
+          "LinkedHashMap constructed with accessOrder true, and removeEldestEntry when size exceeds capacity, is the library version of this. Say it. Then say this file shows the links because that is what the interviewer asked to see. Day 29's program is that same hand-written shape for the lesson, and it is not modified."
+        ]
+      },
+      {
+        "id": "concurrency",
+        "title": "Concurrency",
+        "paragraphs": [
+          "The demo is one thread. get and put take the cache lock so a move of the links cannot interleave with an unlink. proveLock prints cache-lock held true.",
+          "Two threads on an unsynchronized doubly linked list corrupt prev and next. A ConcurrentHashMap alone does not protect the list. One lock around the map update and the link update is the small safe version. A segmented design is a later optimisation you do not pretend to have."
+        ]
+      },
+      {
+        "id": "extensions",
+        "title": "Extensions an interviewer often adds",
+        "paragraphs": [
+          "TTL is a timestamp on the node and a check on get. It is not in this file. A second level, or a disk, is a different component behind the same get and put.",
+          "Generics instead of Integer and String are a cleanup. They do not change the order rule. removeEldestEntry is the extension you mention as the JDK, not a second implementation you half-write.",
+          "The video is an LRU walk-through. The printed miss and the order 1,3 are this file, not a change to the Day 29 source."
         ]
       }
     ],
-    "visual": "After get 1, the next insert evicts 2, not 1. Updating 1 keeps it and changes the value to A.",
+    "visual": "Keys sit in a line, newest next to the head. Reading 1 pulls it to the front. Inserting 3 drops the node that was sitting against the tail.",
     "diagram": {
       "kind": "class",
+      "title": "The map finds the node. The links remember who is oldest.",
       "boxes": [
         {
           "name": "Lru",
@@ -886,7 +1198,8 @@ export const topicPagesLldMachines = {
             "capacity",
             "index",
             "head",
-            "tail"
+            "tail",
+            "lock"
           ],
           "methods": [
             "get(key)",
@@ -904,230 +1217,248 @@ export const topicPagesLldMachines = {
           ],
           "methods": []
         }
+      ],
+      "relations": [
+        "Lru has a HashMap of Nodes",
+        "Nodes form a doubly linked list between head and tail"
       ]
     },
     "sequence": {
       "kind": "sequence",
       "steps": [
         "Caller -> Lru: get(1)",
+        "Lru -> Node 1: moveToFront",
         "Lru --> Caller: a",
         "Caller -> Lru: put(3, c)",
-        "Caller -> Lru: get(2)",
-        "Lru --> Caller: miss"
+        "Lru -> Node 2: unlink and drop from the map",
+        "Lru --> Caller: get2 miss"
       ]
     },
     "mistakes": [
-      "Evicting the most recently used because the list direction is backwards.",
-      "A capacity of 0 that stores nothing and returns misses, instead of rejecting the cache.",
-      "Saying Day 29 is a different design. It is the same map and list."
+      "Using only a list and scanning it on every get.",
+      "Updating the map and forgetting to unlink the victim.",
+      "Calling LinkedHashMap the implementation when the file shows the nodes.",
+      "Editing Day 29's LruCache.java from this page."
     ],
     "failures": [
-      "A get that updates the map and not the list, so eviction removes a hot key.",
-      "A concurrent get and put that unlink the same node twice and lose the sentinel links. The cache then loops or drops keys."
+      "A race that breaks the sentinel links, so order walks forever or skips a live key.",
+      "A capacity of 0 that is accepted and then divides or evicts nothing.",
+      "get that returns the value but leaves the node at the tail, so the next put evicts the key you just read."
     ],
     "tradeoffs": [
       {
-        "choice": "HashMap plus doubly linked list",
-        "use": "You need O(1) move-to-front and O(1) eviction, and you want the links visible in an interview.",
-        "avoid": "You just need a cache and may use the JDK.",
-        "alternative": "LinkedHashMap with accessOrder true, and removeEldestEntry."
+        "choice": "HashMap plus a linked list",
+        "use": "The interviewer asked to see O(1) eviction.",
+        "avoid": "You are allowed to use the JDK. Then say removeEldestEntry and use it.",
+        "alternative": "LinkedHashMap in access order."
       },
       {
-        "choice": "Reject capacity below 1",
-        "use": "A cache that cannot hold an entry is a programming error.",
-        "avoid": "The caller wants a switchable disabled cache. Then a no-op implementation is clearer than capacity 0.",
-        "alternative": "A NullCache that never stores."
+        "choice": "One lock",
+        "use": "The map and the list must move together.",
+        "avoid": "The cache is huge and the lock shows up in a profile. Then you design a shard, carefully.",
+        "alternative": "A lock per segment, with the node and the key in the same segment."
+      },
+      {
+        "choice": "Sentinels",
+        "use": "Insert and unlink do not special-case the empty list.",
+        "avoid": "You want the smallest possible object. Then you null-check.",
+        "alternative": "A single pointer to the oldest, with more branches."
       }
     ],
     "questions": [
       {
         "level": "basic",
-        "q": "Why is get 2 a miss?",
-        "short": "put 3 happened after get 1, so 1 was most recent and 2 was least recent. 2 was evicted.",
-        "senior": "Order at the end is 1,3 because put 1 updated the existing key and moved it to the front. The value is A, not a.",
+        "q": "What is O(1) here, and what is not?",
+        "short": "get and put, including eviction. order() is O(n) and is only for the trace.",
+        "senior": "The map finds the node. The links move it. A scan of the list to find the key would be O(n) and would fail the round.",
         "followups": [
           {
-            "q": "What is O(1)?",
-            "a": "Map lookup, unlink, and insert-after-head are all constant time."
+            "q": "Which side is newest?",
+            "a": "The node after head."
           },
           {
-            "q": "What does capacity 0 do?",
-            "a": "The constructor throws. The program prints capacity 0 rejected."
+            "q": "Which node is evicted?",
+            "a": "The node before tail."
           }
         ],
-        "red": "Do not say the list is optional."
+        "red": "Do not say the whole class is O(1) including the printed order."
       },
       {
         "level": "basic",
-        "q": "How does this relate to Day 29?",
-        "short": "Day 29's LruCache.java is the same design: HashMap, doubly linked list, sentinels, get moves to most recent, put evicts the tail side.",
-        "senior": "This file is LldLruPage.java so the lesson file stays untouched. If your answer differs from Day 29, say why.",
+        "q": "What does get of a missing key do?",
+        "short": "It returns miss and does not insert.",
+        "senior": "get 2 after 2 was evicted prints miss. A miss does not change the list.",
         "followups": [
           {
-            "q": "Did you change LruCache.java?",
-            "a": "No."
+            "q": "What does get of 1 do before the eviction?",
+            "a": "It prints a and moves 1 to the front, which is why 2 is the victim."
           },
           {
-            "q": "What is the JDK shortcut?",
-            "a": "LinkedHashMap access-order and removeEldestEntry. Say the trade-off: less code, less to draw."
+            "q": "Does get refresh a TTL?",
+            "a": "There is no TTL in this file."
           }
         ],
-        "red": "Do not claim you wrote the Day 29 file on this page."
+        "red": "Do not insert on miss unless the prompt said so."
       },
       {
         "level": "mid",
-        "q": "What does put of an existing key do?",
-        "short": "It changes the value and moves the node to most recent. It does not evict.",
-        "senior": "put 1 the second time sets A. If you evict on update you will drop a hot key. That is the usual bug.",
+        "q": "Why is Day 29's file left alone?",
+        "short": "Because that lesson has its own expected output and its own progress. This page has LldLruPage.java for the same idea.",
+        "senior": "Both are a map and a doubly linked list with sentinels. Changing LruCache.java would change a day the student may already have run.",
         "followups": [
           {
-            "q": "What if the new value is null?",
-            "a": "This slice uses strings and does not store null. Say so."
+            "q": "What do you say in the interview?",
+            "a": "I would ship LinkedHashMap unless you want the links on the board."
           },
           {
-            "q": "Where is the node found?",
-            "a": "The map. The list is not scanned."
+            "q": "Where is removeEldestEntry?",
+            "a": "On LinkedHashMap. Not called by this main."
           }
         ],
-        "red": "Do not scan the list to find the key."
+        "red": "Do not claim you edited the day lesson."
       },
       {
         "level": "mid",
-        "q": "Is it thread-safe?",
-        "short": "No. The map and the links are updated with no lock.",
-        "senior": "A single lock around get and put keeps the map and the list in agreement. ConcurrentHashMap alone does not, because the list is a second structure. Do not demo a torn list.",
+        "q": "Why did put 3 evict 2 and not 1?",
+        "short": "Because get 1 ran first and moved 1 to the front. 2 was then the least recently used.",
+        "senior": "put of an existing key would also move that key. The later put 1 updates the value to A and the order becomes 1,3.",
         "followups": [
           {
-            "q": "What would you lock?",
-            "a": "The cache, for this size. A lock per key is the wrong granularity because eviction touches another key."
+            "q": "What if put 3 happened before get 1?",
+            "a": "1 would be the victim. The trace would differ."
           },
           {
-            "q": "Is volatile on head enough?",
-            "a": "No."
+            "q": "What does capacity 0 do?",
+            "a": "The constructor throws. The catch prints capacity 0 rejected."
           }
         ],
-        "red": "Do not say HashMap is concurrent."
+        "red": "Do not evict the key you just read."
       },
       {
         "level": "senior",
-        "q": "Why sentinels?",
-        "short": "head and tail never hold a key, so insert and unlink do not special-case an empty list.",
-        "senior": "The least recent real node is tail.prev. Eviction unlinks that node and removes its key. Forgetting to remove the map entry leaves a ghost.",
+        "q": "Why do the sentinels exist?",
+        "short": "So every real node has a prev and a next, including when the list is empty or holds one key.",
+        "senior": "insertAfterHead and unlink do not check for null neighbours. head and tail are not in the map and are not evicted.",
         "followups": [
           {
-            "q": "What does order() skip?",
-            "a": "The sentinels. It prints only real keys."
+            "q": "Can head be evicted?",
+            "a": "No. Eviction takes tail.prev, and the constructor plus the size check keep that a real node when the cache is full."
           },
           {
-            "q": "Can the list contain a key the map does not?",
-            "a": "Not after a correct put or get. That split is a bug."
+            "q": "What if you forget to unlink?",
+            "a": "The map drops the key and the order walk still shows it."
           }
         ],
-        "red": "Do not unlink a sentinel."
+        "red": "Do not draw one pointer and call it a doubly linked list."
       },
       {
         "level": "senior",
-        "q": "When would you not hand-roll this?",
-        "short": "When the interview allows LinkedHashMap, or when you need expiry, weighing, or a loader. Those are a different cache.",
-        "senior": "This page is the interview core. A loading cache that calls a database inside get is a product decision, not this file.",
+        "q": "What is the JDK equivalent, precisely?",
+        "short": "LinkedHashMap with accessOrder true, and removeEldestEntry returning true when size is above capacity.",
+        "senior": "That map keeps the order for you. This file does not construct it, because the point of the page is the visible list. Mention the JDK, then show the nodes.",
         "followups": [
           {
-            "q": "What did you refuse?",
-            "a": "TTL, refresh, and a bounded weigher."
+            "q": "Does a normal HashMap remember order?",
+            "a": "No. That is why the list exists."
           },
           {
-            "q": "What is the invariant?",
-            "a": "Size is at most capacity, and the front is the most recently used."
+            "q": "Is ConcurrentHashMap an LRU?",
+            "a": "No. It is a concurrent map, not an eviction policy."
           }
         ],
-        "red": "Do not add a database loader in get."
+        "red": "Do not say HashMap alone evicts the oldest."
       },
       {
         "level": "senior",
-        "q": "Capacity 1. put a, put b. What is in the cache?",
-        "short": "Only b. a was evicted. The file uses capacity 2, but the rule is the same.",
-        "senior": "get of a is miss. get of b returns the value and keeps b. You should be able to say this without running it.",
+        "q": "What does the lock have to cover?",
+        "short": "The map write and the link write together. A ConcurrentHashMap does not save the pointers.",
+        "senior": "get, put and order take the cache lock. The demo is one thread. proveLock prints cache-lock held true. Two threads without that lock can split a node from the list.",
         "followups": [
           {
-            "q": "What about capacity 2 and a get of a before put b?",
-            "a": "a becomes most recent, so b is evicted. That is the program's first half."
+            "q": "Would you lock only put?",
+            "a": "No. get also moves links."
           },
           {
-            "q": "What if get misses?",
-            "a": "The list does not change. The program's get 2 is that case."
+            "q": "When would you shard?",
+            "a": "After a measurement, not in this interview slice."
           }
         ],
-        "red": "Do not move a missing key onto the list."
+        "red": "Do not call the structure thread-safe because the map is a HashMap."
       },
       {
         "level": "scenario",
-        "q": "Two threads put different keys at capacity. What do you promise?",
-        "short": "The size never exceeds capacity, and every surviving key is reachable from both the map and the list.",
-        "senior": "The current code promises that only in one thread. With a lock, a failed assertion is a bug. Without a lock, the links can cycle. The single-thread output stays the printed one.",
+        "q": "The interviewer asks for an expire-after-write of 10 seconds. Where does it go?",
+        "short": "A timestamp on the node, set on put, checked on get. Expired means miss and unlink.",
+        "senior": "This file has no clock. You would inject the time, as the booking page injects now, so the test does not sleep.",
         "followups": [
           {
-            "q": "Do you use ConcurrentHashMap.compute?",
-            "a": "Only if the list update is inside the same atomic action, which it is not for two nodes."
+            "q": "Does a get refresh the TTL?",
+            "a": "You ask. The prompt must say access or write."
           },
           {
-            "q": "What test avoids a fixed interleaving?",
-            "a": "Assert size and that order() keys equal the map keys."
+            "q": "Does eviction by capacity stay?",
+            "a": "Yes, unless they replace it."
           }
         ],
-        "red": "Do not assert which of the two puts was evicted."
+        "red": "Do not Thread.sleep in the test."
       },
       {
         "level": "scenario",
-        "q": "The interviewer says use one LinkedList and a map. What is wrong?",
-        "short": "Removing a node from the middle of a LinkedList is O(n) unless you already hold the node and it is a doubly linked node you can unlink.",
-        "senior": "The map must store the node, not the value alone, so get can unlink in O(1). A value-only map forces a scan.",
+        "q": "put of a key that is already there, when the cache is full. Do you evict?",
+        "short": "No. You replace the value and move the node. Size stays the same.",
+        "senior": "The trace does this with key 1, value A, after 3 is present. order is 1,3 and nothing else was dropped.",
         "followups": [
           {
-            "q": "What does this map store?",
-            "a": "Node, which has the value and the links."
+            "q": "What if the key is new?",
+            "a": "Then you evict first when size equals capacity."
           },
           {
-            "q": "Is the list Java's LinkedList?",
-            "a": "No. It is the Node chain, so unlink is local."
+            "q": "Is the old node reused?",
+            "a": "Yes, in the update branch. The new-key branch allocates."
           }
         ],
-        "red": "Do not say any list is O(1) to reorder."
+        "red": "Do not evict on an update."
       },
       {
         "level": "scenario",
-        "q": "Update moves to MRU. When would you not want that?",
-        "short": "When the policy is 'least frequently used', or when a read should not refresh the entry. Then get must not move the node.",
-        "senior": "Say the policy before you draw the list. This file's policy is least recently used, so get 1 saves key 1 from the next eviction.",
+        "q": "How would you test the order without printing the private links?",
+        "short": "A package-visible order method, or a sequence of gets that miss exactly the key you claim was evicted.",
+        "senior": "This main does both: get 2 is miss, and order prints 1,3. The test compares that stdout.",
         "followups": [
           {
-            "q": "What is the opposite bug?",
-            "a": "put of a new key that does not evict, so the size exceeds capacity."
+            "q": "Is order part of the public cache?",
+            "a": "It is a teaching method. Production might not have it."
           },
           {
-            "q": "How do you see it in the output?",
-            "a": "order has two keys after a third distinct put, and get 2 is miss."
+            "q": "What is the failure if order and get disagree?",
+            "a": "A link update that skipped the map, or the reverse."
           }
         ],
-        "red": "Do not refresh on get if you claimed LFU."
+        "red": "Do not test only one get and claim the order is proven."
       }
     ],
     "revision": [
-      "Map plus doubly linked list, sentinels, same idea as Day 29.",
-      "get miss does not change the list. get hit moves to MRU.",
-      "put update changes the value and moves to MRU. It does not evict.",
-      "put of a new key at capacity evicts the tail side.",
-      "capacity below 1 throws.",
-      "Not thread-safe. LinkedHashMap is the JDK cousin."
+      "HashMap plus sentinels. Newest is next to head.",
+      "get moves the node. A miss does not insert.",
+      "Capacity 2. After get 1, put 3 evicts 2.",
+      "put of an existing key updates and moves. It does not evict.",
+      "LinkedHashMap removeEldestEntry is the JDK form. This file does not call it.",
+      "Day 29's LruCache.java is not edited.",
+      "One lock covers the map and the links. The demo is one thread."
     ],
-    "prompt": "Teach me the LRU in LldLruPage.java and how it relates to Day 29's LruCache.java without editing that file. Use the printed gets. Cover capacity 0, an update, and concurrent access. Quiz me one question at a time. Do not call an API.",
+    "prompt": "Teach me the LRU in LldLruPage.java. Explain the map, the sentinels, why 2 is evicted, and how LinkedHashMap.removeEldestEntry relates. Do not change the Day 29 file. Quiz me one question at a time. Do not call an API.",
     "docs": [
       {
-        "title": "Java Language Specification 21, Chapter 8 (Classes)",
-        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html"
+        "title": "java.util.LinkedHashMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html"
       },
       {
-        "title": "LinkedHashMap",
-        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html"
+        "title": "java.util.HashMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+      },
+      {
+        "title": "Java Language Specification 21, chapter 17 (Threads and Locks)",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html"
       }
     ],
     "videos": [
@@ -1138,40 +1469,98 @@ export const topicPagesLldMachines = {
         "title": "L10: LRU Cache | Low Level Design",
         "url": "https://www.youtube.com/watch?v=vV_H_TDeYlU",
         "minutes": 36,
-        "focus": "An LRU LLD walk-through. This page's file is the map and sentinel list, and it is not a change to the Day 29 source."
+        "focus": "An LRU LLD walk-through. This page is the map and the sentinel list, plus the lock. It is not a change to the Day 29 source. The JDK alternative is LinkedHashMap.removeEldestEntry."
       }
     ],
     "code": {
       "file": "notes/java-examples/LldLruPage.java",
       "run": "java notes/java-examples/LldLruPage.java",
-      "text": "/**\n * LRU for the topic page. Same idea as Day 29's LruCache.java (map + doubly linked list, sentinels).\n * This file is separate and does not change that lesson. Not thread-safe: two threads can corrupt the links.\n * Run: java notes/java-examples/LldLruPage.java\n * LinkedHashMap access-order is the JDK cousin: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html\n */\nimport java.util.HashMap;\nimport java.util.Map;\n\npublic class LldLruPage {\n    public static void main(String[] args) {\n        Lru cache = new Lru(2);\n        cache.put(1, \"a\");\n        cache.put(2, \"b\");\n        System.out.println(\"get1 \" + cache.get(1));\n        cache.put(3, \"c\");\n        System.out.println(\"get2 \" + cache.get(2));\n        System.out.println(\"get3 \" + cache.get(3));\n        cache.put(1, \"A\");\n        System.out.println(\"get1 \" + cache.get(1));\n        System.out.println(\"order \" + cache.order());\n        try {\n            new Lru(0);\n            System.out.println(\"capacity 0 accepted\");\n        } catch (IllegalArgumentException ex) {\n            System.out.println(\"capacity 0 rejected\");\n        }\n    }\n}\n\nfinal class Lru {\n    private final int capacity;\n    private final Map<Integer, Node> index = new HashMap<>();\n    private final Node head = new Node(0, \"\");\n    private final Node tail = new Node(0, \"\");\n\n    Lru(int capacity) {\n        if (capacity < 1) throw new IllegalArgumentException(\"capacity\");\n        this.capacity = capacity;\n        head.next = tail;\n        tail.prev = head;\n    }\n\n    String get(int key) {\n        Node node = index.get(key);\n        if (node == null) return \"miss\";\n        moveToFront(node);\n        return node.value;\n    }\n\n    void put(int key, String value) {\n        Node node = index.get(key);\n        if (node != null) {\n            node.value = value;\n            moveToFront(node);\n            return;\n        }\n        if (index.size() == capacity) {\n            Node victim = tail.prev;\n            unlink(victim);\n            index.remove(victim.key);\n        }\n        Node created = new Node(key, value);\n        index.put(key, created);\n        insertAfterHead(created);\n    }\n\n    String order() {\n        StringBuilder out = new StringBuilder();\n        for (Node node = head.next; node != tail; node = node.next) {\n            if (out.length() > 0) out.append(',');\n            out.append(node.key);\n        }\n        return out.toString();\n    }\n\n    private void moveToFront(Node node) { unlink(node); insertAfterHead(node); }\n    private void insertAfterHead(Node node) {\n        node.next = head.next;\n        node.prev = head;\n        head.next.prev = node;\n        head.next = node;\n    }\n    private void unlink(Node node) {\n        node.prev.next = node.next;\n        node.next.prev = node.prev;\n    }\n\n    static final class Node {\n        final int key;\n        String value;\n        Node prev;\n        Node next;\n        Node(int key, String value) { this.key = key; this.value = value; }\n    }\n}\n",
-      "expected": "get1 a\nget2 miss\nget3 c\nget1 A\norder 1,3\ncapacity 0 rejected"
+      "text": "/**\n * LRU for the topic page: HashMap plus a doubly linked list with sentinel nodes, so get and put are O(1).\n * Day 29's notes/java-examples/LruCache.java is the same idea and is not edited by this file.\n * LinkedHashMap(accessOrder) plus removeEldestEntry is the JDK equivalent; this file does not use it,\n * so the links stay visible.\n * get and put are synchronized. main is one thread and calls proveLock.\n * Run: java notes/java-examples/LldLruPage.java\n * LinkedHashMap: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html\n */\nimport java.util.HashMap;\nimport java.util.Map;\n\npublic class LldLruPage {\n    public static void main(String[] args) {\n        Lru cache = new Lru(2);\n        cache.put(1, \"a\");\n        cache.put(2, \"b\");\n        System.out.println(\"get1 \" + cache.get(1));\n        cache.put(3, \"c\");\n        System.out.println(\"get2 \" + cache.get(2));\n        System.out.println(\"get3 \" + cache.get(3));\n        cache.put(1, \"A\");\n        System.out.println(\"get1 \" + cache.get(1));\n        System.out.println(\"order \" + cache.order());\n        try {\n            new Lru(0);\n            System.out.println(\"capacity 0 accepted\");\n        } catch (IllegalArgumentException ex) {\n            System.out.println(\"capacity 0 rejected\");\n        }\n        System.out.println(cache.proveLock());\n    }\n}\n\nfinal class Lru {\n    private final int capacity;\n    private final Map<Integer, Node> index = new HashMap<>();\n    private final Node head = new Node(0, \"\");\n    private final Node tail = new Node(0, \"\");\n    private final Object lock = new Object();\n\n    Lru(int capacity) {\n        if (capacity < 1) throw new IllegalArgumentException(\"capacity\");\n        this.capacity = capacity;\n        head.next = tail;\n        tail.prev = head;\n    }\n\n    String get(int key) {\n        synchronized (lock) {\n            Node node = index.get(key);\n            if (node == null) return \"miss\";\n            moveToFront(node);\n            return node.value;\n        }\n    }\n\n    void put(int key, String value) {\n        synchronized (lock) {\n            Node node = index.get(key);\n            if (node != null) {\n                node.value = value;\n                moveToFront(node);\n                return;\n            }\n            if (index.size() == capacity) {\n                Node victim = tail.prev;\n                unlink(victim);\n                index.remove(victim.key);\n            }\n            Node created = new Node(key, value);\n            index.put(key, created);\n            insertAfterHead(created);\n        }\n    }\n\n    String order() {\n        synchronized (lock) {\n            StringBuilder out = new StringBuilder();\n            for (Node node = head.next; node != tail; node = node.next) {\n                if (out.length() > 0) out.append(',');\n                out.append(node.key);\n            }\n            return out.toString();\n        }\n    }\n\n    String proveLock() {\n        synchronized (lock) { return \"cache-lock held \" + Thread.holdsLock(lock); }\n    }\n\n    private void moveToFront(Node node) { unlink(node); insertAfterHead(node); }\n    private void insertAfterHead(Node node) {\n        node.next = head.next;\n        node.prev = head;\n        head.next.prev = node;\n        head.next = node;\n    }\n    private void unlink(Node node) {\n        node.prev.next = node.next;\n        node.next.prev = node.prev;\n    }\n\n    static final class Node {\n        final int key;\n        String value;\n        Node prev;\n        Node next;\n        Node(int key, String value) { this.key = key; this.value = value; }\n    }\n}",
+      "expected": "get1 a\nget2 miss\nget3 c\nget1 A\norder 1,3\ncapacity 0 rejected\ncache-lock held true"
     }
   },
   "lld-splitwise": {
-    "why": "Splitwise is about money invariants: the shares must add up, and the simplified payments must settle the same nets. A senior answer uses integers, says what ExpenseSplit.java is not, and does not claim a minimal graph beyond what the code does.",
+    "why": "Splitwise is about balances, not about a list of expenses the UI redraws. A senior answer supports equal, exact and percent, keeps integer minor units, and then simplifies who pays whom. The day file ExpenseSplit.java is a different lesson and is not edited.",
     "sections": [
       {
-        "id": "requirements",
-        "title": "What this slice decided",
+        "id": "clarify",
+        "title": "Clarify",
         "paragraphs": [
-          "Amounts are integer paise so the demo does not depend on binary floating point. Equal requires an even split or it throws. Exact requires the shares to sum to the amount. Percent requires the percents to sum to 100 and the integer shares to sum to the amount.",
-          "ExpenseSplit.java exists in the repo and is not this design. It is not a scheduled lesson. This page does not edit it."
+          "Ask which split types, what the unit of money is, and whether you must simplify. This file supports equal, exact and percent. Amounts are int paise, not double. A percent that does not add to 100 is rejected. A percent that does not divide the amount exactly is rejected, so there is no leftover paise to assign by a hidden rule.",
+          "People are A, B and C. The ledger stores a net per person, not a list of pairwise debts, until simplify runs. ExpenseSplit.java is not this program."
+        ]
+      },
+      {
+        "id": "entities",
+        "title": "Entities and responsibilities",
+        "paragraphs": [
+          "Split owns one expense: payer, amount, and the shares. The factories equal, exact and percent are the only way to build one, and they reject a bad total before the ledger sees it.",
+          "Ledger owns the nets. add applies plus the amount to the payer and minus each share. simplify does not change the nets. It only prints a set of payments that settle them. The lock is on the ledger, so two adds cannot lose an update."
+        ]
+      },
+      {
+        "id": "classes",
+        "title": "Class design",
+        "paragraphs": [
+          "Ledger has people and a net array. Split does not point back at the ledger. There is no Group or Expense graph. Percent validation lives on Split, not in the UI.",
+          "simplify sorts creditors and debtors by name so the printed payments do not depend on hash order.",
+          "Name order in simplify is deliberate, so the payments do not depend on hash iteration. Creditors and debtors are sorted by name before they are matched."
         ]
       },
       {
         "id": "walk",
         "title": "Walk that matches the output",
         "paragraphs": [
-          "A pays 90 equally across A, B and C. B pays 50 exact, 20 from A and 30 from C. C pays 100, 25 percent A and 75 percent B. Nets are A=15, B=-55, C=40. Simplify pays the debtors against the creditors in name order: B pays 15 to A, then B pays 40 to C.",
-          "The simplify step is greedy on two sorted lists. It settles the nets. It does not claim the fewest payments in every graph; with these numbers the two payments are the settlement."
+          "Equal: A paid 90, split three ways, 30 each. Exact: B paid 50, A owes 20 of it and C owes 30. The percent 30 and 30 is rejected because 60 is not 100, and nothing is added. The good percent is C paid 100, A owes 25 and B owes 75.",
+          "Nets print A=15 B=-55 C=40. simplify prints B pays 15 to A, then B pays 40 to C. The last line is ledger-lock held true.",
+          "After the rejected percent, the accepted one is the only percent that touches the nets."
+        ]
+      },
+      {
+        "id": "hard",
+        "title": "The hard part",
+        "paragraphs": [
+          "The hard part is the net, not the expense list. Each expense updates nets once. You do not store 'A owes B' on every expense and then try to merge them by eye. simplify is a second step that greedily matches a debtor to a creditor.",
+          "Percent is where interviews go wrong. Integer division drops a remainder. This file refuses a split that would drop paise, instead of giving the remainder to the first person without saying so.",
+          "Equal refuses an amount that does not divide by the number of people, for the same reason."
+        ]
+      },
+      {
+        "id": "concurrency",
+        "title": "Concurrency",
+        "paragraphs": [
+          "The demo is one thread. add, netLine, simplify and proveLock take the ledger lock. Two expenses cannot both read a net and both write it. The last line is ledger-lock held true.",
+          "A production server would still want one lock per group, or a database transaction. This file is the in-memory group. It does not open a connection.",
+          "One expense touches several nets, so the lock is on the ledger and not on a single person."
+        ]
+      },
+      {
+        "id": "extensions",
+        "title": "Extensions an interviewer often adds",
+        "paragraphs": [
+          "Shares that do not divide evenly can use the largest remainder method, but you must state who receives the extra paise. This file rejects instead, which is the honest smaller rule.",
+          "A graph of minimum cash flow is the same nets with a different simplify. BigDecimal is the JDK type if you leave integers. The docs link is that class. This main stays on int so the trace cannot drift.",
+          "The video is a larger Splitwise model. The printed nets and the two payments are this file. ExpenseSplit.java is not the video and is not modified."
         ]
       }
     ],
-    "visual": "Three expenses become nets A=15, B=-55, C=40, settled by two payments from B.",
+    "visual": "Three people, one net each. After the expenses, B is the only debtor and pays A and C until every net would be zero.",
     "diagram": {
       "kind": "class",
+      "title": "A split knows the shares. The ledger knows only nets.",
       "boxes": [
+        {
+          "name": "Ledger",
+          "fields": [
+            "names",
+            "net",
+            "lock"
+          ],
+          "methods": [
+            "add(split)",
+            "simplify()"
+          ]
+        },
         {
           "name": "Split",
           "fields": [
@@ -1184,241 +1573,248 @@ export const topicPagesLldMachines = {
             "exact",
             "percent"
           ]
-        },
-        {
-          "name": "Ledger",
-          "fields": [
-            "net"
-          ],
-          "methods": [
-            "add(split)",
-            "simplify()"
-          ]
         }
+      ],
+      "relations": [
+        "Ledger applies a Split to nets",
+        "Split does not store the ledger"
       ]
     },
     "sequence": {
       "kind": "sequence",
       "steps": [
-        "Caller -> Ledger: equal A 90",
-        "Caller -> Ledger: exact B 50",
-        "Caller -> Ledger: percent C 100",
+        "Caller -> Split: percent that sums to 60",
+        "Split --> Caller: throws, percent rejected",
+        "Caller -> Ledger: add equal, exact, and a 100 percent",
         "Ledger --> Caller: net A=15 B=-55 C=40",
         "Ledger --> Caller: B pays 15 to A"
       ]
     },
     "mistakes": [
-      "Using double for money and then comparing for equality.",
-      "Saying ExpenseSplit.java already is this ledger.",
-      "A simplify that changes the nets."
+      "Using double for money.",
+      "Giving the percent remainder to the first person without a rule.",
+      "Editing ExpenseSplit.java while describing this page.",
+      "Storing only pairwise strings and losing a net when three people are involved."
     ],
     "failures": [
-      "A percent that rounds each share down and loses a paise, so the group never settles. This file throws if the integer shares do not add up.",
-      "A payment recorded twice because add was not idempotent and the caller retried. The ledger trusts the caller."
+      "A percent of 30 and 70 on an amount that does not divide, if you accept it and drop a paise. Someone's books do not sum.",
+      "Two requests adding the same expense without a lock or a transaction, so a net update is lost.",
+      "simplify that also mutates the nets and is run twice, paying everyone again."
     ],
     "tradeoffs": [
       {
         "choice": "Integer paise",
-        "use": "The sum must be exact.",
-        "avoid": "You are showing a UI that already speaks in rupees with a formatter. Convert at the edge.",
-        "alternative": "BigDecimal with a scale, if you must. The JDK page is in the sources."
+        "use": "The output is exact.",
+        "avoid": "The business already has BigDecimal and a rounding mode. Then use that, and name the mode.",
+        "alternative": "BigDecimal with a stated RoundingMode."
       },
       {
-        "choice": "Greedy simplify",
-        "use": "You want some settlement that matches the nets, deterministically.",
-        "avoid": "You promised the minimum number of payments for a general graph. That is a harder algorithm. Do not claim it.",
-        "alternative": "Leave the pairwise debts, if the product shows them."
+        "choice": "Reject a bad percent",
+        "use": "You refuse to invent who gets the remainder.",
+        "avoid": "The product must accept any amount. Then you state the remainder rule.",
+        "alternative": "Largest remainder, documented."
+      },
+      {
+        "choice": "Nets, then simplify",
+        "use": "Any number of expenses collapses to one number per person.",
+        "avoid": "You must show the original expense to the user. Then you keep the expense and also keep the net.",
+        "alternative": "A list of expenses plus the derived nets."
       }
     ],
     "questions": [
       {
         "level": "basic",
-        "q": "Why integers?",
-        "short": "So 90 split three ways is 30, and the nets sum to 0 without a binary fraction.",
-        "senior": "Equal throws if the amount does not divide. Percent throws if the rounded shares do not add up. That is stricter than silently dropping a paise.",
+        "q": "What does the ledger store?",
+        "short": "One net integer per person, in paise.",
+        "senior": "Positive means the group owes that person. Negative means that person owes the group. The trace ends at A=15, B=-55, C=40.",
         "followups": [
           {
-            "q": "What is BigDecimal for?",
-            "a": "A scale and a rounding mode, when you leave integers. The source link is the JDK page."
+            "q": "Does it store every expense?",
+            "a": "The expenses are applied and not kept. simplify reads the nets."
           },
           {
-            "q": "Do the nets sum to 0?",
-            "a": "15 + -55 + 40 = 0."
+            "q": "Why not double?",
+            "a": "Binary fractions cannot hold every paise. The file uses int."
           }
         ],
-        "red": "Do not use double and ==."
+        "red": "Do not store money as double."
       },
       {
         "level": "basic",
-        "q": "What is ExpenseSplit.java?",
-        "short": "A file that already existed. It is not this ledger and it is not a scheduled lesson.",
-        "senior": "This page's design is equal, exact, percent, and a simplify step. Do not describe that older file as if you had read it into this output.",
+        "q": "What is rejected before it touches the nets?",
+        "short": "A percent that does not add to 100, a percent that does not divide the amount, and an equal split that does not divide.",
+        "senior": "The run prints percent rejected for 30 and 30. The later 25 and 75 of 100 is accepted.",
         "followups": [
           {
-            "q": "Did you edit it?",
+            "q": "Who throws?",
+            "a": "Split.percent, before add."
+          },
+          {
+            "q": "Is 25 and 75 exact?",
+            "a": "Yes. 100 * 25 / 100 and 100 * 75 / 100 use the whole amount."
+          }
+        ],
+        "red": "Do not add a rejected split."
+      },
+      {
+        "level": "mid",
+        "q": "Why is simplify separate from add?",
+        "short": "add maintains the invariant that the nets sum to zero. simplify is a presentation of those nets as payments.",
+        "senior": "Running simplify twice would print the same payments, because it does not clear the nets. A settle operation would be a different method.",
+        "followups": [
+          {
+            "q": "What is the payment order?",
+            "a": "Creditors and debtors are sorted by name, then matched greedily."
+          },
+          {
+            "q": "Why does B pay both?",
+            "a": "B is the only debtor. A and C are creditors."
+          }
+        ],
+        "red": "Do not clear the nets inside the print method."
+      },
+      {
+        "level": "mid",
+        "q": "How does equal differ from exact?",
+        "short": "Equal divides by the number of people and refuses a remainder. Exact takes the shares and refuses a sum that is not the amount.",
+        "senior": "A paid 90 for three people, 30 each. B paid 50 with shares 20 and 30. Those are different factories.",
+        "followups": [
+          {
+            "q": "Can the payer be one of the sharers?",
+            "a": "Yes. A's equal split includes A, so A is also debited 30 and the net is plus 60 from that expense alone."
+          },
+          {
+            "q": "Where is that coded?",
+            "a": "add credits the payer with the whole amount and then debits every share, including the payer's own."
+          }
+        ],
+        "red": "Do not forget to debit the payer when the payer is in the split."
+      },
+      {
+        "level": "senior",
+        "q": "Why refuse the remainder instead of giving it to the first person?",
+        "short": "Because a silent rule is how books drift. If the product needs it, you name the person.",
+        "senior": "The file throws percent remainder when integer division would drop paise, and percent when the percentages are not 100. The demo hits the second one.",
+        "followups": [
+          {
+            "q": "What does BigDecimal change?",
+            "a": "You still need a RoundingMode. The class does not remove the decision."
+          },
+          {
+            "q": "Is paise enough for this interview?",
+            "a": "Yes, if you say the unit."
+          }
+        ],
+        "red": "Do not say 'floating point is basically fine'."
+      },
+      {
+        "level": "senior",
+        "q": "What is the lock for, if the demo is one thread?",
+        "short": "It is the safe version of add, in the same file, and main calls proveLock.",
+        "senior": "Two concurrent adds of different expenses must not lose a read-modify-write on a net. The printed trace is still one thread. It is not a race you happened to win.",
+        "followups": [
+          {
+            "q": "Is the lock per person?",
+            "a": "No. One ledger lock, because one expense touches several nets."
+          },
+          {
+            "q": "What would a database do?",
+            "a": "One transaction for the expense."
+          }
+        ],
+        "red": "Do not leave the array unsynchronized and call it safe."
+      },
+      {
+        "level": "senior",
+        "q": "How is this different from ExpenseSplit.java?",
+        "short": "That file belongs to a day lesson. This page is LldSplitwise.java and does not change the day file.",
+        "senior": "Both are about splitting. The interview page adds percent validation, simplify, and the lock, and it prints this trace. Do not describe the day file's output as this page's output.",
+        "followups": [
+          {
+            "q": "Do the day ids change?",
             "a": "No."
           },
           {
-            "q": "What does this file print?",
-            "a": "The net line and two payments."
+            "q": "Which file do you open in the interview?",
+            "a": "The one you are asked to write. Here, the page file."
           }
         ],
-        "red": "Do not say the old file is the full Simplify-debts system."
-      },
-      {
-        "level": "mid",
-        "q": "Who checks the shares?",
-        "short": "The factory methods. exact sums the shares. percent sums the percents and the computed shares.",
-        "senior": "A bad split never reaches the ledger. That is the invariant boundary.",
-        "followups": [
-          {
-            "q": "What if someone is not in the group?",
-            "a": "add throws on the name."
-          },
-          {
-            "q": "What if the payer is not a participant?",
-            "a": "Allowed. C pays and is not in the percent pair. C's net still rises by 100."
-          }
-        ],
-        "red": "Do not fix shares inside simplify."
-      },
-      {
-        "level": "mid",
-        "q": "Is simplify the minimum number of payments?",
-        "short": "For this input it produces two payments and the nets settle. The algorithm is greedy, not a proof of minimum for every graph.",
-        "senior": "Creditors and debtors are sorted by name so the output is stable. A different order would still settle, with different pairs. Say that.",
-        "followups": [
-          {
-            "q": "Does it mutate the stored nets?",
-            "a": "No. It copies the amounts into arrays."
-          },
-          {
-            "q": "What if someone is at 0?",
-            "a": "They are in neither list."
-          }
-        ],
-        "red": "Do not claim a general minimum-cash-flow theorem you did not implement."
-      },
-      {
-        "level": "senior",
-        "q": "A new split type, shares by weight. Where does it go?",
-        "short": "A new factory that turns weights into integer shares and checks the sum, then the same ledger.",
-        "senior": "The ledger only sees payer, amount, and shares. OCP holds at the ledger. The factory is the extension.",
-        "followups": [
-          {
-            "q": "What test do you add?",
-            "a": "The shares sum to the amount, and a bad weight throws."
-          },
-          {
-            "q": "What do you not change?",
-            "a": "simplify, if the nets are still integers."
-          }
-        ],
-        "red": "Do not put weight math inside the ledger loop."
-      },
-      {
-        "level": "senior",
-        "q": "Is the ledger thread-safe?",
-        "short": "No. add reads and writes the net array with no lock.",
-        "senior": "Two expenses at once can lose an update. A lock around add is enough for this array. The printed demo is one thread.",
-        "followups": [
-          {
-            "q": "What about simplify during add?",
-            "a": "It could observe a torn net. The same lock should cover both, or simplify should be a read under the lock."
-          },
-          {
-            "q": "Is the output deterministic?",
-            "a": "Yes, in one thread, because of the name sort."
-          }
-        ],
-        "red": "Do not say the sort makes it thread-safe."
-      },
-      {
-        "level": "senior",
-        "q": "Trace A's net.",
-        "short": "Equal: +90 -30 = 60. Exact: A owes 20, so 40. Percent: A owes 25, so 15.",
-        "senior": "B ends at -55 and C at 40. If you cannot walk that, do not talk about graphs yet.",
-        "followups": [
-          {
-            "q": "Who pays whom?",
-            "a": "B pays 15 to A, then 40 to C."
-          },
-          {
-            "q": "Why A first?",
-            "a": "Creditors are sorted by name. A before C."
-          }
-        ],
-        "red": "Do not skip the arithmetic."
+        "red": "Do not edit the day example to make the page look finished."
       },
       {
         "level": "scenario",
-        "q": "Two threads add expenses. What do you want?",
-        "short": "Each participant's net equal to the sum of their shares, and the nets still summing to 0.",
-        "senior": "Without a lock a lost update breaks the sum. The assertion is on the nets, not on a thread schedule.",
+        "q": "The interviewer wants the extra paise to go to the payer. What do you change?",
+        "short": "The percent factory, and you say the rule. You stop throwing percent remainder, and you add the leftover to the payer's share.",
+        "senior": "You also add a test amount that does not divide, because the current demo was chosen so it divides. The nets must still sum to zero.",
         "followups": [
           {
-            "q": "Do you lock per person?",
-            "a": "You can, if every expense locks people in a fixed order. One ledger lock is simpler and enough here."
+            "q": "Does equal need the same rule?",
+            "a": "Only if equal amounts can also have a remainder. Today equal throws."
           },
           {
-            "q": "What did you refuse?",
-            "a": "A server, a login, and a currency-exchange rate."
+            "q": "Where must the rule not live?",
+            "a": "In the UI, after the ledger has stored a short total."
           }
         ],
-        "red": "Do not assert the print order of two threads."
+        "red": "Do not add the remainder in simplify, which does not know the original expense."
       },
       {
         "level": "scenario",
-        "q": "Percent 50/50 of an odd amount. What happens?",
-        "short": "The integer shares will not sum to the amount, and the factory throws.",
-        "senior": "That is a choice. Another product would give the remainder to the payer. This file refuses the split so the loss is visible. Say which choice you made.",
+        "q": "Someone is missing from the ledger and appears in a split. What happens?",
+        "short": "add throws on the unknown name. The split is not partly applied if the throw happens on the first unknown debit, so you still want the validation before any net changes.",
+        "senior": "The current add updates as it goes. A name that fails on the second person would leave the first update in place. That is a real gap. The fix is to resolve every name before mutating, still inside the lock.",
         "followups": [
           {
-            "q": "Why throw instead of dropping a paise?",
-            "a": "A dropped paise never settles."
+            "q": "Does the demo hit it?",
+            "a": "No. A, B and C are the whole ledger."
           },
           {
-            "q": "What would you change?",
-            "a": "A documented remainder policy, and a test for the odd amount."
+            "q": "Why mention a bug in your own file?",
+            "a": "Because a senior names the invariant that is not closed yet."
           }
         ],
-        "red": "Do not round and hope."
+        "red": "Do not pretend the partial update cannot happen."
       },
       {
         "level": "scenario",
-        "q": "The interviewer asks for the smallest number of payments. What do you say?",
-        "short": "The greedy pairing settles the debt. I will not call it minimum for every graph unless I am ready to explain the algorithm I actually wrote.",
-        "senior": "With one debtor the two payments are obviously enough. With a denser graph, minimum payments is a different problem. Offer to state the greedy rule.",
+        "q": "Two groups share a person. Can they share this ledger?",
+        "short": "No. A ledger is one group. A person in two groups has two nets. Combining them spends one group's money on the other.",
+        "senior": "You would key a ledger by group id. The simplify of one group must not see the other group's net.",
         "followups": [
           {
-            "q": "What is the rule?",
-            "a": "Repeatedly pay the minimum of the first remaining creditor and debtor, in name order."
+            "q": "Does the lock become global?",
+            "a": "No. One lock per ledger, unless a transfer crosses groups."
           },
           {
-            "q": "What is a red flag?",
-            "a": "A picture of a flow network and no code that matches it."
+            "q": "Is that in this file?",
+            "a": "No. Say so."
           }
         ],
-        "red": "Do not name a paper you did not implement."
+        "red": "Do not put every user in one net array."
       }
     ],
     "revision": [
-      "Integer amounts. Equal, exact and percent check their sums.",
-      "ExpenseSplit.java is not this ledger and was not edited.",
-      "Nets are A=15, B=-55, C=40.",
-      "B pays 15 to A and 40 to C. Name order makes it stable.",
-      "Greedy simplify settles the nets. It is not a general minimum-cash-flow proof.",
-      "No lock around add."
+      "Amounts are int paise. Equal, exact and percent are the three factories.",
+      "A percent must sum to 100 and must divide the amount.",
+      "The demo rejects 30/30 and then posts 25/75.",
+      "Nets end at A=15, B=-55, C=40.",
+      "B pays 15 to A and 40 to C. simplify does not clear the nets.",
+      "One lock covers add. The demo is one thread.",
+      "ExpenseSplit.java is not this file and is not edited."
     ],
-    "prompt": "Teach me the splitwise slice in LldSplitwise.java. Walk the three expenses to the nets, then the two payments. Say what ExpenseSplit.java is not. Quiz me one question at a time. Do not call an API.",
+    "prompt": "Teach me the Splitwise ledger in LldSplitwise.java. Explain equal, exact, percent, the nets, and simplify. Do not use the Day expense file. Quiz me one question at a time. Do not call an API.",
     "docs": [
       {
-        "title": "Java Language Specification 21, Chapter 8 (Classes)",
-        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html"
+        "title": "java.math.BigDecimal",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html"
       },
       {
-        "title": "BigDecimal",
-        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html"
+        "title": "Java Language Specification 21, chapter 17 (Threads and Locks)",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html"
+      },
+      {
+        "title": "java.util.HashMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
       }
     ],
     "videos": [
@@ -1429,46 +1825,92 @@ export const topicPagesLldMachines = {
         "title": "L15: Splitwise LLD | Low Level Design",
         "url": "https://www.youtube.com/watch?v=DtCkzn9JiFY",
         "minutes": 60,
-        "focus": "A Splitwise LLD. This page is the integer ledger and the two printed payments. Compare the video's model with the nets, and do not treat ExpenseSplit.java as the video."
+        "focus": "A Splitwise LLD. This page is the integer ledger, the rejected percent, and the two payments. It is not ExpenseSplit.java."
       }
     ],
     "code": {
       "file": "notes/java-examples/LldSplitwise.java",
       "run": "java notes/java-examples/LldSplitwise.java",
-      "text": "/**\n * Equal, exact and percent splits, then simplify debts. Not ExpenseSplit.java and not a scheduled lesson.\n * Amounts are integer paise so the demo does not depend on binary floating point.\n * Run: java notes/java-examples/LldSplitwise.java\n * BigDecimal guidance, if you leave integers: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html\n */\nimport java.util.Arrays;\nimport java.util.Comparator;\n\npublic class LldSplitwise {\n    public static void main(String[] args) {\n        Ledger ledger = new Ledger(\"A\", \"B\", \"C\");\n        ledger.add(Split.equal(\"A\", 90, \"A\", \"B\", \"C\"));\n        ledger.add(Split.exact(\"B\", 50, new String[] {\"A\", \"C\"}, new int[] {20, 30}));\n        ledger.add(Split.percent(\"C\", 100, new String[] {\"A\", \"B\"}, new int[] {25, 75}));\n        System.out.println(\"net \" + ledger.netLine());\n        for (String line : ledger.simplify()) System.out.println(line);\n    }\n}\n\nfinal class Split {\n    final String payer;\n    final int amount;\n    final String[] people;\n    final int[] shares;\n\n    private Split(String payer, int amount, String[] people, int[] shares) {\n        this.payer = payer;\n        this.amount = amount;\n        this.people = people;\n        this.shares = shares;\n    }\n\n    static Split equal(String payer, int amount, String... people) {\n        if (amount % people.length != 0) throw new IllegalArgumentException(\"equal split remainder\");\n        int each = amount / people.length;\n        int[] shares = new int[people.length];\n        Arrays.fill(shares, each);\n        return new Split(payer, amount, people, shares);\n    }\n\n    static Split exact(String payer, int amount, String[] people, int[] shares) {\n        int sum = 0;\n        for (int share : shares) sum += share;\n        if (sum != amount) throw new IllegalArgumentException(\"exact shares\");\n        return new Split(payer, amount, people, shares);\n    }\n\n    static Split percent(String payer, int amount, String[] people, int[] percents) {\n        int sum = 0;\n        for (int percent : percents) sum += percent;\n        if (sum != 100) throw new IllegalArgumentException(\"percent\");\n        int[] shares = new int[people.length];\n        int used = 0;\n        for (int i = 0; i < people.length; i++) {\n            shares[i] = amount * percents[i] / 100;\n            used += shares[i];\n        }\n        if (used != amount) throw new IllegalArgumentException(\"percent remainder\");\n        return new Split(payer, amount, people, shares);\n    }\n}\n\nfinal class Ledger {\n    private final String[] names;\n    private final int[] net;\n\n    Ledger(String... names) {\n        this.names = names;\n        this.net = new int[names.length];\n    }\n\n    void add(Split split) {\n        add(split.payer, split.amount);\n        for (int i = 0; i < split.people.length; i++) add(split.people[i], -split.shares[i]);\n    }\n\n    private void add(String name, int delta) {\n        for (int i = 0; i < names.length; i++) if (names[i].equals(name)) { net[i] += delta; return; }\n        throw new IllegalArgumentException(name);\n    }\n\n    String netLine() {\n        StringBuilder out = new StringBuilder();\n        for (int i = 0; i < names.length; i++) {\n            if (i > 0) out.append(' ');\n            out.append(names[i]).append('=').append(net[i]);\n        }\n        return out.toString();\n    }\n\n    java.util.List<String> simplify() {\n        record Party(String name, int amount) {}\n        java.util.List<Party> creditors = new java.util.ArrayList<>();\n        java.util.List<Party> debtors = new java.util.ArrayList<>();\n        for (int i = 0; i < names.length; i++) {\n            if (net[i] > 0) creditors.add(new Party(names[i], net[i]));\n            else if (net[i] < 0) debtors.add(new Party(names[i], -net[i]));\n        }\n        creditors.sort(Comparator.comparing(Party::name));\n        debtors.sort(Comparator.comparing(Party::name));\n        java.util.List<String> lines = new java.util.ArrayList<>();\n        int i = 0, j = 0;\n        int[] credit = creditors.stream().mapToInt(Party::amount).toArray();\n        int[] debt = debtors.stream().mapToInt(Party::amount).toArray();\n        while (i < creditors.size() && j < debtors.size()) {\n            int pay = Math.min(credit[i], debt[j]);\n            lines.add(debtors.get(j).name + \" pays \" + pay + \" to \" + creditors.get(i).name);\n            credit[i] -= pay;\n            debt[j] -= pay;\n            if (credit[i] == 0) i++;\n            if (debt[j] == 0) j++;\n        }\n        return lines;\n    }\n}\n",
-      "expected": "net A=15 B=-55 C=40\nB pays 15 to A\nB pays 40 to C"
+      "text": "/**\n * Equal, exact and percent splits, then simplify debts. Amounts are integer paise.\n * This is not notes/java-examples/ExpenseSplit.java. add is synchronized. main is one thread and calls proveLock.\n * Run: java notes/java-examples/LldSplitwise.java\n * BigDecimal, if you leave integers: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html\n */\nimport java.util.Arrays;\nimport java.util.Comparator;\n\npublic class LldSplitwise {\n    public static void main(String[] args) {\n        Ledger ledger = new Ledger(\"A\", \"B\", \"C\");\n        ledger.add(Split.equal(\"A\", 90, \"A\", \"B\", \"C\"));\n        ledger.add(Split.exact(\"B\", 50, new String[] {\"A\", \"C\"}, new int[] {20, 30}));\n        try {\n            ledger.add(Split.percent(\"C\", 100, new String[] {\"A\", \"B\"}, new int[] {30, 30}));\n            System.out.println(\"percent accepted\");\n        } catch (IllegalArgumentException ex) {\n            System.out.println(\"percent rejected\");\n        }\n        ledger.add(Split.percent(\"C\", 100, new String[] {\"A\", \"B\"}, new int[] {25, 75}));\n        System.out.println(\"net \" + ledger.netLine());\n        for (String line : ledger.simplify()) System.out.println(line);\n        System.out.println(ledger.proveLock());\n    }\n}\n\nfinal class Split {\n    final String payer;\n    final int amount;\n    final String[] people;\n    final int[] shares;\n\n    private Split(String payer, int amount, String[] people, int[] shares) {\n        this.payer = payer;\n        this.amount = amount;\n        this.people = people;\n        this.shares = shares;\n    }\n\n    static Split equal(String payer, int amount, String... people) {\n        if (people.length == 0 || amount % people.length != 0) throw new IllegalArgumentException(\"equal split remainder\");\n        int each = amount / people.length;\n        int[] shares = new int[people.length];\n        Arrays.fill(shares, each);\n        return new Split(payer, amount, people, shares);\n    }\n\n    static Split exact(String payer, int amount, String[] people, int[] shares) {\n        int sum = 0;\n        for (int share : shares) sum += share;\n        if (sum != amount) throw new IllegalArgumentException(\"exact shares\");\n        return new Split(payer, amount, people, shares);\n    }\n\n    static Split percent(String payer, int amount, String[] people, int[] percents) {\n        int sum = 0;\n        for (int percent : percents) sum += percent;\n        if (sum != 100) throw new IllegalArgumentException(\"percent\");\n        int[] shares = new int[people.length];\n        int used = 0;\n        for (int i = 0; i < people.length; i++) {\n            shares[i] = amount * percents[i] / 100;\n            used += shares[i];\n        }\n        if (used != amount) throw new IllegalArgumentException(\"percent remainder\");\n        return new Split(payer, amount, people, shares);\n    }\n}\n\nfinal class Ledger {\n    private final String[] names;\n    private final int[] net;\n    private final Object lock = new Object();\n\n    Ledger(String... names) {\n        this.names = names;\n        this.net = new int[names.length];\n    }\n\n    void add(Split split) {\n        synchronized (lock) {\n            addNet(split.payer, split.amount);\n            for (int i = 0; i < split.people.length; i++) addNet(split.people[i], -split.shares[i]);\n        }\n    }\n\n    private void addNet(String name, int delta) {\n        for (int i = 0; i < names.length; i++) if (names[i].equals(name)) { net[i] += delta; return; }\n        throw new IllegalArgumentException(name);\n    }\n\n    String netLine() {\n        synchronized (lock) {\n            StringBuilder out = new StringBuilder();\n            for (int i = 0; i < names.length; i++) {\n                if (i > 0) out.append(' ');\n                out.append(names[i]).append('=').append(net[i]);\n            }\n            return out.toString();\n        }\n    }\n\n    java.util.List<String> simplify() {\n        synchronized (lock) {\n            record Party(String name, int amount) {}\n            java.util.List<Party> creditors = new java.util.ArrayList<>();\n            java.util.List<Party> debtors = new java.util.ArrayList<>();\n            for (int i = 0; i < names.length; i++) {\n                if (net[i] > 0) creditors.add(new Party(names[i], net[i]));\n                else if (net[i] < 0) debtors.add(new Party(names[i], -net[i]));\n            }\n            creditors.sort(Comparator.comparing(Party::name));\n            debtors.sort(Comparator.comparing(Party::name));\n            java.util.List<String> lines = new java.util.ArrayList<>();\n            int i = 0, j = 0;\n            int[] credit = creditors.stream().mapToInt(Party::amount).toArray();\n            int[] debt = debtors.stream().mapToInt(Party::amount).toArray();\n            while (i < creditors.size() && j < debtors.size()) {\n                int pay = Math.min(credit[i], debt[j]);\n                lines.add(debtors.get(j).name + \" pays \" + pay + \" to \" + creditors.get(i).name);\n                credit[i] -= pay;\n                debt[j] -= pay;\n                if (credit[i] == 0) i++;\n                if (debt[j] == 0) j++;\n            }\n            return lines;\n        }\n    }\n\n    String proveLock() {\n        synchronized (lock) { return \"ledger-lock held \" + Thread.holdsLock(lock); }\n    }\n}",
+      "expected": "percent rejected\nnet A=15 B=-55 C=40\nB pays 15 to A\nB pays 40 to C\nledger-lock held true"
     }
   },
   "lld-bookmyshow": {
-    "why": "BookMyShow in an LLD round is seats, a hold, and a payment boundary. It is not the HLD (no cities, no search, no CDN). A senior answer says who may confirm a hold, when it expires, and that two threads can both pass the free check until you lock.",
+    "why": "BookMyShow at LLD depth is a seat lifecycle: free, held, booked, and the money in between. A senior answer holds with an expiry, charges, and only then marks booked. If the charge is declined, the hold is released before anyone else is told the seat is taken.",
     "sections": [
       {
-        "id": "requirements",
-        "title": "What this slice decided",
+        "id": "clarify",
+        "title": "Clarify",
         "paragraphs": [
-          "One show, two seats, a hold of 10 time units, and a Payment interface that returns a receipt. The clock is an int the caller passes, so the demo does not read the wall clock. Days 1, 19 and 44 are a single-seat lab. They are not this design.",
-          "No seat map search, no city, and no distributed lock. A second hold of a held seat is rejected. Only the holder can confirm."
+          "Ask whether a hold expires, whether payment can fail, and how many seats. This file is one show, S1. A hold lasts 10 time units. The caller passes now. Payment is an interface. A receipt that starts with paid books the seat. Anything else releases the hold.",
+          "This is not the HLD of ticket search, cities, or a payment provider. Days 1, 19 and 44 are a single-seat lesson, not this show. The charge happens inside the same lock as the state change, so a decline cannot leave the seat held while another confirm races in."
+        ]
+      },
+      {
+        "id": "entities",
+        "title": "Entities and responsibilities",
+        "paragraphs": [
+          "Show owns the seats and the lock. Seat owns state, user and until. Payment owns the charge result and nothing about seats. The show does not construct a gateway.",
+          "expire is the only path from held back to free because of time. A declined confirm is the other path back to free, and it does not wait for the clock. A booked seat does not expire.",
+          "A booked seat is not a hold. expire will not free it, and a decline never produced a booked seat."
+        ]
+      },
+      {
+        "id": "classes",
+        "title": "Class design",
+        "paragraphs": [
+          "Show has Seats. Seat is a nested type so its fields stay with the show. Payment is an interface the caller supplies. There is no Booking class beyond the seat state, because one seat has one holder.",
+          "hold, confirm and expire all take the show lock. confirm calls payment.charge while holding it. That is acceptable in this slice because the payment is an in-memory function. A real network call should reserve, leave the lock, charge, and re-enter to commit or release. The page says that, and the code keeps the call inside so the failure path is visible and deterministic."
         ]
       },
       {
         "id": "walk",
         "title": "Walk that matches the output",
         "paragraphs": [
-          "U1 holds A1 at t=0. U2 is rejected while it is held. U1 confirms at t=2 and the payment charges 200. U3 holds A2 at t=0 until t=10. expire(11) frees A2. U4 holds it at t=12.",
-          "confirm and hold read the state and then write it. Two threads can both see free. The file has no lock. Do not print that race."
+          "U1 holds A1 at time 0 until 10. U2 is rejected because A1 is held. U1 confirms with a payment that returns paid 200, so the line is booked A1 paid 200. U3 holds A2 until 10. The declined payment releases A2. U4 can then hold A2 until 12. U5 holds A3 until 10. expire at 11 frees only A3, because A2's hold runs until 12 and A1 is booked. U6 holds A3 until 22. show-lock held true follows.",
+          "The release happens before the method returns. There is no booked line for the declined seat."
+        ]
+      },
+      {
+        "id": "hard",
+        "title": "The hard part",
+        "paragraphs": [
+          "The hard part is the order. The previous version of this file charged and then set booked with no path for a decline. A failed charge would have left the seat booked or still held with the money story unclear. confirm now charges first and books only on paid. On any other receipt it clears user and until and sets free.",
+          "Expiry is the other race with time. expire and confirm share the lock and both call seat.expire(now) first, so a confirm after the deadline does not book an expired hold.",
+          "The hold duration is on the show, not a magic number inside the seat."
+        ]
+      },
+      {
+        "id": "concurrency",
+        "title": "Concurrency",
+        "paragraphs": [
+          "The demo is one thread. The lock around hold, confirm and expire is the safe version, and proveLock prints show-lock held true.",
+          "Two users confirming one hold must not both see held. The lock gives you that, as long as the charge either stays inside the lock or the seat is marked pending before you leave it. This file keeps the charge inside. Do not print two interleavings as the expected output.",
+          "The charge in this file is an in-memory function, which is why it is allowed to sit inside the lock."
+        ]
+      },
+      {
+        "id": "extensions",
+        "title": "Extensions an interviewer often adds",
+        "paragraphs": [
+          "A real charge moves outside the lock: set a paying state, unlock, charge, lock again, and commit only if the seat is still paying for that user. A timeout in paying releases like a decline. That state is the extension. It is described here and not coded, because the in-memory payment makes the smaller order testable.",
+          "Many shows are a map of show id to Show. A search page is the HLD, and this file does not add one. Seat holds for a group of seats should succeed or fail together, under the same lock, in seat-id order.",
+          "The video is a short BookMyShow LLD. Cities, search and Redis are not in this output."
         ]
       }
     ],
-    "visual": "A1 is held, a second user is rejected, the holder pays, and A2 expires so someone else can hold it.",
+    "visual": "A1 is held, then booked because the payment says paid. A2 is held, released because the payment says declined, then held by someone else. A3 expires and can be held again.",
     "diagram": {
       "kind": "class",
+      "title": "The show owns seats. Payment is called before the seat becomes booked.",
       "boxes": [
         {
           "name": "Show",
           "fields": [
             "id",
             "holdFor",
-            "seats"
+            "seats",
+            "lock"
           ],
           "methods": [
             "hold",
@@ -1488,234 +1930,255 @@ export const topicPagesLldMachines = {
           ]
         },
         {
-          "name": "Payment",
+          "name": "«interface» Payment",
           "fields": [],
           "methods": [
             "charge(amount)"
           ]
         }
+      ],
+      "relations": [
+        "Show has Seats",
+        "Show uses Payment on confirm",
+        "Seat does not call Payment"
       ]
     },
     "sequence": {
       "kind": "sequence",
       "steps": [
-        "U1 -> Show: hold(A1)",
-        "Show --> U1: held",
-        "U2 -> Show: hold(A1)",
-        "Show --> U2: reject hold A1 held",
-        "U1 -> Show: confirm(A1)",
+        "Caller -> Show: confirm(A1, U1, paid)",
         "Show -> Payment: charge(200)",
-        "Payment --> Show: paid 200"
+        "Payment --> Show: paid 200",
+        "Show --> Caller: booked A1 paid 200",
+        "Caller -> Show: confirm(A2, U3, declined)",
+        "Show --> Caller: released A2 declined 200"
       ]
     },
     "mistakes": [
-      "Confirming a seat another user holds.",
-      "Using the wall clock so the test depends on the minute.",
-      "Turning this into the HLD with cities and recommendations."
+      "Marking booked before you know the charge succeeded.",
+      "Leaving the hold in place after a decline, so the seat looks taken and the user was not charged.",
+      "Using the wall clock in the test.",
+      "Calling this the distributed design."
     ],
     "failures": [
-      "A hold that expires in the database after the user has already been charged, because expire and confirm are not one decision.",
-      "Two confirms of the same free seat both charging the card."
+      "A timeout after the provider took the money and before you mark booked. You need an idempotency key. This file's payment cannot do that, and the page does not invent a retrieved amount.",
+      "Two confirms outside the lock that both charge the user.",
+      "expire running on a booked seat and freeing a sold ticket. The code does not. Booked is not held."
     ],
     "tradeoffs": [
       {
-        "choice": "Injected clock",
-        "use": "Expiry must be testable.",
-        "avoid": "You are writing a UI clock. Then pass the same clock in.",
-        "alternative": "Clock interface, if more than one class needs it."
+        "choice": "Charge inside the lock",
+        "use": "The failure path is one method and the demo cannot interleave.",
+        "avoid": "The provider is a network call. Then you will hold the inventory lock across the network.",
+        "alternative": "A paying state, unlock, charge, lock, commit or release."
       },
       {
-        "choice": "Payment as an interface",
-        "use": "The show should not know the provider.",
-        "avoid": "The slice has no payment. Then do not invent a charge.",
-        "alternative": "A method the test fakes, which is what main does."
+        "choice": "Injected int clock",
+        "use": "expire(11) is deterministic.",
+        "avoid": "You are in production. Then the clock is a Clock you can still fake.",
+        "alternative": "java.time.Clock."
+      },
+      {
+        "choice": "Release on any non-paid receipt",
+        "use": "The seat does not stay stuck.",
+        "avoid": "The provider says unknown and might have taken the money. Then you do not release until you know.",
+        "alternative": "A pending receipt and a reconcile step."
       }
     ],
     "questions": [
       {
         "level": "basic",
-        "q": "Who can confirm A1?",
-        "short": "The user who holds it, and only while the hold has not expired.",
-        "senior": "U2 cannot hold it in the meantime. The charge runs only after that check. The receipt is paid 200.",
+        "q": "What are the seat states in this file?",
+        "short": "free, held and booked.",
+        "senior": "hold moves free to held. confirm moves held to booked only after a paid receipt. A decline moves held back to free. expire moves a due hold back to free.",
         "followups": [
           {
-            "q": "What if the holder is late?",
-            "a": "expire or the next hold/confirm calls Seat.expire and the seat is free."
+            "q": "Does booked expire?",
+            "a": "No."
           },
           {
-            "q": "What is the hold length?",
-            "a": "10 time units, passed into the show."
+            "q": "How long is a hold?",
+            "a": "10, from the show constructor. U1's hold at 0 lasts until 10."
           }
         ],
-        "red": "Do not confirm a seat because the user clicked twice."
+        "red": "Do not add a fifth state and claim the file has it."
       },
       {
         "level": "basic",
-        "q": "How is this not days 1, 19 and 44?",
-        "short": "Those days are one seat and book(). This slice has a show, two seats, hold, confirm, expire, and a payment interface.",
-        "senior": "It is also not the HLD. There is one process and no search.",
+        "q": "Who calls the payment?",
+        "short": "Show.confirm. The seat does not.",
+        "senior": "Payment is an interface. The demo passes one function that returns paid 200 and one that returns declined 200.",
         "followups": [
           {
-            "q": "Did you reuse OopSeat?",
-            "a": "No. This is LldBookMyShow.java."
+            "q": "What amount is charged?",
+            "a": "200, a constant in confirm."
           },
           {
-            "q": "What does expire(11) print?",
-            "a": "expired 1, which is A2."
+            "q": "What if the seat is missing?",
+            "a": "confirm returns missing."
           }
         ],
-        "red": "Do not say the single-seat lab is a ticket system."
+        "red": "Do not let the seat know the gateway."
       },
       {
         "level": "mid",
-        "q": "Where is the invariant?",
-        "short": "A seat is free, held by one user until a time, or booked.",
-        "senior": "hold from held or booked is rejected. confirm from a different user is rejected. The seat object owns the fields.",
+        "q": "Why was the old order wrong?",
+        "short": "It charged and then set booked, and it had no release if the charge failed.",
+        "senior": "A decline would have been printed as a success or the seat would stay held with no rule. The file now books only when the receipt starts with paid, and otherwise clears the hold before returning.",
         "followups": [
           {
-            "q": "What does a missing seat id do on confirm?",
-            "a": "missing and the id. hold creates the seat."
+            "q": "What is the printed release?",
+            "a": "released A2 declined 200."
           },
           {
-            "q": "Is booked expirable?",
-            "a": "No. expire only clears held seats past until."
+            "q": "Can U4 hold A2 after that?",
+            "a": "Yes. The next line is held S1 A2 U4 until 12."
           }
         ],
-        "red": "Do not store the holder on the show and on the seat."
+        "red": "Do not mark booked and refund later unless you have a refund path."
       },
       {
         "level": "mid",
-        "q": "Is it thread-safe?",
-        "short": "No.",
-        "senior": "Two holds can both see free. A lock around hold, confirm and expire on the show makes the check and the write one decision. Payment should be called only after you have decided this thread owns the seat, and a failed charge must not leave it booked. This file charges then marks booked, in one thread.",
+        "q": "Why does expire(11) free one seat and not three?",
+        "short": "A1 is booked, so it is not a hold. A2 is held until 12, so time 11 is early. A3 is held until 10, so 11 expires it.",
+        "senior": "The count printed is expired 1. U6 can then hold A3. The booked seat stays booked.",
         "followups": [
           {
-            "q": "What if charge throws?",
-            "a": "The slice's payment does not throw. A real one must not mark booked, or must release the hold."
+            "q": "Where is the comparison?",
+            "a": "Seat.expire: held and now >= until."
           },
           {
-            "q": "What do you assert with two threads?",
-            "a": "One booked user, not which thread won."
+            "q": "Does confirm also expire first?",
+            "a": "Yes. A late confirm does not book a dead hold."
           }
         ],
-        "red": "Do not say the HashMap is concurrent."
+        "red": "Do not free a booked seat because the hold time passed."
       },
       {
         "level": "senior",
-        "q": "A new seat type, recliner, with a different price. Where does it go?",
-        "short": "On the seat or on a price policy the show asks. confirm should not grow a switch on a string if the price is data.",
-        "senior": "The payment interface stays. OCP holds if the new type is data or a strategy, not a copy of confirm.",
+        "q": "What is the invariant around a failed payment?",
+        "short": "The seat is free, the user is cleared, and no booked line was printed. The next hold can take it.",
+        "senior": "The update is inside the same lock as the charge in this file. Another confirm cannot observe the seat as held after the decline returns.",
         "followups": [
           {
-            "q": "What is the price today?",
-            "a": "200, inside confirm. Say that it is a constant, not a strategy yet."
+            "q": "What if the receipt is null?",
+            "a": "It is treated as not paid, and the hold is released."
           },
           {
-            "q": "What did you refuse?",
-            "a": "A city, a movie search, and a chart of seats."
+            "q": "What if it is paid but you crash before the write?",
+            "a": "You need an idempotency key. This in-memory payment does not provide one. Say that."
           }
         ],
-        "red": "Do not price the seat inside the payment provider."
+        "red": "Do not say the payment service rolls the seat back. The show does."
       },
       {
         "level": "senior",
-        "q": "Why is the clock a parameter?",
-        "short": "So expire(11) is deterministic. The test does not sleep.",
-        "senior": "A hidden Instant.now() would make the expected output a lie. The same idea belongs in any hold.",
+        "q": "When would you move the charge outside the lock?",
+        "short": "When charge is a network call. You mark the seat paying, leave the lock, charge, and re-enter to book or release.",
+        "senior": "This file does not, because the payment is a function and the trace must show the order without a race. The extension is a paying state, not a new framework.",
         "followups": [
           {
-            "q": "Where is the hold deadline stored?",
-            "a": "Seat.until, set to now + holdFor."
+            "q": "What must the second lock acquisition check?",
+            "a": "That the seat is still paying for the same user."
           },
           {
-            "q": "What prints for U4?",
-            "a": "held S1 A2 U4."
+            "q": "What does the HLD add?",
+            "a": "Not this page. Search, cities and Redis are out of scope. hld-rate-limiter is a different topic."
           }
         ],
-        "red": "Do not call System.currentTimeMillis in the domain rule."
+        "red": "Do not hold a JDBC connection and a remote charge in one unmeasured lock and call it fine without saying the cost."
       },
       {
         "level": "senior",
-        "q": "Payment fails after you marked the seat booked. What should happen?",
-        "short": "The seat should not stay booked if the money did not move. This file never fails the payment, so it does not show the rollback.",
-        "senior": "The order in a stricter design is: decide the seat is yours, charge, then mark booked, and release the hold if the charge fails. Say the current order: charge then set booked, and the payment cannot fail in this demo.",
+        "q": "What does the lock cover?",
+        "short": "hold, confirm, expire, and the charge inside confirm.",
+        "senior": "proveLock prints show-lock held true. The demo is one thread. Two real requests use this lock so they cannot both pass the held check.",
         "followups": [
           {
-            "q": "What does the demo payment do?",
-            "a": "Returns paid and the amount."
+            "q": "Why is the seat map a HashMap?",
+            "a": "One show, keyed by seat id. The lock is what makes the check-and-set safe, not the map."
           },
           {
-            "q": "What is the red flag?",
-            "a": "Marking booked and then charging, with no undo."
+            "q": "Is ConcurrentHashMap enough on its own?",
+            "a": "No. The state change is several fields."
           }
         ],
-        "red": "Do not say the interface makes the charge atomic."
+        "red": "Do not say HashMap is thread-safe."
       },
       {
         "level": "scenario",
-        "q": "Two users click A1 at the same time. What do you want?",
-        "short": "One hold. The other gets reject.",
-        "senior": "The lock covers the read of state and the write of holder and until. The single-thread trace stays the printed one.",
+        "q": "The provider returns 'unknown' after a timeout. Do you release?",
+        "short": "Not with this file's rule, if unknown might mean paid. The current rule releases anything that does not start with paid, which is wrong for unknown.",
+        "senior": "You say you would add a third result and leave the seat paying until reconcile. You do not pretend the demo's decline is that case. The demo's declined is a definite no.",
         "followups": [
           {
-            "q": "Does expire need the same lock?",
-            "a": "Yes, if it can run alongside hold."
+            "q": "What is definite in the output?",
+            "a": "declined 200 releases. paid 200 books."
           },
           {
-            "q": "Is a distributed lock required?",
-            "a": "No. One process."
+            "q": "What do you store for reconcile?",
+            "a": "The seat, the user, and an idempotency key. Not in this file."
           }
         ],
-        "red": "Do not introduce Redis. That is the HLD conversation."
+        "red": "Do not release a seat that might have been charged."
       },
       {
         "level": "scenario",
-        "q": "The interviewer says add a strategy for pricing. Do you?",
-        "short": "When a second price rule exists. Today the amount is 200 in confirm.",
-        "senior": "A strategy for one number is noise. A weekend price is a real second rule, and it should be asked before charge.",
+        "q": "The interviewer asks for five seats in one order. What is the failure you design against?",
+        "short": "Three seats held and two rejected, with the user charged for five.",
+        "senior": "You hold all five or none, under the lock, in a fixed seat order, and you charge only after every seat is held. A decline releases every seat in the order.",
         "followups": [
           {
-            "q": "What does the strategy return?",
-            "a": "An amount, given the seat and the injected time."
+            "q": "Does this main do that?",
+            "a": "No. Each call is one seat."
           },
           {
-            "q": "What must not change?",
-            "a": "Who is allowed to confirm."
+            "q": "Where is the all-or-nothing?",
+            "a": "A new method, not five calls from the UI."
           }
         ],
-        "red": "Do not wrap 200 in a class to look prepared."
+        "red": "Do not charge per seat and leave the user half booked."
       },
       {
         "level": "scenario",
-        "q": "Walk A2.",
-        "short": "Held by U3 at t=0 until t=10. expire(11) frees it. U4 holds it at t=12.",
-        "senior": "A1 is booked by then and is not the seat that expires. The count is 1.",
+        "q": "U2 calls confirm on A1 after U1 booked it. What is the result?",
+        "short": "reject confirm, because the seat is booked, not held by U2.",
+        "senior": "The demo shows the related reject on hold: reject hold A1 held. confirm checks held and the same user after expire.",
         "followups": [
           {
-            "q": "Why not U2 on A1?",
-            "a": "A1 was held by U1."
+            "q": "Can U1 confirm twice?",
+            "a": "The second time the seat is booked, so reject confirm."
           },
           {
-            "q": "What is the show id in the hold line?",
-            "a": "S1."
+            "q": "Does the second call charge?",
+            "a": "No. The charge is after the state check."
           }
         ],
-        "red": "Do not expire a booked seat."
+        "red": "Do not charge and then notice the seat was booked."
       }
     ],
     "revision": [
-      "One show, hold, confirm, expire. Payment is an interface.",
-      "The clock is injected. The output does not use the wall clock.",
-      "A second hold is rejected. Only the holder confirms.",
-      "A2 expires at t=11 and can be held again.",
-      "Days 1, 19 and 44 are not this design. This is not the HLD.",
-      "No lock. Two threads can both see free."
+      "Hold, then charge, then book. A decline releases the hold.",
+      "A1 books with paid 200. A2 releases on declined 200 and U4 can hold it.",
+      "expire(11) frees only the hold that is due. Booked does not expire.",
+      "The clock is an argument. Holds last 10.",
+      "One lock covers hold, confirm and expire.",
+      "A network charge should use a paying state. This payment is in memory, so the charge stays inside the lock.",
+      "This is not the HLD and not days 1, 19 or 44."
     ],
-    "prompt": "Teach me the BookMyShow slice in LldBookMyShow.java. Walk the hold, the rejected second user, the payment, and the expiry. Keep it one process. Quiz me one question at a time. Do not call an API.",
+    "prompt": "Teach me the show booking in LldBookMyShow.java. Explain hold, expiry, and why a declined charge releases the seat before it is booked. Use the printed lines. Quiz me one question at a time. Do not call an API.",
     "docs": [
       {
-        "title": "Java Language Specification 21, Chapter 8 (Classes)",
-        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html"
+        "title": "java.util.HashMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+      },
+      {
+        "title": "Java Language Specification 21, chapter 17 (Threads and Locks)",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html"
+      },
+      {
+        "title": "Java Language Specification 21, chapter 9 (Interfaces)",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html"
       }
     ],
     "videos": [
@@ -1726,46 +2189,100 @@ export const topicPagesLldMachines = {
         "title": "Low Level Design of BookMyShow",
         "url": "https://www.youtube.com/watch?v=cK1_3DVpIGc",
         "minutes": 14,
-        "focus": "A short BookMyShow LLD. This page is the single-process hold and expire. Ignore any move toward cities, search, or Redis; that is not this file."
+        "focus": "A short BookMyShow LLD. This page holds, charges, books, or releases the hold when payment is declined. It is not a city search and not Redis."
       }
     ],
     "code": {
       "file": "notes/java-examples/LldBookMyShow.java",
       "run": "java notes/java-examples/LldBookMyShow.java",
-      "text": "/**\n * Single-process show booking: hold, confirm, expire. Payment is an interface. Not the HLD design.\n * The clock is injected so the output does not depend on the wall clock. Not thread-safe.\n * Run: java notes/java-examples/LldBookMyShow.java\n * Java Language Specification 21: https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html\n */\npublic class LldBookMyShow {\n    public static void main(String[] args) {\n        Show show = new Show(\"S1\", 10);\n        Payment payment = amount -> \"paid \" + amount;\n        System.out.println(show.hold(\"A1\", \"U1\", 0));\n        System.out.println(show.hold(\"A1\", \"U2\", 1));\n        System.out.println(show.confirm(\"A1\", \"U1\", 2, payment));\n        System.out.println(show.hold(\"A2\", \"U3\", 0));\n        System.out.println(show.expire(11));\n        System.out.println(show.hold(\"A2\", \"U4\", 12));\n    }\n}\n\ninterface Payment { String charge(int amount); }\n\nfinal class Show {\n    private final String id;\n    private final int holdFor;\n    private final java.util.Map<String, Seat> seats = new java.util.HashMap<>();\n\n    Show(String id, int holdFor) { this.id = id; this.holdFor = holdFor; }\n\n    String hold(String seatId, String user, int now) {\n        Seat seat = seats.computeIfAbsent(seatId, Seat::new);\n        seat.expire(now);\n        if (!\"free\".equals(seat.state)) return \"reject hold \" + seatId + \" \" + seat.state;\n        seat.state = \"held\";\n        seat.user = user;\n        seat.until = now + holdFor;\n        return \"held \" + id + \" \" + seatId + \" \" + user;\n    }\n\n    String confirm(String seatId, String user, int now, Payment payment) {\n        Seat seat = seats.get(seatId);\n        if (seat == null) return \"missing \" + seatId;\n        seat.expire(now);\n        if (!\"held\".equals(seat.state) || !user.equals(seat.user)) return \"reject confirm \" + seatId;\n        String receipt = payment.charge(200);\n        seat.state = \"booked\";\n        seat.until = 0;\n        return \"booked \" + seatId + \" \" + receipt;\n    }\n\n    String expire(int now) {\n        int n = 0;\n        for (Seat seat : seats.values()) if (seat.expire(now)) n++;\n        return \"expired \" + n;\n    }\n\n    static final class Seat {\n        final String id;\n        String state = \"free\";\n        String user;\n        int until;\n        Seat(String id) { this.id = id; }\n        boolean expire(int now) {\n            if (\"held\".equals(state) && now >= until) {\n                state = \"free\";\n                user = null;\n                until = 0;\n                return true;\n            }\n            return false;\n        }\n    }\n}\n",
-      "expected": "held S1 A1 U1\nreject hold A1 held\nbooked A1 paid 200\nheld S1 A2 U3\nexpired 1\nheld S1 A2 U4"
+      "text": "/**\n * One show. Hold, then charge, then book. A declined charge releases the hold before anyone else can take it.\n * The clock is an injected int. hold, confirm and expire share one lock. main is one thread and calls proveLock.\n * Not the HLD.\n * Run: java notes/java-examples/LldBookMyShow.java\n * java.util.HashMap: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html\n */\nimport java.util.HashMap;\nimport java.util.Map;\n\npublic class LldBookMyShow {\n    public static void main(String[] args) {\n        Show show = new Show(\"S1\", 10);\n        Payment ok = amount -> \"paid \" + amount;\n        Payment declined = amount -> \"declined \" + amount;\n        System.out.println(show.hold(\"A1\", \"U1\", 0));\n        System.out.println(show.hold(\"A1\", \"U2\", 1));\n        System.out.println(show.confirm(\"A1\", \"U1\", 2, ok));\n        System.out.println(show.hold(\"A2\", \"U3\", 0));\n        System.out.println(show.confirm(\"A2\", \"U3\", 1, declined));\n        System.out.println(show.hold(\"A2\", \"U4\", 2));\n        System.out.println(show.hold(\"A3\", \"U5\", 0));\n        System.out.println(show.expire(11));\n        System.out.println(show.hold(\"A3\", \"U6\", 12));\n        System.out.println(show.proveLock());\n    }\n}\n\ninterface Payment { String charge(int amount); }\n\nfinal class Show {\n    private final String id;\n    private final int holdFor;\n    private final Map<String, Seat> seats = new HashMap<>();\n    private final Object lock = new Object();\n\n    Show(String id, int holdFor) { this.id = id; this.holdFor = holdFor; }\n\n    String hold(String seatId, String user, int now) {\n        synchronized (lock) {\n            Seat seat = seats.computeIfAbsent(seatId, Seat::new);\n            seat.expire(now);\n            if (!\"free\".equals(seat.state)) return \"reject hold \" + seatId + \" \" + seat.state;\n            seat.state = \"held\";\n            seat.user = user;\n            seat.until = now + holdFor;\n            return \"held \" + id + \" \" + seatId + \" \" + user + \" until \" + seat.until;\n        }\n    }\n\n    String confirm(String seatId, String user, int now, Payment payment) {\n        synchronized (lock) {\n            Seat seat = seats.get(seatId);\n            if (seat == null) return \"missing \" + seatId;\n            seat.expire(now);\n            if (!\"held\".equals(seat.state) || !user.equals(seat.user)) return \"reject confirm \" + seatId;\n            String receipt = payment.charge(200);\n            if (receipt == null || !receipt.startsWith(\"paid\")) {\n                seat.state = \"free\";\n                seat.user = null;\n                seat.until = 0;\n                return \"released \" + seatId + \" \" + receipt;\n            }\n            seat.state = \"booked\";\n            seat.until = 0;\n            return \"booked \" + seatId + \" \" + receipt;\n        }\n    }\n\n    String expire(int now) {\n        synchronized (lock) {\n            int n = 0;\n            for (Seat seat : seats.values()) if (seat.expire(now)) n++;\n            return \"expired \" + n;\n        }\n    }\n\n    String proveLock() {\n        synchronized (lock) { return \"show-lock held \" + Thread.holdsLock(lock); }\n    }\n\n    static final class Seat {\n        final String id;\n        String state = \"free\";\n        String user;\n        int until;\n        Seat(String id) { this.id = id; }\n        boolean expire(int now) {\n            if (\"held\".equals(state) && now >= until) {\n                state = \"free\";\n                user = null;\n                until = 0;\n                return true;\n            }\n            return false;\n        }\n    }\n}",
+      "expected": "held S1 A1 U1 until 10\nreject hold A1 held\nbooked A1 paid 200\nheld S1 A2 U3 until 10\nreleased A2 declined 200\nheld S1 A2 U4 until 12\nheld S1 A3 U5 until 10\nexpired 1\nheld S1 A3 U6 until 22\nshow-lock held true"
     }
   },
   "lld-rate-limiter": {
-    "why": "A rate-limiter LLD is three policies behind one allow(now) and a clear story about bursts. Day 42 is a sliding-window queue in the DSA lane, not this class design. The distributed Redis version is the HLD, and it is not this page.",
+    "why": "A rate-limiter LLD is three policies behind one decision: allow or not, at a time the caller supplies. A senior answer can say what a fixed window gets wrong at the boundary, what a sliding window stores, and what a token bucket calls a burst. Day 42 is the DSA queue. The HLD limiter is a different page and is not written here.",
     "sections": [
       {
-        "id": "requirements",
-        "title": "What this slice decided",
+        "id": "clarify",
+        "title": "Clarify",
         "paragraphs": [
-          "Three classes: fixed window of 2 per 10 time units, sliding window of 2 per 10, and a token bucket of capacity 2 that refills 1 token per time unit. The clock is the int passed to allow. No Redis, no HTTP 429, no per-user map.",
-          "Day 42's queue is the sliding-window algorithm alone. This page is the class split and the trade-off."
+          "Ask the limit, the window, and whether a burst is allowed. This file has three classes. FixedWindow allows 2 hits per 10 time units and resets when the window id changes. SlidingWindow keeps timestamps inside (now - width, now]. TokenBucket starts full, capacity 2, and refills one token per time unit.",
+          "The clock is the int passed to allow. There is no Redis and no other process. Day 42's sliding-window queue is the algorithm lesson, not these classes. The distributed case is the HLD topic, not this file."
+        ]
+      },
+      {
+        "id": "entities",
+        "title": "Entities and responsibilities",
+        "paragraphs": [
+          "Limiter is the interface: allow(now) and the lock proof. Each class owns its own counters or deque and its own lock. A caller cannot reset a window by touching a field.",
+          "FixedWindow owns the window id and the used count. SlidingWindow owns the deque of hit times. TokenBucket owns the token count and the last refill time. None of them owns the user's identity. A per-user limiter is a map of these, which this main does not build."
+        ]
+      },
+      {
+        "id": "classes",
+        "title": "Class design",
+        "paragraphs": [
+          "FixedWindow, SlidingWindow and TokenBucket implement Limiter. The main constructs one of each. There is no superclass that stores the hits, because the three policies do not share a representation.",
+          "allow is synchronized on that instance. The strategy shape is the interface. Refactoring Guru's Strategy page is the name for 'same call, different rule'.",
+          "The three classes do not share a hit list. A change to the bucket's tokens cannot affect the fixed window's counter."
         ]
       },
       {
         "id": "walk",
         "title": "Walk that matches the output",
         "paragraphs": [
-          "Fixed: t=0 and t=1 allowed, t=2 rejected, t=10 allowed because the window id changed. Sliding: t=0 and t=5 allowed, t=9 rejected, t=10 allowed because the hit at 0 fell out of the window. Bucket: two immediate allows, a third reject, then t=2 refills two tokens and allows one.",
-          "allow is check-then-act. Two threads can both pass. A lock around allow is the fix. The demo is one thread so the booleans are exact."
+          "Fixed, limit 2, width 10: times 0, 1 and 2 are the same window, so the third is false. Time 10 is the next window id, so it is true. The line is fixed true true false true.",
+          "Sliding, same limit and width: hits at 0 and 5 fill it. Time 9 is still inside the window that contains 0, because 0 is not older than 9 - 10, so the third is false. Time 10 drops the hit at 0, because the deque drops times <= now - width, and the fourth is true. The line is slide true true false true.",
+          "Bucket, capacity 2: the first two calls at time 0 take the burst, the third at time 0 is false, and time 2 has refilled two tokens so one allow is true. Then limiter-lock held true, taken on the fixed-window instance."
+        ]
+      },
+      {
+        "id": "hard",
+        "title": "The hard part",
+        "paragraphs": [
+          "The hard part is the boundary, not the boolean. A fixed window can allow twice the limit across the cut: the end of one window and the start of the next. The trace shows the reset, not that attack. You say the attack.",
+          "The sliding window in this file drops timestamps at or before now - width. That is why time 10 forgets time 0 and time 9 does not. Off-by-one here is the whole question.",
+          "The bucket's burst is the capacity. The refill is per time unit, capped at capacity. It is not a leaky bucket. This file does not implement a leak."
+        ]
+      },
+      {
+        "id": "concurrency",
+        "title": "Concurrency",
+        "paragraphs": [
+          "The demo is one thread. Each allow synchronizes on that limiter, so two requests cannot both read used == 1 and both increment. proveLock on the fixed window prints limiter-lock held true.",
+          "A process-wide limiter needs this lock, or an atomic, around the read and the increment together. A ConcurrentHashMap of user to limiter still needs the inner lock. The HLD problem, one limit across many servers, is not solved by this monitor. That is the HLD rate-limiting case, not this page."
+        ]
+      },
+      {
+        "id": "extensions",
+        "title": "Extensions an interviewer often adds",
+        "paragraphs": [
+          "Per user: a map from user id to a limiter, and the map's insertion also needs a rule. Leaky bucket: a queue that drains at a fixed rate. This file does not have it. Say so, and point at the token bucket if the prompt allowed a burst.",
+          "Day 42 remains the place the curriculum practises the deque as a DSA problem. This page is the class split. The HLD page, when it exists, is where Redis or a gateway would live. This sentence is only a cross-link. It does not specify that design.",
+          "The video walks token, fixed and sliding windows and may also show a leaky bucket. The leaky bucket is not in this output."
         ]
       }
     ],
-    "visual": "The same limit of 2 prints a different pattern of true and false for a fixed window, a sliding window, and a token bucket.",
+    "visual": "Three policies, one shape of answer: true or false at a time you pass in. The fixed window resets on a boundary. The sliding window forgets old hits. The bucket refills.",
     "diagram": {
       "kind": "class",
+      "title": "One interface, three policies, each with its own lock.",
       "boxes": [
+        {
+          "name": "«interface» Limiter",
+          "fields": [],
+          "methods": [
+            "allow(now)"
+          ]
+        },
         {
           "name": "FixedWindow",
           "fields": [
             "limit",
             "width",
-            "used"
+            "window",
+            "used",
+            "lock"
           ],
           "methods": [
             "allow(now)"
@@ -1774,7 +2291,8 @@ export const topicPagesLldMachines = {
         {
           "name": "SlidingWindow",
           "fields": [
-            "hits"
+            "hits",
+            "lock"
           ],
           "methods": [
             "allow(now)"
@@ -1783,238 +2301,258 @@ export const topicPagesLldMachines = {
         {
           "name": "TokenBucket",
           "fields": [
+            "capacity",
             "tokens",
-            "last"
+            "last",
+            "lock"
           ],
           "methods": [
             "allow(now)"
           ]
         }
+      ],
+      "relations": [
+        "FixedWindow implements Limiter",
+        "SlidingWindow implements Limiter",
+        "TokenBucket implements Limiter"
       ]
     },
     "sequence": {
       "kind": "sequence",
       "steps": [
-        "Caller -> FixedWindow: allow(0)",
+        "Caller -> FixedWindow: allow(0), allow(1), allow(2)",
+        "FixedWindow --> Caller: true true false",
+        "Caller -> FixedWindow: allow(10)",
         "FixedWindow --> Caller: true",
-        "Caller -> FixedWindow: allow(2)",
-        "FixedWindow --> Caller: false",
-        "Caller -> TokenBucket: allow(0)",
-        "TokenBucket --> Caller: true"
+        "Caller -> TokenBucket: allow(0) three times",
+        "TokenBucket --> Caller: true true false"
       ]
     },
     "mistakes": [
-      "Calling Day 42 this design.",
-      "A fixed window described as smooth. It allows a burst at the boundary.",
-      "A token bucket that uses floating point and then asserts an exact fraction."
+      "Using the wall clock so the test flickers.",
+      "Forgetting that a fixed window allows a burst at the boundary.",
+      "Calling this Day 42 or the distributed HLD.",
+      "Implementing a leaky bucket in the explanation and not in the code."
     ],
     "failures": [
-      "A fixed window that lets almost 2 times the limit through at the boundary: the last moment of one window and the first of the next.",
-      "A bucket updated by two threads that both read the same token count and both allow, so the limit is exceeded."
+      "Two threads both passing the used < limit check. The count goes past the limit.",
+      "A sliding window that drops hits newer than the window because the comparison is reversed.",
+      "A bucket that refills without a cap and then allows an unbounded burst after a long quiet period. This one caps at capacity."
     ],
     "tradeoffs": [
       {
         "choice": "Fixed window",
-        "use": "You want a cheap counter and can tolerate a boundary burst.",
-        "avoid": "The burst is the incident you are trying to prevent.",
-        "alternative": "Sliding window, or a token bucket."
+        "use": "You need a cheap counter.",
+        "avoid": "A burst of twice the limit at the boundary is unacceptable.",
+        "alternative": "Sliding window or a token bucket."
+      },
+      {
+        "choice": "Sliding window of timestamps",
+        "use": "The limit is exact over the last width.",
+        "avoid": "The hit rate is high enough that the deque is the cost.",
+        "alternative": "A sliding-window counter with two fixed windows, and you say it is approximate."
       },
       {
         "choice": "Token bucket",
-        "use": "You want a burst up to a capacity and a steady refill.",
-        "avoid": "You need a hard count of the last N milliseconds with no burst credit.",
-        "alternative": "Sliding window."
+        "use": "You want a burst and then a steady rate.",
+        "avoid": "You want a hard cap with no burst. Then the capacity is 1, or you use a different policy.",
+        "alternative": "A leaky bucket, which this file does not code."
       }
     ],
     "questions": [
       {
         "level": "basic",
-        "q": "What does the fixed window allow at the boundary?",
-        "short": "The last requests of one window and the first of the next, so the limit can be exceeded across the line.",
-        "senior": "In the file the width is 10 and the limit is 2. t=1 is the second allow, t=2 is rejected, t=10 starts a new window and is allowed. The burst across the boundary is the reason people move to a sliding window.",
+        "q": "What does allow return, and who supplies the time?",
+        "short": "A boolean. The caller supplies now. The class does not read a clock.",
+        "senior": "That is why the trace is stable. fixed true true false true is four calls at 0, 1, 2 and 10.",
         "followups": [
           {
-            "q": "What is the window id?",
-            "a": "floorDiv(now, width)."
+            "q": "What is the limit in the demo?",
+            "a": "2, and the width is 10, for the windowed policies."
           },
           {
-            "q": "Is that Day 42?",
-            "a": "No. Day 42 is a DSA queue, not these classes."
+            "q": "Does a false consume a hit?",
+            "a": "No. The fixed window does not increment when used is already at the limit. The sliding window does not append. The bucket does not decrement."
           }
         ],
-        "red": "Do not say the fixed window is smooth."
+        "red": "Do not call System.currentTimeMillis in the test."
       },
       {
         "level": "basic",
-        "q": "Why does the sliding window reject t=9 and allow t=10?",
-        "short": "At t=9 the hits at 0 and 5 are still inside the width. At t=10 the hit at 0 is at the edge and is removed, so one slot is free.",
-        "senior": "The rule is timestamps inside (now - width, now]. The printed line is slide true true false true.",
+        "q": "Which class uses a deque?",
+        "short": "SlidingWindow. It stores hit times and drops the ones that have fallen out of the window.",
+        "senior": "FixedWindow stores a counter. TokenBucket stores a token count. The deque is not shared.",
         "followups": [
           {
-            "q": "Where are the timestamps?",
-            "a": "An ArrayDeque."
+            "q": "What is Day 42?",
+            "a": "The curriculum's DSA sliding-window queue, not these three classes."
           },
           {
-            "q": "What did you refuse?",
-            "a": "A Redis key and a Lua script. That is the HLD."
+            "q": "Is this Redis?",
+            "a": "No."
           }
         ],
-        "red": "Do not describe Day 42's queue as this class."
+        "red": "Do not say every limiter is a queue."
       },
       {
         "level": "mid",
-        "q": "What is the bucket's burst?",
-        "short": "The capacity, 2. After that it refills perUnit per time unit, capped at capacity.",
-        "senior": "Two allows at t=0, a reject, then at t=2 the refill is 2 and one token is spent. The line is bucket true true false true.",
+        "q": "Why is the third fixed-window call false and the fourth true?",
+        "short": "Times 0, 1 and 2 share a window id. The third exceeds 2. Time 10 is the next id, so the counter resets and the call is allowed.",
+        "senior": "The window id is floorDiv(now, width). That reset is also the boundary burst: a full window just before the cut and a full window just after.",
         "followups": [
           {
-            "q": "Why not a double?",
-            "a": "The demo stays in ints so the output is exact."
+            "q": "Does the trace show the double burst?",
+            "a": "It shows the reset, not two full bursts."
           },
           {
-            "q": "What is a leaky bucket?",
-            "a": "A queue that drains at a fixed rate. This file does not implement it. Do not pretend it does."
+            "q": "What would times 9 and 10 do with limit 2 if both windows were full?",
+            "a": "Each window would allow its own 2. That is the bug you name."
           }
         ],
-        "red": "Do not claim a leaky bucket you did not code."
+        "red": "Do not say the fixed window is exact across the cut."
       },
       {
         "level": "mid",
-        "q": "Is allow thread-safe?",
-        "short": "No.",
-        "senior": "A lock around allow on that limiter makes the read and the write one decision. ConcurrentHashMap is irrelevant until there is a map of keys. This file is one limiter, one thread.",
+        "q": "Why does sliding allow time 10 and not time 9?",
+        "short": "The hit at 0 is still inside the window at time 9, and the window already holds 0 and 5. At time 10 the hit at 0 is dropped because it is <= now - width.",
+        "senior": "The condition is peek <= now - width. Changing it to < would keep time 0 at time 10 and the fourth call would be false. The off-by-one is the design.",
         "followups": [
           {
-            "q": "What would you assert?",
-            "a": "That a burst of calls never returns more trues than the policy allows, without pinning which call won."
+            "q": "What does the bucket do at time 0?",
+            "a": "Two trues and a false. Capacity is the burst."
           },
           {
-            "q": "Does volatile fix the counter?",
-            "a": "No. The increment is check-then-act."
+            "q": "What does time 2 do for the bucket?",
+            "a": "It refills two tokens, capped at 2, then one allow takes one. The line is true true false true."
           }
         ],
-        "red": "Do not say the deque is concurrent."
+        "red": "Do not describe the bucket as a leaky bucket."
       },
       {
         "level": "senior",
-        "q": "A new policy. Where does it go?",
-        "short": "A new class that implements Limiter. The caller already depends on allow(now).",
-        "senior": "OCP holds at the interface. Fixed, sliding and bucket are the three you can defend today.",
+        "q": "What is thread-safe here, and what is not?",
+        "short": "One limiter's allow is safe against two threads because the check and the increment share that instance's lock.",
+        "senior": "A map of users, and a limit across servers, are not in the file. The HLD rate-limiting topic is the cross-server one. This page only points at it.",
         "followups": [
           {
-            "q": "What is the clock?",
-            "a": "The argument. Not System.nanoTime inside the policy."
+            "q": "What does proveLock print?",
+            "a": "limiter-lock held true, on the fixed-window lock."
           },
           {
-            "q": "What is a per-user limiter?",
-            "a": "A map from user to a Limiter, which this slice does not build."
+            "q": "Does the sliding window share that lock?",
+            "a": "No. Each instance has its own."
           }
         ],
-        "red": "Do not put all three algorithms in one switch and also claim the design is open."
+        "red": "Do not say the algorithm is distributed because the method is synchronized."
       },
       {
         "level": "senior",
-        "q": "Day 42 versus this page versus the HLD.",
-        "short": "Day 42 is a sliding-window queue exercise. This page is three classes in one process. The HLD is a shared store so many servers agree.",
-        "senior": "Say which one you are in. A gateway diagram does not answer the class question.",
+        "q": "When would you choose a token bucket over a sliding window?",
+        "short": "When a short burst is legitimate and the long-term rate is what you care about. The bucket allows capacity immediately and then refills.",
+        "senior": "A sliding window of timestamps is stricter and stores more. A fixed window is cheaper and wrong at the boundary. Say which wrongness the product can accept.",
         "followups": [
           {
-            "q": "Which line is the boundary burst?",
-            "a": "The fixed window's t=10 after two allows at the start of the previous window. The file's own numbers are t=0, t=1, reject t=2, allow t=10."
+            "q": "Is refill in this file one token per time unit?",
+            "a": "Yes. perUnit is 1."
           },
           {
-            "q": "What do you not cite?",
-            "a": "A Redis video as if it were this code."
+            "q": "What caps it?",
+            "a": "capacity. A quiet period does not save more than capacity."
           }
         ],
-        "red": "Do not mix the three answers together."
+        "red": "Do not claim one policy is always the senior answer."
       },
       {
         "level": "senior",
-        "q": "Why pass now into allow?",
-        "short": "So the test chooses the time and the booleans stay exact.",
-        "senior": "A hidden clock would make t=10 a race against the test machine. The same habit as the show's injected time.",
+        "q": "What did you refuse to code?",
+        "short": "A leaky bucket, Redis, and a per-user map.",
+        "senior": "The video may show a leaky bucket. The output does not. Day 42 stays the DSA exercise. You can say the deque there is the same idea as SlidingWindow's hits.",
         "followups": [
           {
-            "q": "What if now goes backwards?",
-            "a": "The file does not define that. Fixed window would jump ids. Say you would reject a backwards clock."
+            "q": "Where is the strategy?",
+            "a": "The Limiter interface. The caller does not if on a type string."
           },
           {
-            "q": "What does the bucket do if now equals last?",
-            "a": "It does not refill."
+            "q": "Would you add a fourth class?",
+            "a": "Yes, if the rule is real. The main would construct it and print it."
           }
         ],
-        "red": "Do not call currentTimeMillis in the policy."
+        "red": "Do not describe Redis as if this main connected to it."
       },
       {
         "level": "scenario",
-        "q": "Two threads, limit 2, both call allow. What do you want?",
-        "short": "At most 2 trues for that window, or at most the bucket's tokens.",
-        "senior": "Without a lock you can get 3. The fix is one lock per limiter. The printed booleans are the single-thread contract.",
+        "q": "Two servers must share one limit. Does this lock help?",
+        "short": "No. Each server has its own memory. The lock is inside one JVM.",
+        "senior": "You say that is the HLD problem: a shared store, and a decision about accuracy versus the extra hop. You do not invent the store in this file.",
         "followups": [
           {
-            "q": "Is the lock per user or global?",
-            "a": "Per limiter object. A global lock is only a problem when you have many keys."
+            "q": "What can you reuse?",
+            "a": "The policy. A fixed window is a counter in that store. A sliding window is harder to share."
           },
           {
-            "q": "What did you refuse to demo?",
-            "a": "An interleaving."
+            "q": "What is the failure if you forget?",
+            "a": "Each server allows the full limit, so the user gets N times the limit."
           }
         ],
-        "red": "Do not assert which thread got the true."
+        "red": "Do not answer the distributed question with synchronized."
       },
       {
         "level": "scenario",
-        "q": "The interviewer asks for a leaky bucket. What do you add?",
-        "short": "A queue of timestamps or a water level that drains at a constant rate, as its own class.",
-        "senior": "You do not rename the token bucket. They are different: the token bucket allows a burst immediately, the leaky bucket smooths the output.",
+        "q": "The interviewer says the third request at the same timestamp must be allowed if the first two were retries. What do you change?",
+        "short": "The identity of a hit. Today every allow is a hit. A retry needs an idempotency key that does not consume a second token.",
+        "senior": "You store the keys you have already charged, with a bound. You do not just raise the limit.",
         "followups": [
           {
-            "q": "Does this file have it?",
+            "q": "Does this file have keys?",
             "a": "No."
           },
           {
-            "q": "What do you keep?",
-            "a": "The Limiter interface and the injected clock."
+            "q": "Where would the check go?",
+            "a": "Inside allow, before the counter moves, still under the lock."
           }
         ],
-        "red": "Do not say the token bucket is a leaky bucket."
+        "red": "Do not raise the limit and call retries free."
       },
       {
         "level": "scenario",
-        "q": "Which policy do you pick for an API that can take a short burst but not a sustained flood?",
-        "short": "The token bucket. Capacity is the burst. The refill is the sustained rate.",
-        "senior": "A fixed window is cheaper and worse at the boundary. A sliding window is a hard count and no saved-up burst. Say the requirement before the class.",
+        "q": "A clock jumps backwards. What does each policy do?",
+        "short": "FixedWindow may reopen a window or stay in it, depending on the id. SlidingWindow may refuse to drop hits. TokenBucket ignores a now that is not greater than last, so it does not refill.",
+        "senior": "The bucket's else-if now > last is that rule. You still want a monotonic clock from the caller. This demo only moves forward.",
         "followups": [
           {
-            "q": "What are this file's numbers?",
-            "a": "Capacity 2, one token per time unit."
+            "q": "Is a backwards step in the output?",
+            "a": "No."
           },
           {
-            "q": "What is the red flag?",
-            "a": "Picking a policy because the lecture used it."
+            "q": "What should the caller do?",
+            "a": "Pass a monotonic time, not a wall clock that NTP can step."
           }
         ],
-        "red": "Do not pick the fixed window and call the burst a feature you did not mention."
+        "red": "Do not refill the bucket when time goes backwards."
       }
     ],
     "revision": [
-      "Three classes, one allow(now), an injected clock.",
-      "Fixed window can burst at the boundary.",
-      "Sliding window drops timestamps older than the width.",
-      "Token bucket bursts up to capacity and refills.",
-      "Day 42 is not this design. The Redis HLD is not this design.",
-      "No lock around allow."
+      "Three classes, one allow(now). The caller passes time.",
+      "Fixed window: 2 per window of 10. The third call is false, time 10 resets.",
+      "A fixed window can allow twice the limit at the boundary.",
+      "Sliding window drops hits <= now - width. Time 9 stays false, time 10 becomes true.",
+      "Token bucket capacity is the burst. This file is not a leaky bucket.",
+      "Each allow is synchronized. That does not make a distributed limit.",
+      "Day 42 is the DSA queue. The HLD limiter is not this page."
     ],
-    "prompt": "Teach me the three limiters in LldRateLimiter.java. Contrast the boundary burst, the sliding window, and the token bucket using the printed booleans. Separate this from Day 42 and from the HLD. Quiz me one question at a time. Do not call an API.",
+    "prompt": "Teach me the three limiters in LldRateLimiter.java. Explain the fixed-window boundary, the sliding-window off-by-one, and the token bucket. Do not turn it into the HLD. Quiz me one question at a time. Do not call an API.",
     "docs": [
       {
-        "title": "Java Language Specification 21, Chapter 8 (Classes)",
-        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html"
+        "title": "java.util.ArrayDeque",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html"
       },
       {
         "title": "Refactoring Guru, Strategy",
         "url": "https://refactoring.guru/design-patterns/strategy"
+      },
+      {
+        "title": "Java Language Specification 21, chapter 17 (Threads and Locks)",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html"
       }
     ],
     "videos": [
@@ -2025,56 +2563,101 @@ export const topicPagesLldMachines = {
         "title": "Rate Limiter Design (LLD) | Token, Leaky, Fixed & Sliding Window | Code Implementation | Part 2",
         "url": "https://www.youtube.com/watch?v=7rjVcUqsJWM",
         "minutes": 37,
-        "focus": "A code walk-through of token, fixed and sliding windows. This page does not implement a leaky bucket and does not use Redis. Day 42 is still only the DSA queue."
+        "focus": "A code walk-through of token, fixed and sliding windows. This page implements those three and not a leaky bucket, and it does not use Redis. Day 42 is still the DSA queue."
       }
     ],
     "code": {
       "file": "notes/java-examples/LldRateLimiter.java",
       "run": "java notes/java-examples/LldRateLimiter.java",
-      "text": "/**\n * Three in-process limiter policies. Day 42's queue is only the sliding-window algorithm, not this class design.\n * The clock is a counter the test advances. Not safe for two threads without a lock around allow().\n * Run: java notes/java-examples/LldRateLimiter.java\n * Java Language Specification 21: https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html\n */\nimport java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic class LldRateLimiter {\n    public static void main(String[] args) {\n        Limiter fixed = new FixedWindow(2, 10);\n        System.out.println(\"fixed \" + fixed.allow(0) + \" \" + fixed.allow(1) + \" \" + fixed.allow(2) + \" \" + fixed.allow(10));\n        Limiter sliding = new SlidingWindow(2, 10);\n        System.out.println(\"slide \" + sliding.allow(0) + \" \" + sliding.allow(5) + \" \" + sliding.allow(9) + \" \" + sliding.allow(10));\n        Limiter bucket = new TokenBucket(2, 1);\n        System.out.println(\"bucket \" + bucket.allow(0) + \" \" + bucket.allow(0) + \" \" + bucket.allow(0) + \" \" + bucket.allow(2));\n    }\n}\n\ninterface Limiter { boolean allow(int now); }\n\n/** Count resets when the window id changes. A burst at the boundary can be 2x the limit. */\nfinal class FixedWindow implements Limiter {\n    private final int limit;\n    private final int width;\n    private int window = Integer.MIN_VALUE;\n    private int used;\n    FixedWindow(int limit, int width) { this.limit = limit; this.width = width; }\n    public boolean allow(int now) {\n        int id = Math.floorDiv(now, width);\n        if (id != window) { window = id; used = 0; }\n        if (used >= limit) return false;\n        used++;\n        return true;\n    }\n}\n\n/** Keeps timestamps inside (now - width, now]. */\nfinal class SlidingWindow implements Limiter {\n    private final int limit;\n    private final int width;\n    private final Deque<Integer> hits = new ArrayDeque<>();\n    SlidingWindow(int limit, int width) { this.limit = limit; this.width = width; }\n    public boolean allow(int now) {\n        while (!hits.isEmpty() && hits.peekFirst() <= now - width) hits.removeFirst();\n        if (hits.size() >= limit) return false;\n        hits.addLast(now);\n        return true;\n    }\n}\n\n/** Capacity is the burst. One token arrives per time unit, up to capacity. */\nfinal class TokenBucket implements Limiter {\n    private final int capacity;\n    private final int perUnit;\n    private int tokens;\n    private int last;\n    private boolean started;\n    TokenBucket(int capacity, int perUnit) { this.capacity = capacity; this.perUnit = perUnit; }\n    public boolean allow(int now) {\n        if (!started) { tokens = capacity; last = now; started = true; }\n        else if (now > last) {\n            tokens = Math.min(capacity, tokens + (now - last) * perUnit);\n            last = now;\n        }\n        if (tokens <= 0) return false;\n        tokens--;\n        return true;\n    }\n}\n",
-      "expected": "fixed true true false true\nslide true true false true\nbucket true true false true"
+      "text": "/**\n * Fixed window, sliding window and token bucket behind one Limiter interface.\n * Each allow is synchronized on that limiter. main is one thread and calls proveLock.\n * Day 42 is the DSA queue, not these classes. This is not a distributed limiter.\n * Run: java notes/java-examples/LldRateLimiter.java\n * ArrayDeque: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html\n */\nimport java.util.ArrayDeque;\nimport java.util.Deque;\n\npublic class LldRateLimiter {\n    public static void main(String[] args) {\n        Limiter fixed = new FixedWindow(2, 10);\n        System.out.println(\"fixed \" + fixed.allow(0) + \" \" + fixed.allow(1) + \" \" + fixed.allow(2) + \" \" + fixed.allow(10));\n        Limiter sliding = new SlidingWindow(2, 10);\n        System.out.println(\"slide \" + sliding.allow(0) + \" \" + sliding.allow(5) + \" \" + sliding.allow(9) + \" \" + sliding.allow(10));\n        Limiter bucket = new TokenBucket(2, 1);\n        System.out.println(\"bucket \" + bucket.allow(0) + \" \" + bucket.allow(0) + \" \" + bucket.allow(0) + \" \" + bucket.allow(2));\n        System.out.println(fixed.proveLock());\n    }\n}\n\ninterface Limiter {\n    boolean allow(int now);\n    String proveLock();\n}\n\n/** Count resets when the window id changes. A burst at the boundary can be twice the limit. */\nfinal class FixedWindow implements Limiter {\n    private final int limit;\n    private final int width;\n    private final Object lock = new Object();\n    private int window = Integer.MIN_VALUE;\n    private int used;\n    FixedWindow(int limit, int width) { this.limit = limit; this.width = width; }\n    public boolean allow(int now) {\n        synchronized (lock) {\n            int id = Math.floorDiv(now, width);\n            if (id != window) { window = id; used = 0; }\n            if (used >= limit) return false;\n            used++;\n            return true;\n        }\n    }\n    public String proveLock() {\n        synchronized (lock) { return \"limiter-lock held \" + Thread.holdsLock(lock); }\n    }\n}\n\n/** Keeps timestamps inside (now - width, now]. */\nfinal class SlidingWindow implements Limiter {\n    private final int limit;\n    private final int width;\n    private final Deque<Integer> hits = new ArrayDeque<>();\n    private final Object lock = new Object();\n    SlidingWindow(int limit, int width) { this.limit = limit; this.width = width; }\n    public boolean allow(int now) {\n        synchronized (lock) {\n            while (!hits.isEmpty() && hits.peekFirst() <= now - width) hits.removeFirst();\n            if (hits.size() >= limit) return false;\n            hits.addLast(now);\n            return true;\n        }\n    }\n    public String proveLock() {\n        synchronized (lock) { return \"limiter-lock held \" + Thread.holdsLock(lock); }\n    }\n}\n\n/** Capacity is the burst. One token arrives per time unit, up to capacity. */\nfinal class TokenBucket implements Limiter {\n    private final int capacity;\n    private final int perUnit;\n    private final Object lock = new Object();\n    private int tokens;\n    private int last;\n    private boolean started;\n    TokenBucket(int capacity, int perUnit) { this.capacity = capacity; this.perUnit = perUnit; }\n    public boolean allow(int now) {\n        synchronized (lock) {\n            if (!started) { tokens = capacity; last = now; started = true; }\n            else if (now > last) {\n                tokens = Math.min(capacity, tokens + (now - last) * perUnit);\n                last = now;\n            }\n            if (tokens <= 0) return false;\n            tokens--;\n            return true;\n        }\n    }\n    public String proveLock() {\n        synchronized (lock) { return \"limiter-lock held \" + Thread.holdsLock(lock); }\n    }\n}",
+      "expected": "fixed true true false true\nslide true true false true\nbucket true true false true\nlimiter-lock held true"
     }
   },
   "lld-chess": {
-    "why": "Chess in an LLD round is move legality and who owns the board, not a search engine. A senior answer codes the pieces that were asked for, rejects illegal moves without mutating, and does not claim checkmate.",
+    "why": "Chess at LLD depth is a piece hierarchy and a board that asks the piece, then applies the move only if it is legal. A senior answer makes the rook look along the path. A rook that jumps a piece is wrong even if the rank or file matches.",
     "sections": [
       {
-        "id": "requirements",
-        "title": "What this slice decided",
+        "id": "clarify",
+        "title": "Clarify",
         "paragraphs": [
-          "An empty board except a white king on e1, a white rook on a1, and a white pawn on e2. No capture, no check, no castling, no black pieces. A move onto an occupied square is rejected. The piece itself answers whether the geometry is legal.",
-          "King: one step. Rook: same file or same rank, not both, and not the same square. Pawn: one step forward. No double step."
+          "Ask which pieces, whether capture exists, and whether you must find check. This file has a king, a rook and a pawn on an otherwise small position. There is no capture: a destination that holds a piece is occupied, and the mover stays. There is no castling, no en passant, and no check search.",
+          "A white pawn moves one rank forward and that is all. The double step from the home rank is a stated scope cut. It is not implemented, and the trace shows e2 to e4 rejected as illegal pawn. Path checking is implemented for the rook."
+        ]
+      },
+      {
+        "id": "entities",
+        "title": "Entities and responsibilities",
+        "paragraphs": [
+          "Piece answers whether the move shape is legal and, for the rook, whether a square in between is blocked. The board owns the map from square to piece and is the only object that removes and puts.",
+          "The king does not look past one square, so its path is empty. The pawn does not check a path because its only legal step is the next rank. The rook does. The rule lives on the rook, and the board calls it before it trusts tryMove."
+        ]
+      },
+      {
+        "id": "classes",
+        "title": "Class design",
+        "paragraphs": [
+          "King, Rook and Pawn implement Piece. Board has a HashMap of squares. There is no Move object. A rejected move returns a string and does not change the map.",
+          "move is synchronized. The demo is one thread. Colour is stored and used by the pawn. The rook's colour is not used, because there is no capture.",
+          "Colour is on the piece. Only the pawn reads it. The rook's path check does not care which colour blocks the square."
         ]
       },
       {
         "id": "walk",
         "title": "Walk that matches the output",
         "paragraphs": [
-          "e1 to e2 is occupied by the pawn. e1 to e3 is an illegal king. a1 to a4 moves the rook. a1 to b2 is empty because the rook already left. e2 to e4 is an illegal pawn. e2 to e3 moves the pawn.",
-          "The board is not thread-safe. Two moves can both see a square empty. A lock around move is the fix."
+          "e1 to e2 is occupied, because the white pawn is on e2. The king does not move. e1 to f2 is a king step and prints ok king e1 f2. a1 to a4 is blocked a3, because the pawn on a3 sits between a1 and a4. The rook stays on a1.",
+          "a1 to h1 is then clear, because the king has left e1 and no other piece stands on the first rank. It prints ok rook a1 h1. e2 to e4 is illegal pawn, the double step this slice does not allow, and the pawn stays. e2 to e3 prints ok pawn e2 e3. board-lock held true follows."
+        ]
+      },
+      {
+        "id": "hard",
+        "title": "The hard part",
+        "paragraphs": [
+          "The hard part is the path, not the shape. A rook on the same file is not enough. blocked walks every square strictly between from and to. a3 is between a1 and a4, so the move is refused and the board does not change.",
+          "The destination is a different check. occupied is the board's rule and it runs before the path. This slice does not capture, so a piece on the destination is never taken.",
+          "Check and checkmate are a search over the opponent's moves. They are not in this file. Do not describe them as if the main ran them."
+        ]
+      },
+      {
+        "id": "concurrency",
+        "title": "Concurrency",
+        "paragraphs": [
+          "The demo is one thread. move and proveLock take the board lock so two moves cannot both pass an empty destination and both write it. The last line is board-lock held true.",
+          "A real game is turn-based, so the lock is the turn. You still want it if the UI can deliver two clicks. This file does not start a second thread and does not print a race.",
+          "A turn-based UI can still deliver two clicks. The lock is the turn, even though main is one thread."
+        ]
+      },
+      {
+        "id": "extensions",
+        "title": "Extensions an interviewer often adds",
+        "paragraphs": [
+          "Capture is the usual next rule: if the destination holds the other colour, the path is clear, and the piece allows that landing, remove the other piece. Same colour stays occupied. That is a board rule plus a piece rule. It is not coded.",
+          "The pawn double step, promotion, and en passant are the pawn interview. This page states the double step as a scope cut and shows it rejected. A bishop and a knight are new Piece classes. The board does not grow a switch.",
+          "The video is a fuller chess LLD. Checkmate search is not in this output. The path block is."
         ]
       }
     ],
-    "visual": "The king is blocked by his own pawn, the rook moves along the file, and the pawn only steps one square.",
+    "visual": "The rook on a1 cannot reach a4 because a pawn stands on a3. After the king leaves e1, the same rook can slide along the first rank to h1. The pawn on e2 may step to e3 and may not jump to e4.",
     "diagram": {
       "kind": "class",
+      "title": "The board asks the piece, then moves the piece only if the answer is ok.",
       "boxes": [
         {
           "name": "Board",
           "fields": [
-            "squares"
+            "squares",
+            "lock"
           ],
           "methods": [
             "move(from, to)"
           ]
         },
         {
-          "name": "King",
-          "fields": [
-            "colour"
-          ],
+          "name": "«interface» Piece",
+          "fields": [],
           "methods": [
-            "tryMove"
+            "tryMove",
+            "blocked"
           ]
         },
         {
@@ -2083,7 +2666,16 @@ export const topicPagesLldMachines = {
             "colour"
           ],
           "methods": [
-            "tryMove"
+            "blocked walks the path"
+          ]
+        },
+        {
+          "name": "King",
+          "fields": [
+            "colour"
+          ],
+          "methods": [
+            "one square"
           ]
         },
         {
@@ -2092,230 +2684,253 @@ export const topicPagesLldMachines = {
             "colour"
           ],
           "methods": [
-            "tryMove"
+            "one rank forward"
           ]
         }
+      ],
+      "relations": [
+        "Board has Pieces on squares",
+        "Rook implements Piece",
+        "King implements Piece",
+        "Pawn implements Piece"
       ]
     },
     "sequence": {
       "kind": "sequence",
       "steps": [
-        "Caller -> Board: move(e1, e2)",
-        "Board --> Caller: occupied e2",
         "Caller -> Board: move(a1, a4)",
-        "Board --> Caller: ok rook a1 a4",
-        "Caller -> Board: move(e2, e3)",
-        "Board --> Caller: ok pawn e2 e3"
+        "Board -> Rook: blocked(a1, a4)",
+        "Rook --> Board: blocked a3",
+        "Board --> Caller: blocked a3",
+        "Caller -> Board: move(a1, h1)",
+        "Board --> Caller: ok rook a1 h1"
       ]
     },
     "mistakes": [
-      "A king that moves two squares.",
-      "Applying the move before you know it is legal, then undoing.",
-      "A search for checkmate described as if this file had one."
+      "A rook that checks only the rank or file and jumps a piece.",
+      "Applying the move before the verdict.",
+      "Coding a double pawn step and forgetting you called it out of scope.",
+      "Searching for checkmate and claiming this main did it."
     ],
     "failures": [
-      "A rook that jumps in this file, because nothing checks the squares in between. Say that limit. A real rook walk must reject a blocked path.",
-      "Two moves writing the same destination."
+      "A path check that includes the destination and then disagrees with the capture rule you add later.",
+      "Two clicks that both move the same piece because the empty check was outside the lock.",
+      "A pawn that can move backwards because colour was ignored."
     ],
     "tradeoffs": [
       {
-        "choice": "Piece.tryMove",
-        "use": "Each piece owns its geometry. A new piece is a new class.",
-        "avoid": "The board grows a switch on letters.",
-        "alternative": "A table of deltas, for the simple pieces."
+        "choice": "Path check on the rook",
+        "use": "The piece knows its geometry.",
+        "avoid": "Every piece shares a ray caster. Then one helper can walk a delta, and the rook passes 0,1 or 1,0.",
+        "alternative": "A shared ray method. This file keeps the walk on the rook so it is obvious."
       },
       {
-        "choice": "Reject before write",
-        "use": "An illegal move must leave the board as it was.",
-        "avoid": "You move, then notice, then move back. A throw in between loses the piece.",
-        "alternative": "A copy of the board, which is extra for this slice."
+        "choice": "No capture",
+        "use": "The slice stays about path and shape.",
+        "avoid": "The prompt says 'take the piece'. Then destination occupancy becomes a capture for the other colour.",
+        "alternative": "A capture branch you state and test."
+      },
+      {
+        "choice": "Strings for squares",
+        "use": "e1 and a3 are readable in the trace.",
+        "avoid": "You need arithmetic on every neighbour. Then a file and rank pair is clearer.",
+        "alternative": "Two ints, and a print format for the trace."
       }
     ],
     "questions": [
       {
         "level": "basic",
-        "q": "Why is e1-e2 rejected?",
-        "short": "The pawn is on e2. The board refuses an occupied destination before it asks the king to move.",
-        "senior": "The king stays on e1. The next check, e1-e3, is the king's geometry and is illegal. Two different reasons. Say both.",
+        "q": "Who decides that a move is applied?",
+        "short": "The board, and only after occupied, blocked and tryMove all allow it.",
+        "senior": "A rejected call leaves the map as it was. illegal pawn does not move the pawn. blocked a3 does not move the rook.",
         "followups": [
           {
-            "q": "What would a capture change?",
-            "a": "A destination with an opponent could be legal. This slice has no opponent, so occupied is always rejected."
+            "q": "What does the piece return?",
+            "a": "A string. ok means the shape is legal."
           },
           {
-            "q": "Where is the king after the file runs?",
-            "a": "Still on e1."
+            "q": "Where is the map?",
+            "a": "On the board, square text to piece."
           }
         ],
-        "red": "Do not move the king onto the pawn."
+        "red": "Do not move the piece and then undo on failure."
       },
       {
         "level": "basic",
-        "q": "What is a legal rook move here?",
-        "short": "Same file or same rank, and the square is empty. a1-a4 prints ok rook a1 a4.",
-        "senior": "a1-b2 is then empty, because the rook has left. The file does not check pieces in between. That is a stated limit, not a hidden feature.",
+        "q": "What does the rook check that the king does not?",
+        "short": "Every square strictly between the ends. The king only has a one-square shape, so its default blocked returns null.",
+        "senior": "a1 to a4 prints blocked a3. The pawn on a3 is not the destination. It is in the way.",
         "followups": [
           {
-            "q": "How would you add the path check?",
-            "a": "Walk the squares between from and to and reject the first occupied one."
+            "q": "Does a1 to a2 need a path check?",
+            "a": "The between-set is empty, so a clear adjacent rook move would pass the path. This trace does not print that one."
           },
           {
-            "q": "Does the king use the same method?",
-            "a": "No. The king checks a one-square delta."
+            "q": "Does the rook capture?",
+            "a": "No. A piece on the destination is occupied, from the board, before the path."
           }
         ],
-        "red": "Do not say the rook already sees blockers."
+        "red": "Do not say a rook can jump."
       },
       {
         "level": "mid",
-        "q": "Where does a new piece go?",
-        "short": "A new class with tryMove. The board's move method stays.",
-        "senior": "A knight is a fixed set of deltas. OCP holds at the board. The board still owns occupancy.",
+        "q": "Why is e2 to e4 illegal?",
+        "short": "The pawn allows only one rank forward for white. Two ranks is the double step, and this slice does not implement it.",
+        "senior": "The print is illegal pawn, and the later e2 to e3 succeeds. Say the cut. Do not imply the pawn may double-step because real chess does.",
         "followups": [
           {
-            "q": "What did you refuse?",
-            "a": "Check, checkmate, castling, and promotion."
+            "q": "Why is e1 to e2 occupied rather than an illegal king move?",
+            "a": "The pawn is already on e2. The board checks the destination first."
           },
           {
-            "q": "Is colour used?",
-            "a": "It is stored. The pawn uses it for direction. The king and rook do not yet."
+            "q": "Does the king then move?",
+            "a": "Yes, e1 to f2, after that rejection."
           }
         ],
-        "red": "Do not put knight deltas in the board."
+        "red": "Do not claim the double step works."
       },
       {
         "level": "mid",
-        "q": "Is move thread-safe?",
-        "short": "No. It reads the destination and then writes both squares.",
-        "senior": "A lock around move is the in-process fix. Two threads can both pass the empty check. Do not assert which move wins.",
+        "q": "Why can the rook reach h1 on the second try?",
+        "short": "Because the king has left e1, and the path along rank 1 is clear. The earlier a4 try failed and did not move the rook, so it is still on a1.",
+        "senior": "blocked walks b1, c1, d1, e1, f1 and g1. None of them holds a piece after the king moves. The print is ok rook a1 h1.",
         "followups": [
           {
-            "q": "What is the invariant?",
-            "a": "A piece is on at most one square, and a square holds at most one piece."
+            "q": "What sat on e1 at the start?",
+            "a": "The white king."
           },
           {
-            "q": "Does the map guarantee that?",
-            "a": "Not under two writers."
+            "q": "What if the king had stayed?",
+            "a": "The rook would print blocked e1 and stay on a1."
           }
         ],
-        "red": "Do not say HashMap makes chess thread-safe."
+        "red": "Do not say the first rook call partially moved it."
       },
       {
         "level": "senior",
-        "q": "Why does the pawn reject e4?",
-        "short": "A white pawn in this slice moves one rank, not two. e2-e4 is a delta of 2.",
-        "senior": "e2-e3 is the legal step and prints ok pawn e2 e3. There is no en passant and no capture.",
+        "q": "Where would capture go?",
+        "short": "On the board, for 'destination holds the other colour', and on the piece, for whether that landing is a shape it can attack.",
+        "senior": "A rook capture still needs a clear path. A king capture is one square. A pawn capture is diagonal, which this pawn refuses because a file change is illegal pawn. You would add that shape when you add capture, not before.",
         "followups": [
           {
-            "q": "Where is the direction?",
-            "a": "White requires a positive rank delta. Black is not on the board."
+            "q": "What about the same colour?",
+            "a": "Stays occupied. You do not take your own piece."
           },
           {
-            "q": "What if the pawn tries a diagonal?",
-            "a": "illegal pawn, because the file must match."
+            "q": "Is that coded?",
+            "a": "No. The current destination rule is occupied for any piece."
           }
         ],
-        "red": "Do not give the pawn a double step you did not code."
+        "red": "Do not remove the piece on the destination in this file and call it capture."
       },
       {
         "level": "senior",
-        "q": "Who owns the invariant?",
-        "short": "The board owns occupancy. The piece owns geometry.",
-        "senior": "move asks the piece only after the destination is empty, and only then updates the map. An illegal geometry returns before the write.",
+        "q": "Why is check not a method on the king?",
+        "short": "Because check means the other side can attack the king's square. That is a search over the other pieces, using the same move rules, including paths.",
+        "senior": "This file has no such search. A king that only knows its own step cannot answer. You would add a method on the board that asks every opposing piece.",
         "followups": [
           {
-            "q": "What does empty a1 mean?",
-            "a": "The rook is no longer there, so the second rook move has no piece."
+            "q": "Does the demo leave the king in check?",
+            "a": "It does not look. Do not claim the position is legal beyond the moves it printed."
           },
           {
-            "q": "What does occupied mean?",
-            "a": "The destination already has a piece. The mover stays."
+            "q": "What is the scope cut you should say unprompted?",
+            "a": "No check, no castling, no en passant, no double pawn step. The path is in scope."
           }
         ],
-        "red": "Do not let the piece edit the map."
+        "red": "Do not say the king is safe because the method returned ok."
       },
       {
         "level": "senior",
-        "q": "The interviewer asks for check. What do you add?",
-        "short": "A scan, after a geometrically legal move, that asks whether the mover's king is attacked. Not before you can generate the opponent's moves.",
-        "senior": "This file cannot answer check. Say that, then say which piece rules you would need. Do not pretend the king method is check.",
+        "q": "What does the lock actually protect?",
+        "short": "The read of the destination and the path, together with the write of the two squares.",
+        "senior": "Two moves could otherwise both see a square empty. The demo is one thread. proveLock prints board-lock held true. A turn-based UI still has two clicks.",
         "followups": [
           {
-            "q": "Would you still reject occupied friendly squares?",
-            "a": "Yes. That rule stays."
+            "q": "Is HashMap the safety?",
+            "a": "No. The lock is."
           },
           {
-            "q": "What is the red flag?",
-            "a": "A minimax dumped into the class diagram."
+            "q": "What if you lock only the write?",
+            "a": "Both callers can pass the empty check."
           }
         ],
-        "red": "Do not claim the file detects check."
+        "red": "Do not call the board thread-safe because moves are 'obviously' sequential."
       },
       {
         "level": "scenario",
-        "q": "Two threads move different pieces onto e4. What do you want?",
-        "short": "One piece on e4, and the other move rejected as occupied.",
-        "senior": "The lock must cover the empty check and both map updates. The single-thread output stays the printed lines.",
+        "q": "The interviewer places a piece on a2 and asks for a1 to a4 again. What do you answer before typing?",
+        "short": "blocked a2, if a2 is the first occupied square between them. The rook does not jump to the first blocker and stop on it, because this slice does not capture.",
+        "senior": "You trace the between-squares in order. You do not re-check only the square next to the rook and ignore a3.",
         "followups": [
           {
-            "q": "Can you lock per square?",
-            "a": "Only with a fixed order, or you deadlock on a swap. One board lock is the honest answer here."
+            "q": "What if the blocker is the destination?",
+            "a": "The board returns occupied, and blocked is not called."
           },
           {
-            "q": "What did you refuse?",
-            "a": "A networked clock and a matchmaking service."
+            "q": "Does the mover move one square toward the blocker?",
+            "a": "No."
           }
         ],
-        "red": "Do not assert which piece arrived."
+        "red": "Do not slide as far as you can unless the prompt asked for that."
       },
       {
         "level": "scenario",
-        "q": "Why is tryMove not applied by the piece?",
-        "short": "So a rejected move cannot half-update the board. The piece is a pure question.",
-        "senior": "The board is the only writer. That is the ownership story. A piece that also removes itself will do it twice under two callers.",
+        "q": "Add a knight. What do you not change?",
+        "short": "The board's move method. A knight's blocked is the default null, and tryMove checks the L shape. It is allowed to jump, so the path walk must not be copied onto it.",
+        "senior": "Putting the path walk in Board.move for every piece would make the knight illegal whenever something sits beside it. The rook keeps its own blocked.",
         "followups": [
           {
-            "q": "What does the king return for one step?",
-            "a": "ok king, and the board appends the squares."
+            "q": "Where does colour go?",
+            "a": "On the knight, unused until capture exists."
           },
           {
-            "q": "What does it return for two steps?",
-            "a": "illegal king, and the board does not append squares or move."
+            "q": "What does the demo do today?",
+            "a": "It does not construct a knight."
           }
         ],
-        "red": "Do not let the piece be the writer."
+        "red": "Do not special-case the knight inside Board."
       },
       {
         "level": "scenario",
-        "q": "Trace the rook and the pawn.",
-        "short": "Rook a1 to a4 succeeds. A later move from a1 fails empty. Pawn e2 to e4 fails. Pawn e2 to e3 succeeds.",
-        "senior": "The king never leaves e1. If you tell this story with a capture, you have left the file.",
+        "q": "The interviewer wants the pawn's double step after all. What is the smallest honest change?",
+        "short": "Pawn.tryMove allows a delta of 2 only from rank 2 for white, and only if the square in between is empty. You delete the sentence that says the double step is out of scope.",
+        "senior": "The current output's illegal pawn for e2 e4 would change, so the expected output changes with the rule. You do not keep the old line and describe a new rule.",
         "followups": [
           {
-            "q": "What is on e3 at the end?",
-            "a": "The white pawn."
+            "q": "What about a black pawn?",
+            "a": "The sign of the delta flips. This file's black pawn would already fail the white-only check."
           },
           {
-            "q": "What is on a4?",
-            "a": "The white rook."
+            "q": "What about en passant?",
+            "a": "Still a separate rule. Do not smuggle it in."
           }
         ],
-        "red": "Do not invent a capture in the trace."
+        "red": "Do not allow every two-rank pawn move."
       }
     ],
     "revision": [
-      "King, rook, and pawn on an otherwise empty board.",
-      "Occupied is rejected before geometry. Illegal geometry does not write.",
-      "The rook does not yet see blockers in between. Say that.",
-      "No check and no capture.",
-      "A new piece is a new class. The board stays the writer.",
-      "No lock around move."
+      "The board applies a move only after occupied, blocked and tryMove.",
+      "The rook on a1 cannot pass the pawn on a3.",
+      "After the king leaves e1, a1 to h1 is clear.",
+      "The pawn steps one rank. e2 to e4 is illegal. That double step is a scope cut.",
+      "There is no capture and no check search.",
+      "One lock covers the check and the write.",
+      "A knight must not reuse the rook's path walk."
     ],
-    "prompt": "Teach me the chess slice in LldChess.java. Use the printed rejects and the two successful moves. Be honest about the missing path check and the missing check detector. Quiz me one question at a time. Do not call an API.",
+    "prompt": "Teach me the chess slice in LldChess.java. Explain why the rook stops for the pawn on a3, why e2 to e4 is illegal, and what was left out on purpose. Quiz me one question at a time. Do not call an API.",
     "docs": [
       {
-        "title": "Java Language Specification 21, Chapter 8 (Classes)",
-        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html"
+        "title": "java.util.HashMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+      },
+      {
+        "title": "Java Language Specification 21, chapter 9 (Interfaces)",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html"
+      },
+      {
+        "title": "Java Language Specification 21, chapter 17 (Threads and Locks)",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html"
       }
     ],
     "videos": [
@@ -2323,274 +2938,372 @@ export const topicPagesLldMachines = {
         "kind": "video",
         "source": "YouTube",
         "channel": "Shubh Patel",
-        "title": "Chess Game LLD in Java | UML, Move Strategies & Code Explained \u265f\ufe0f",
+        "title": "Chess Game LLD in Java | UML, Move Strategies & Code Explained ♟️",
         "url": "https://www.youtube.com/watch?v=Fx6Z9Jfvk0o",
         "minutes": 50,
-        "focus": "A fuller chess LLD. This page is three pieces and no check. Use the video for the wider model and the file for the exact moves."
+        "focus": "A fuller chess LLD. This page codes king, rook and pawn, and the rook checks that the path is clear. It does not search for check. The pawn double step is a stated scope cut."
       }
     ],
     "code": {
       "file": "notes/java-examples/LldChess.java",
       "run": "java notes/java-examples/LldChess.java",
-      "text": "/**\n * Chess slice: king, rook and pawn on an empty board. Illegal moves are rejected. Not a full game and not checkmate search.\n * Run: java notes/java-examples/LldChess.java\n * Java Language Specification 21: https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html\n */\npublic class LldChess {\n    public static void main(String[] args) {\n        Board board = new Board();\n        board.put(\"e1\", new King(\"white\"));\n        board.put(\"a1\", new Rook(\"white\"));\n        board.put(\"e2\", new Pawn(\"white\"));\n        System.out.println(board.move(\"e1\", \"e2\"));\n        System.out.println(board.move(\"e1\", \"e3\"));\n        System.out.println(board.move(\"a1\", \"a4\"));\n        System.out.println(board.move(\"a1\", \"b2\"));\n        System.out.println(board.move(\"e2\", \"e4\"));\n        System.out.println(board.move(\"e2\", \"e3\"));\n    }\n}\n\ninterface Piece { String tryMove(String from, String to); }\n\nfinal class King implements Piece {\n    private final String colour;\n    King(String colour) { this.colour = colour; }\n    public String tryMove(String from, String to) {\n        int file = Math.abs(to.charAt(0) - from.charAt(0));\n        int rank = Math.abs(to.charAt(1) - from.charAt(1));\n        return file <= 1 && rank <= 1 && (file + rank) > 0 ? \"ok king\" : \"illegal king\";\n    }\n    public String toString() { return colour + \" king\"; }\n}\n\nfinal class Rook implements Piece {\n    private final String colour;\n    Rook(String colour) { this.colour = colour; }\n    public String tryMove(String from, String to) {\n        boolean sameFile = from.charAt(0) == to.charAt(0);\n        boolean sameRank = from.charAt(1) == to.charAt(1);\n        return sameFile ^ sameRank ? \"ok rook\" : \"illegal rook\";\n    }\n    public String toString() { return colour + \" rook\"; }\n}\n\nfinal class Pawn implements Piece {\n    private final String colour;\n    Pawn(String colour) { this.colour = colour; }\n    public String tryMove(String from, String to) {\n        if (from.charAt(0) != to.charAt(0)) return \"illegal pawn\";\n        int delta = to.charAt(1) - from.charAt(1);\n        if (\"white\".equals(colour) && delta == 1) return \"ok pawn\";\n        return \"illegal pawn\";\n    }\n    public String toString() { return colour + \" pawn\"; }\n}\n\nfinal class Board {\n    private final java.util.Map<String, Piece> squares = new java.util.HashMap<>();\n    void put(String square, Piece piece) { squares.put(square, piece); }\n    String move(String from, String to) {\n        Piece piece = squares.get(from);\n        if (piece == null) return \"empty \" + from;\n        if (squares.containsKey(to)) return \"occupied \" + to;\n        String verdict = piece.tryMove(from, to);\n        if (!verdict.startsWith(\"ok\")) return verdict;\n        squares.remove(from);\n        squares.put(to, piece);\n        return verdict + \" \" + from + \" \" + to;\n    }\n}\n",
-      "expected": "occupied e2\nillegal king\nok rook a1 a4\nempty a1\nillegal pawn\nok pawn e2 e3"
+      "text": "/**\n * King, rook and pawn. The rook refuses a move when any square strictly between from and to is occupied.\n * Capture, castling and a pawn's double step are not implemented. An illegal move does not change the board.\n * move is synchronized. main is one thread and calls proveLock.\n * Run: java notes/java-examples/LldChess.java\n * java.util.HashMap: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html\n */\nimport java.util.HashMap;\nimport java.util.Map;\n\npublic class LldChess {\n    public static void main(String[] args) {\n        Board board = new Board();\n        board.put(\"e1\", new King(\"white\"));\n        board.put(\"a1\", new Rook(\"white\"));\n        board.put(\"a3\", new Pawn(\"white\"));\n        board.put(\"e2\", new Pawn(\"white\"));\n        System.out.println(board.move(\"e1\", \"e2\"));\n        System.out.println(board.move(\"e1\", \"f2\"));\n        System.out.println(board.move(\"a1\", \"a4\"));\n        System.out.println(board.move(\"a1\", \"h1\"));\n        System.out.println(board.move(\"e2\", \"e4\"));\n        System.out.println(board.move(\"e2\", \"e3\"));\n        System.out.println(board.proveLock());\n    }\n}\n\ninterface Piece {\n    String name();\n    String tryMove(String from, String to);\n    default String blocked(String from, String to, Map<String, Piece> squares) { return null; }\n}\n\nfinal class King implements Piece {\n    private final String colour;\n    King(String colour) { this.colour = colour; }\n    public String name() { return \"king\"; }\n    public String tryMove(String from, String to) {\n        int file = Math.abs(to.charAt(0) - from.charAt(0));\n        int rank = Math.abs(to.charAt(1) - from.charAt(1));\n        return file <= 1 && rank <= 1 && (file + rank) > 0 ? \"ok king\" : \"illegal king\";\n    }\n}\n\nfinal class Rook implements Piece {\n    private final String colour;\n    Rook(String colour) { this.colour = colour; }\n    public String name() { return \"rook\"; }\n    public String tryMove(String from, String to) {\n        boolean sameFile = from.charAt(0) == to.charAt(0);\n        boolean sameRank = from.charAt(1) == to.charAt(1);\n        return sameFile ^ sameRank ? \"ok rook\" : \"illegal rook\";\n    }\n    public String blocked(String from, String to, Map<String, Piece> squares) {\n        if (from.charAt(0) != to.charAt(0) && from.charAt(1) != to.charAt(1)) return null;\n        int fileStep = Integer.compare(to.charAt(0), from.charAt(0));\n        int rankStep = Integer.compare(to.charAt(1), from.charAt(1));\n        char file = (char) (from.charAt(0) + fileStep);\n        char rank = (char) (from.charAt(1) + rankStep);\n        while (file != to.charAt(0) || rank != to.charAt(1)) {\n            String square = \"\" + file + rank;\n            if (squares.containsKey(square)) return \"blocked \" + square;\n            file = (char) (file + fileStep);\n            rank = (char) (rank + rankStep);\n        }\n        return null;\n    }\n}\n\nfinal class Pawn implements Piece {\n    private final String colour;\n    Pawn(String colour) { this.colour = colour; }\n    public String name() { return \"pawn\"; }\n    public String tryMove(String from, String to) {\n        if (from.charAt(0) != to.charAt(0)) return \"illegal pawn\";\n        int delta = to.charAt(1) - from.charAt(1);\n        if (\"white\".equals(colour) && delta == 1) return \"ok pawn\";\n        return \"illegal pawn\";\n    }\n}\n\nfinal class Board {\n    private final Map<String, Piece> squares = new HashMap<>();\n    private final Object lock = new Object();\n\n    void put(String square, Piece piece) { squares.put(square, piece); }\n\n    String move(String from, String to) {\n        synchronized (lock) {\n            Piece piece = squares.get(from);\n            if (piece == null) return \"empty \" + from;\n            if (squares.containsKey(to)) return \"occupied \" + to;\n            String blocked = piece.blocked(from, to, squares);\n            if (blocked != null) return blocked;\n            String verdict = piece.tryMove(from, to);\n            if (!verdict.startsWith(\"ok\")) return verdict;\n            squares.remove(from);\n            squares.put(to, piece);\n            return verdict + \" \" + from + \" \" + to;\n        }\n    }\n\n    String proveLock() {\n        synchronized (lock) { return \"board-lock held \" + Thread.holdsLock(lock); }\n    }\n}",
+      "expected": "occupied e2\nok king e1 f2\nblocked a3\nok rook a1 h1\nillegal pawn\nok pawn e2 e3\nboard-lock held true"
     }
   },
   "lld-snake": {
-    "why": "Snake is a small simulation with a fatal boundary. A senior answer names the board, what eating does to the length, and the fact that ladders are not in this slice even though the Index title says Snake and Ladder.",
+    "why": "This page is the board game Snake and Ladder, not the arcade snake that eats food. A senior answer has a board, jumps that go up or down, an injected dice, an exact-landing rule, and a winner on the last cell.",
     "sections": [
       {
-        "id": "requirements",
-        "title": "What this slice decided",
+        "id": "clarify",
+        "title": "Clarify",
         "paragraphs": [
-          "A 4 by 4 board, the snake starts at 0,0, and the only food is at 1,1. There are no ladders, no second player, and no dice. The caller passes the step. Hitting the wall ends the game. Eating grows the snake and does not move the tail.",
-          "The title on the Index is Snake and Ladder. This file is the snake. A ladder would be a teleport after a step, and it was not added."
+          "Ask the board size, whether you must land exactly, and how the dice is supplied. This board has cells 1 to 10. Players start at 0, off the board. A roll that would pass 10 leaves the player where they were. The dice is a FixedDice with a fixed sequence, so the trace does not depend on random.",
+          "A ladder's end is above its start. A snake's end is below its start. Two jumps may not share a start. A jump may not start on cell 10. Those checks run before the game, and the rejected ones are printed."
+        ]
+      },
+      {
+        "id": "entities",
+        "title": "Entities and responsibilities",
+        "paragraphs": [
+          "Board owns the size and the map of jump starts to ends. addJump is the only writer, and it rejects a bad jump instead of storing it. Game owns the players, their positions, the dice, and whose turn it is.",
+          "The dice does not know the board. A player does not apply their own jump. takeTurn rolls, adds, applies the exact-landing rule, then asks the board where that cell sends the player.",
+          "The winner flag is on the game. The board does not know whose turn it is."
+        ]
+      },
+      {
+        "id": "classes",
+        "title": "Class design",
+        "paragraphs": [
+          "Game has a Board and a Dice. FixedDice implements Dice. Board has a HashMap of jumps. There is no arcade body, no food, and no grid of coordinates.",
+          "takeTurn is synchronized on the turn lock. The players alternate because turn is an index into the player array. The winner is the first player whose landed cell is 10.",
+          "FixedDice implements Dice. The game never constructs a random source, so the expected output can be exact."
         ]
       },
       {
         "id": "walk",
         "title": "Walk that matches the output",
         "paragraphs": [
-          "Right to 1,0. Right to 2,0. Down to 2,1. Left onto 1,1, which is the food, so the length becomes 2.",
-          "The body is a deque. The occupied set is updated when the tail leaves, before the head arrives, so the snake can follow itself. The file is one thread."
+          "ok ladder 2 -> 8 and ok snake 9 -> 4 are stored. reject overlap 2 refuses a second jump from 2. reject start on last 10 refuses a snake that would start on the winning cell.",
+          "P1 rolls 2, goes from 0 to 2, and jumps to 8. P2 rolls 3 and goes from 0 to 3, with no jump. P1 rolls 3 from 8, 11 is past 10, so the line is from 8 to 8 stay. P2 rolls 5 and goes from 3 to 8. P1 rolls 1, goes from 8 to 9, and the snake jumps to 4. P2 rolls 2, goes from 8 to 10, and that is the exact landing. winner P2. turn-lock held true follows.",
+          "The snake went down, from 9 to 4. The ladder went up, from 2 to 8. Nobody grew a tail. There is no food on this board."
+        ]
+      },
+      {
+        "id": "hard",
+        "title": "The hard part",
+        "paragraphs": [
+          "The hard part is the jump after the roll, and the exact landing before the jump. You add the roll first. If that cell is past the last cell, you do not move and you do not look for a jump. If it is a jump start, you replace the cell with the end.",
+          "Validation is the other half. A snake that climbed, a ladder that descended, two jumps from the same cell, or a jump off the winning cell would make the rest of the rules arguable. addJump refuses them before play.",
+          "The winner is the landed cell, after the jump. A jump that ended on 10 would win. This trace wins by an exact roll, not by a jump."
+        ]
+      },
+      {
+        "id": "concurrency",
+        "title": "Concurrency",
+        "paragraphs": [
+          "The demo is one thread. takeTurn is synchronized, so a roll and the jump cannot interleave with another player's roll. proveTurnLock prints turn-lock held true on that monitor. main calls it after the winner.",
+          "Two clients pressing roll at once are the production case. They take this lock, or the server accepts one roll per turn and rejects the other. This file does not start a second thread and does not print a race."
+        ]
+      },
+      {
+        "id": "extensions",
+        "title": "Extensions an interviewer often adds",
+        "paragraphs": [
+          "A board of 100 is the same class with last = 100 and more jumps. The trace would be longer, so this page uses 10 and says so. Extra players are more names in the constructor.",
+          "A rule that bounces the extra pips backwards, instead of staying, is a different takeTurn. You say you are replacing the stay rule. You do not leave the stay line in the output and describe a bounce.",
+          "The Shubh Patel video is this board game, with ladders as well as snakes. This page's jumps are the two that were accepted, on a board of 10, with the exact-landing rule."
         ]
       }
     ],
-    "visual": "Three steps of length 1, then the food at 1,1 makes the length 2.",
+    "visual": "A strip of cells from 1 to 10. Landing on 2 climbs to 8. Landing on 9 falls to 4. A roll past 10 does not move the token. The second player reaches 10 and wins.",
     "diagram": {
       "kind": "class",
+      "title": "The board owns jumps. The game owns turns and the dice.",
       "boxes": [
         {
           "name": "Game",
           "fields": [
-            "body",
-            "occupied",
-            "food",
-            "alive"
+            "board",
+            "dice",
+            "players",
+            "positions",
+            "turnLock"
           ],
           "methods": [
-            "step(dx, dy)"
+            "takeTurn()"
+          ]
+        },
+        {
+          "name": "Board",
+          "fields": [
+            "last",
+            "jumps"
+          ],
+          "methods": [
+            "addJump",
+            "land"
+          ]
+        },
+        {
+          "name": "«interface» Dice",
+          "fields": [],
+          "methods": [
+            "roll()"
+          ]
+        },
+        {
+          "name": "FixedDice",
+          "fields": [
+            "rolls",
+            "index"
+          ],
+          "methods": [
+            "roll()"
           ]
         }
+      ],
+      "relations": [
+        "Game has a Board",
+        "Game has a Dice",
+        "FixedDice implements Dice",
+        "Board has jump starts mapped to ends"
       ]
     },
     "sequence": {
       "kind": "sequence",
       "steps": [
-        "Caller -> Game: step(1, 0)",
-        "Game --> Caller: move 1,0 length 1",
-        "Caller -> Game: step(-1, 0)",
-        "Game --> Caller: eat length 2"
+        "Caller -> Game: takeTurn",
+        "Game -> Dice: roll()",
+        "Dice --> Game: 2",
+        "Game -> Board: land(2)",
+        "Board --> Game: 8",
+        "Game --> Caller: P1 roll 2 from 0 to 2 jump 8",
+        "Caller -> Game: takeTurn",
+        "Game --> Caller: winner P2"
       ]
     },
     "mistakes": [
-      "Growing on every move.",
-      "A ladder described as if the file had one.",
-      "A wall that wraps, when the file says the snake dies."
+      "Coding the arcade snake, with food and a growing body, under the title Snake and Ladder.",
+      "Applying a jump when the roll already passed the last cell.",
+      "Allowing two jumps to start on the same cell.",
+      "Using a random dice and then pasting one run as the expected output."
     ],
     "failures": [
-      "Forgetting to free the tail before testing the new head, so the snake dies by touching its own tail on a straight move.",
-      "Two threads stepping one game and corrupting the deque."
+      "A snake stored with the ends swapped, so the player climbs a snake.",
+      "A turn counter that is not advanced on a stay, so the same player rolls forever at the end.",
+      "Two requests both rolling the same dice index."
     ],
     "tradeoffs": [
       {
-        "choice": "Deque plus a set",
-        "use": "The head is O(1) to add and the tail is O(1) to drop, and the self-hit check is O(1).",
-        "avoid": "The board is tiny and you would rather scan. Still say the cost.",
-        "alternative": "A grid of cells, if you want the whole board visible."
+        "choice": "Board of 10",
+        "use": "Every rule appears in a short trace.",
+        "avoid": "The interviewer wants the classic 100 and a picture of many jumps. The class already takes the size.",
+        "alternative": "last = 100 and a longer injected dice."
       },
       {
-        "choice": "Die on the wall",
-        "use": "The prompt is the classic game.",
-        "avoid": "The prompt says the board wraps. Then the coordinate is modulo the size.",
-        "alternative": "A rule object, only if both rules exist."
+        "choice": "Stay when the roll passes 10",
+        "use": "The usual exact-landing rule, and the trace shows it.",
+        "avoid": "The prompt says the extra pips bounce backwards.",
+        "alternative": "A backward step you state and print."
+      },
+      {
+        "choice": "Injected dice",
+        "use": "The test can replay the game.",
+        "avoid": "You are showing a live game. Then the dice is a boundary and the test still injects one.",
+        "alternative": "java.util.Random behind the same Dice interface, not in this main."
       }
     ],
     "questions": [
       {
         "level": "basic",
-        "q": "What does eating change?",
-        "short": "The tail stays, so the length grows by one. The food is then cleared.",
-        "senior": "The first three steps are not food, so the length stays 1 and the tail moves. The fourth step prints eat length 2.",
+        "q": "What game is this file?",
+        "short": "Snake and Ladder on cells 1 to 10. Players start at 0. There is no food and no growing body.",
+        "senior": "A ladder goes to a higher cell. A snake goes to a lower cell. The accepted jumps are 2 to 8 and 9 to 4.",
         "followups": [
           {
-            "q": "Where was the food?",
-            "a": "1,1."
+            "q": "What does reject overlap 2 mean?",
+            "a": "A jump from 2 was already stored."
           },
           {
-            "q": "What are the first three lines?",
-            "a": "move 1,0 length 1; move 2,0 length 1; move 2,1 length 1."
+            "q": "What does reject start on last 10 mean?",
+            "a": "Cell 10 is the win cell. A jump may not start there."
           }
         ],
-        "red": "Do not grow on a normal move."
+        "red": "Do not describe an arcade snake."
       },
       {
         "level": "basic",
-        "q": "Where are the ladders?",
-        "short": "Not in this file. The Index name is Snake and Ladder. A ladder would move the head again after a legal step.",
-        "senior": "Say that you refused it. Do not draw a ladder and a snake as if both were coded.",
+        "q": "What happens if the roll would pass 10?",
+        "short": "The player stays. The line says from and to the same cell, and the word stay. The dice is still consumed and the turn advances.",
+        "senior": "P1 on 8 rolls 3. 11 is past 10, so the print is P1 roll 3 from 8 to 8 stay. The snake on 9 is not consulted, because the player did not land on 9.",
         "followups": [
           {
-            "q": "What kills the snake?",
-            "a": "A step off the board, or into its own body."
+            "q": "Who wins, and how?",
+            "a": "P2, by rolling 2 from 8 to 10. That is an exact landing, not a jump."
           },
           {
-            "q": "Does the demo hit a wall?",
-            "a": "No. The four steps stay inside."
+            "q": "Where is the dice sequence?",
+            "a": "FixedDice, 2, 3, 3, 5, 1, 2."
           }
         ],
-        "red": "Do not describe a dice."
+        "red": "Do not move the token past the last cell."
       },
       {
         "level": "mid",
-        "q": "Why remove the tail before testing the new head?",
-        "short": "So the snake can move into the square it is leaving.",
-        "senior": "If you test first, a length-2 snake dies on a straight line by touching its own tail. The file removes the tail only when it is not eating.",
+        "q": "When is the jump applied?",
+        "short": "After the roll lands on a cell that is on the board, and only if that cell is a jump start.",
+        "senior": "P1's first roll lands on 2 and the board sends them to 8. P1's later roll lands on 9 and the board sends them to 4. A roll that stays does not call the jump.",
         "followups": [
           {
-            "q": "What does the set store?",
-            "a": "The occupied coordinates, as strings."
+            "q": "Can a jump start on 10?",
+            "a": "No. addJump rejects it."
           },
           {
-            "q": "What if the new head is the food?",
-            "a": "The tail stays, the head is added, the length grows."
+            "q": "Can two jumps start on one cell?",
+            "a": "No. The second add from 2 is rejected."
           }
         ],
-        "red": "Do not check the body and then forget the tail square."
+        "red": "Do not jump and then add the roll."
       },
       {
         "level": "mid",
-        "q": "Is step thread-safe?",
-        "short": "No. One game, one deque, no lock.",
-        "senior": "A lock around step is enough. Two threads on one snake is not a feature. The printed lines are one thread.",
+        "q": "Who owns the rule that a snake goes down?",
+        "short": "Board.addJump. A snake whose end is above its start is rejected. A ladder whose end is below its start is rejected.",
+        "senior": "The stored snake is 9 to 4. The stored ladder is 2 to 8. The game does not re-check the direction on each turn. It trusts the map the board accepted.",
+        "followups": [
+          {
+            "q": "What if the ends were equal?",
+            "a": "reject bad, because start == end."
+          },
+          {
+            "q": "Does land() know the words snake and ladder?",
+            "a": "No. It only maps a cell to an end. The kind was checked at insert time."
+          }
+        ],
+        "red": "Do not let the game special-case a negative jump that the board should have refused."
+      },
+      {
+        "level": "senior",
+        "q": "Why is the dice an interface?",
+        "short": "So the sequence is a test double. The game asks roll() and does not construct a random source.",
+        "senior": "FixedDice walks an array. A live dice would be another class. The expected output would be illegal if this main used Random.",
+        "followups": [
+          {
+            "q": "What if the array runs out?",
+            "a": "It throws. The scripted game ends on the winner first."
+          },
+          {
+            "q": "Is the dice thread-safe?",
+            "a": "The index moves inside takeTurn, which holds the turn lock. A dice used outside that lock would need its own rule."
+          }
+        ],
+        "red": "Do not demo one random run and call it the spec."
+      },
+      {
+        "level": "senior",
+        "q": "What does the lock cover?",
+        "short": "The roll, the position write, the jump, and the winner flag. That is one turn.",
+        "senior": "The demo is one thread. proveTurnLock prints turn-lock held true. Two clients must not both execute that block. The expected lines are one game, not a race.",
         "followups": [
           {
             "q": "What is the invariant?",
-            "a": "The set and the deque describe the same cells, and the head is the front."
+            "a": "One player moves per turn, and the winner does not move again."
           },
           {
-            "q": "What did you refuse?",
-            "a": "A scoreboard service."
+            "q": "What if takeTurn is called after the winner?",
+            "a": "It returns done. The main loop stops on finished() first."
           }
         ],
-        "red": "Do not share one deque across threads and hope."
+        "red": "Do not lock only the print."
       },
       {
         "level": "senior",
-        "q": "A new rule: wrap at the edge. Where does it go?",
-        "short": "In the coordinate update, before the wall check, or instead of it.",
-        "senior": "The wall check is the current rule. OCP is weak here because the rule is an if. If a second rule is required, that if becomes a policy. One rule does not need an interface yet.",
+        "q": "How is a board of 100 the same design?",
+        "short": "Pass 100 as last, add the jumps, and inject a dice long enough to finish or to show the rule you care about.",
+        "senior": "The exact-landing check compares with board.last. The jump map does not know the size except through addJump's range check. You do not copy the class.",
         "followups": [
           {
-            "q": "What prints today on a wall?",
-            "a": "wall, and alive becomes false. Later steps print dead."
+            "q": "What gets noisier?",
+            "a": "The trace. That is why this page uses 10."
           },
           {
-            "q": "Does the demo call that?",
+            "q": "Do the overlap rules change?",
             "a": "No."
           }
         ],
-        "red": "Do not add a strategy for one if and call the design open."
-      },
-      {
-        "level": "senior",
-        "q": "Who owns the body?",
-        "short": "The game. The caller only sends a direction.",
-        "senior": "The deque's front is the head. The set is a cache of membership. If they disagree, the self-hit check is wrong.",
-        "followups": [
-          {
-            "q": "What is the board size?",
-            "a": "4."
-          },
-          {
-            "q": "What is the start?",
-            "a": "0,0, length 1, food at 1,1."
-          }
-        ],
-        "red": "Do not let the caller edit the deque."
-      },
-      {
-        "level": "senior",
-        "q": "The interviewer adds a ladder from 2,0 to 0,3. What do you say?",
-        "short": "After a legal step onto 2,0, the head moves again to 0,3, and you re-check the wall and the body.",
-        "senior": "The current trace never needs it. If you add it, the third step's line changes. Do not describe today's output as if the ladder ran.",
-        "followups": [
-          {
-            "q": "Where is the ladder stored?",
-            "a": "A map from a square to a square. Not in this file."
-          },
-          {
-            "q": "What is the red flag?",
-            "a": "A second snake inside the ladder code."
-          }
-        ],
-        "red": "Do not rewrite the printed trace."
+        "red": "Do not hard-code 10 inside takeTurn. It is not hard-coded. The board holds it."
       },
       {
         "level": "scenario",
-        "q": "Two threads call step. What do you want?",
-        "short": "One step at a time, a body that matches the set, and no lost cell.",
-        "senior": "Without a lock the deque can tear. The assertion is the invariant, not an interleaving. The demo does not start a second thread.",
+        "q": "The interviewer wants a bounce: a roll of 3 from 8 ends on 9, because 11 bounces back one. What do you change?",
+        "short": "The stay branch in takeTurn. You say you are replacing the exact-landing stay. The printed stay line would disappear for that roll.",
+        "senior": "You still apply a jump only to the cell you actually finish on. You do not also keep the stay behaviour.",
         "followups": [
           {
-            "q": "Is the game the lock?",
-            "a": "Yes, for this size."
+            "q": "Does addJump change?",
+            "a": "No."
           },
           {
-            "q": "What about two games?",
-            "a": "They do not share state. No lock across games."
+            "q": "What must the test do?",
+            "a": "A new expected line. You do not describe a bounce while printing stay."
           }
         ],
-        "red": "Do not assert a merged path."
+        "red": "Do not implement both rules."
       },
       {
         "level": "scenario",
-        "q": "Why is the food cleared to -1?",
-        "short": "So a later step cannot eat the same square again.",
-        "senior": "There is no second food. A real game would place a new square that is not on the body. This slice stops after one meal.",
+        "q": "Two players would land on the same cell. Is that allowed?",
+        "short": "Yes in this file. There is no 'send the other player home' rule. P2 goes to 8 while P1 is also on 8, before P1's next turn leaves.",
+        "senior": "If the interviewer adds that rule, it is a check after the landing, inside the same lock, and it needs a printed result. It is not in this output.",
         "followups": [
           {
-            "q": "What is the length after the meal?",
-            "a": "2."
+            "q": "Can both win?",
+            "a": "No. The first landed cell equal to last sets the winner, and the loop stops."
           },
           {
-            "q": "What would a second food need?",
-            "a": "A square not in the occupied set, chosen deterministically in a test."
+            "q": "Where would the kick happen?",
+            "a": "At the end of takeTurn, before releasing the lock."
           }
         ],
-        "red": "Do not leave the food in place and grow forever."
+        "red": "Do not claim the tokens block each other."
       },
       {
         "level": "scenario",
-        "q": "Trace the head.",
-        "short": "0,0 then 1,0 then 2,0 then 2,1 then 1,1.",
-        "senior": "The length is 1 until the last square. If you say the snake was already length 2, you have a different game.",
+        "q": "A ladder and a snake are chained: 2 goes to 8, and 8 goes to 3. What does this board do?",
+        "short": "One jump. land() looks up the cell you rolled, once. It does not look up the destination.",
+        "senior": "Chained jumps are a product rule you must state. A loop in the map would otherwise spin if you looked up until stable. This file will not loop, and it also will not follow the chain.",
         "followups": [
           {
-            "q": "Which step eats?",
-            "a": "The fourth, dx=-1, dy=0."
+            "q": "Does addJump allow the second start?",
+            "a": "Yes, if the starts differ. Overlap is about starts, not about an end that is someone else's start."
           },
           {
-            "q": "What does a fifth step print if it hits a wall?",
-            "a": "The file would print wall. The demo does not take it."
+            "q": "What should you say?",
+            "a": "I apply one jump. Tell me if you want me to follow the chain, and I will guard against a cycle."
           }
         ],
-        "red": "Do not skip the coordinates."
+        "red": "Do not recurse without a visited set."
       }
     ],
     "revision": [
-      "Board 4, start 0,0, one food at 1,1. No ladder and no dice.",
-      "A normal step moves the tail. Eating keeps the tail.",
-      "The tail is freed before the self-hit check.",
-      "A wall sets the game dead. The demo does not hit one.",
-      "One thread. No lock.",
-      "The Index says Snake and Ladder. This file is the snake."
+      "Board of 10. Players start at 0. This is Snake and Ladder, not the arcade game.",
+      "Ladder 2 goes to 8. Snake 9 goes to 4. A second start at 2 is rejected. A start at 10 is rejected.",
+      "A roll past 10 stays. P1's roll of 3 from 8 stays.",
+      "A jump is applied after a legal landing. P1 falls from 9 to 4.",
+      "P2 wins by landing on 10.",
+      "The dice is injected. takeTurn holds one lock.",
+      "A board of 100 is the same class with a larger last."
     ],
-    "prompt": "Teach me the snake slice in LldSnake.java. Trace the four steps and the length. Say clearly that ladders are not implemented. Quiz me one question at a time. Do not call an API.",
+    "prompt": "Teach me the Snake and Ladder game in LldSnake.java. Explain the board of 10, exact landing, snakes, ladders, and the injected dice. Do not describe an arcade snake. Quiz me one question at a time. Do not call an API.",
     "docs": [
       {
-        "title": "Java Language Specification 21, Chapter 8 (Classes)",
-        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html"
+        "title": "java.util.HashMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+      },
+      {
+        "title": "Java Language Specification 21, chapter 17 (Threads and Locks)",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html"
       }
     ],
     "videos": [
@@ -2601,50 +3314,98 @@ export const topicPagesLldMachines = {
         "title": "Snakes and Ladders LLD in Java | UML, Extensible Design & Code Explained",
         "url": "https://www.youtube.com/watch?v=L7hvkK188Ek",
         "minutes": 43,
-        "focus": "A snakes-and-ladders LLD, which includes ladders. This page's file has the snake only. Do not describe the video's ladders as if they were in the output."
+        "focus": "A snakes-and-ladders LLD with jumps. This page is a board of 10, exact landing, one ladder, one snake, and a fixed dice. The video may use a larger board and more jumps than the printed game."
       }
     ],
     "code": {
       "file": "notes/java-examples/LldSnake.java",
       "run": "java notes/java-examples/LldSnake.java",
-      "text": "/**\n * Snake on a fixed board. Food, growth and a wall are deterministic. Ladders are not in this slice.\n * Not thread-safe; the game is one turn at a time.\n * Run: java notes/java-examples/LldSnake.java\n * Java Language Specification 21: https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html\n */\nimport java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.HashSet;\nimport java.util.Set;\n\npublic class LldSnake {\n    public static void main(String[] args) {\n        Game game = new Game(4, 1, 1);\n        System.out.println(game.step(1, 0));\n        System.out.println(game.step(1, 0));\n        System.out.println(game.step(0, 1));\n        System.out.println(game.step(-1, 0));\n    }\n}\n\nfinal class Game {\n    private final int size;\n    private final Deque<int[]> body = new ArrayDeque<>();\n    private final Set<String> occupied = new HashSet<>();\n    private int foodX;\n    private int foodY;\n    private boolean alive = true;\n\n    Game(int size, int foodX, int foodY) {\n        this.size = size;\n        this.foodX = foodX;\n        this.foodY = foodY;\n        body.addFirst(new int[] {0, 0});\n        occupied.add(\"0,0\");\n    }\n\n    String step(int dx, int dy) {\n        if (!alive) return \"dead\";\n        int[] head = body.peekFirst();\n        int x = head[0] + dx;\n        int y = head[1] + dy;\n        if (x < 0 || y < 0 || x >= size || y >= size) {\n            alive = false;\n            return \"wall\";\n        }\n        boolean eat = x == foodX && y == foodY;\n        if (!eat) {\n            int[] tail = body.removeLast();\n            occupied.remove(tail[0] + \",\" + tail[1]);\n        }\n        if (occupied.contains(x + \",\" + y)) {\n            alive = false;\n            return \"self\";\n        }\n        body.addFirst(new int[] {x, y});\n        occupied.add(x + \",\" + y);\n        if (eat) {\n            foodX = -1;\n            return \"eat length \" + body.size();\n        }\n        return \"move \" + x + \",\" + y + \" length \" + body.size();\n    }\n}\n",
-      "expected": "move 1,0 length 1\nmove 2,0 length 1\nmove 2,1 length 1\neat length 2"
+      "text": "/**\n * Snake and Ladder on a board of 10 cells, numbered 1 to 10. Players start at 0, off the board.\n * A ladder start is lower than its end. A snake start is higher than its end.\n * Two jumps may not share a start. A jump may not start on cell 10.\n * Exact landing: position + roll past 10 leaves the player where they were.\n * The dice is injected. takeTurn is synchronized so one roll and the following jump cannot interleave.\n * The main method is one thread and also calls proveTurnLock.\n * Run: java notes/java-examples/LldSnake.java\n * java.util.HashMap: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html\n */\nimport java.util.HashMap;\nimport java.util.Map;\n\npublic class LldSnake {\n    public static void main(String[] args) {\n        Board board = new Board(10);\n        System.out.println(board.addJump(\"ladder\", 2, 8));\n        System.out.println(board.addJump(\"snake\", 9, 4));\n        System.out.println(board.addJump(\"ladder\", 2, 5));\n        System.out.println(board.addJump(\"snake\", 10, 1));\n        Game game = new Game(board, new FixedDice(2, 3, 3, 5, 1, 2), \"P1\", \"P2\");\n        while (!game.finished()) System.out.println(game.takeTurn());\n        System.out.println(game.winnerLine());\n        System.out.println(game.proveTurnLock());\n    }\n}\n\ninterface Dice { int roll(); }\n\nfinal class FixedDice implements Dice {\n    private final int[] rolls;\n    private int index;\n    FixedDice(int... rolls) { this.rolls = rolls; }\n    public int roll() { return rolls[index++]; }\n}\n\nfinal class Board {\n    final int last;\n    private final Map<Integer, Integer> jumps = new HashMap<>();\n\n    Board(int last) { this.last = last; }\n\n    String addJump(String kind, int start, int end) {\n        if (start == last) return \"reject start on last \" + start;\n        if (start < 1 || end < 1 || start > last || end > last || start == end) return \"reject bad \" + start;\n        if (\"ladder\".equals(kind) && end < start) return \"reject ladder down \" + start;\n        if (\"snake\".equals(kind) && end > start) return \"reject snake up \" + start;\n        if (jumps.containsKey(start)) return \"reject overlap \" + start;\n        jumps.put(start, end);\n        return \"ok \" + kind + \" \" + start + \" -> \" + end;\n    }\n\n    int land(int cell) {\n        return jumps.getOrDefault(cell, cell);\n    }\n}\n\nfinal class Game {\n    private final Board board;\n    private final Dice dice;\n    private final String[] players;\n    private final int[] at;\n    private final Object turnLock = new Object();\n    private int turn;\n    private String winner;\n\n    Game(Board board, Dice dice, String... players) {\n        this.board = board;\n        this.dice = dice;\n        this.players = players;\n        this.at = new int[players.length];\n    }\n\n    boolean finished() { return winner != null; }\n\n    String takeTurn() {\n        synchronized (turnLock) {\n            if (winner != null) return \"done\";\n            int i = turn % players.length;\n            String player = players[i];\n            int roll = dice.roll();\n            int from = at[i];\n            int raw = from + roll;\n            if (raw > board.last) {\n                turn++;\n                return player + \" roll \" + roll + \" from \" + from + \" to \" + from + \" stay\";\n            }\n            int landed = board.land(raw);\n            at[i] = landed;\n            turn++;\n            String line = player + \" roll \" + roll + \" from \" + from + \" to \" + raw;\n            if (landed != raw) line += \" jump \" + landed;\n            if (landed == board.last) winner = player;\n            return line;\n        }\n    }\n\n    String winnerLine() { return \"winner \" + winner; }\n\n    String proveTurnLock() {\n        synchronized (turnLock) {\n            return \"turn-lock held \" + Thread.holdsLock(turnLock);\n        }\n    }\n}",
+      "expected": "ok ladder 2 -> 8\nok snake 9 -> 4\nreject overlap 2\nreject start on last 10\nP1 roll 2 from 0 to 2 jump 8\nP2 roll 3 from 0 to 3\nP1 roll 3 from 8 to 8 stay\nP2 roll 5 from 3 to 8\nP1 roll 1 from 8 to 9 jump 4\nP2 roll 2 from 8 to 10\nwinner P2\nturn-lock held true"
     }
   },
   "lld-library": {
-    "why": "A library LLD is who has the only copy, and what the fine is when it comes back. A senior answer separates the catalogue from the loan and does not invent a hold queue this file does not have.",
+    "why": "A library round is about copies, not titles. A senior answer separates the title from the copy a member actually borrows, states the due rule, and charges a late fine from that rule. Two members cannot hold one copy.",
     "sections": [
       {
-        "id": "requirements",
-        "title": "What this slice decided",
+        "id": "clarify",
+        "title": "Clarify",
         "paragraphs": [
-          "One book B1, one member M1, a loan of 7 days. A second borrow while it is out is rejected. Returning on or before the due date costs 0. Returning later costs the number of days late. No reservations and no second copy.",
-          "The loan stores the member and the due day. The library owns the map of loans."
+          "Ask whether you lend a title or a copy, how due dates work, and what a late return costs. This file lends a copy. The title is Clean Code, with copies C1 and C2. Due is the borrow day plus 7. The fine is one unit per day late, and zero when the copy comes back on or before the due day.",
+          "There is no hold queue and no reservation. A second borrow of a copy that is out is rejected. The clock is the day argument, not the wall clock."
+        ]
+      },
+      {
+        "id": "entities",
+        "title": "Entities and responsibilities",
+        "paragraphs": [
+          "The library owns the map from copy id to title, the set of members, and the open loans. A loan owns the member and the due day. The title does not own the loan. The copy does, through the loan map keyed by copy id.",
+          "borrow is the only method that creates a loan, and it refuses an unknown copy, an unknown member, and a copy that is already out. giveBack refuses a member who does not hold that copy.",
+          "Returning a copy deletes the loan. It does not delete the copy from the catalogue."
+        ]
+      },
+      {
+        "id": "classes",
+        "title": "Class design",
+        "paragraphs": [
+          "Library has copies, loans and members. Loan is the open borrow. There is no separate Title class. The title is the value in the copy map, which is enough to print the name without a class that would have no behaviour yet.",
+          "borrow and giveBack share one lock. Two desks cannot both lend C1.",
+          "An empty Title class is not here. The title string is the value in the copy map until a title has behaviour of its own."
         ]
       },
       {
         "id": "walk",
         "title": "Walk that matches the output",
         "paragraphs": [
-          "Borrow on day 1 is due on day 8. A second borrow is rejected. Return on day 5 is fine 0. Borrow on day 6 is due on day 13. Return on day 20 is fine 7.",
-          "borrow and giveBack are check-then-act. Two threads can both see the book in. The file has no lock."
+          "M1 borrows C1 on day 1. Due is 8. M2 is rejected: already out C1. M1 borrows the other copy, C2, on day 2, due 9. That is the point of a second copy.",
+          "M1 returns C1 on day 10. Due was 8, so the fine is 2. M1 returns C2 on day 9, which is the due day, so the fine is 0. M2 then borrows C1 on day 11, due 18. loan-lock held true follows.",
+          "M1 holding both copies is legal in this slice. A per-member limit is an extension, not the current rule."
+        ]
+      },
+      {
+        "id": "hard",
+        "title": "The hard part",
+        "paragraphs": [
+          "The hard part is the copy. If you key the loan by title, the second copy does not exist and M1 cannot borrow Clean Code twice. The loan key is the copy id. The title is printed so a human can see what C1 is.",
+          "The fine is max(0, day - due). There is no grace day and no cap. Day 10 against due 8 is 2. Day 9 against due 9 is 0. Say the rule before you code a more complicated fee.",
+          "Returning someone else's copy is rejected. The loan remembers the member."
+        ]
+      },
+      {
+        "id": "concurrency",
+        "title": "Concurrency",
+        "paragraphs": [
+          "The demo is one thread. borrow and giveBack take the library lock, so the check 'is this copy out' and the insert of the loan cannot split. proveLock prints loan-lock held true.",
+          "Two desks are the production case. They use this lock, or a database unique constraint on the open loan. This file does not print a race.",
+          "A unique constraint on the open loan would be the database form of this lock. The file is the in-memory form."
+        ]
+      },
+      {
+        "id": "extensions",
+        "title": "Extensions an interviewer often adds",
+        "paragraphs": [
+          "A reservation queue is a list per copy, served when giveBack removes the loan. It is not in this file. A hold that expires is the booking page's idea, not this one.",
+          "A member borrow limit is a count of that member's loans, checked inside borrow, under the same lock. A fine that depends on the title is a policy, the same shape as the parking fee, once you have more than one rate.",
+          "The video may add a hold queue or more of the catalogue. This output is two copies, one title, and the fines 2 and 0."
         ]
       }
     ],
-    "visual": "The copy goes out, cannot go out twice, comes back free, and the late return costs 7.",
+    "visual": "One title, two copies. C1 goes out to M1 and comes back late. C2 goes out to the same member and comes back on the due day. M2 cannot take C1 until it is back.",
     "diagram": {
       "kind": "class",
+      "title": "A loan is on a copy. The title is what the copy is a copy of.",
       "boxes": [
         {
           "name": "Library",
           "fields": [
-            "books",
+            "copyTitle",
+            "loans",
             "members",
-            "loans"
+            "lock"
           ],
           "methods": [
-            "borrow",
-            "giveBack"
+            "borrow(copy, member, day)",
+            "giveBack(copy, member, day)"
           ]
         },
         {
@@ -2655,227 +3416,245 @@ export const topicPagesLldMachines = {
           ],
           "methods": []
         }
+      ],
+      "relations": [
+        "Library has Loans keyed by copy id",
+        "Library maps a copy id to a title",
+        "A Loan belongs to one member"
       ]
     },
     "sequence": {
       "kind": "sequence",
       "steps": [
-        "M1 -> Library: borrow(B1, day 1)",
-        "Library --> M1: borrowed B1 due 8",
-        "M1 -> Library: borrow(B1, day 2)",
-        "Library --> M1: already out B1",
-        "M1 -> Library: giveBack(B1, day 20)",
-        "Library --> M1: returned B1 fine 7"
+        "Caller -> Library: borrow(C1, M1, day 1)",
+        "Library --> Caller: borrowed C1 Clean Code due 8",
+        "Caller -> Library: borrow(C1, M2, day 2)",
+        "Library --> Caller: already out C1",
+        "Caller -> Library: giveBack(C1, M1, day 10)",
+        "Library --> Caller: returned C1 fine 2"
       ]
     },
     "mistakes": [
-      "Two copies implied by borrowing the same id twice.",
-      "A fine that uses floating days.",
-      "A reservation queue drawn and not coded."
+      "Keying the loan by title, so the second copy cannot be borrowed.",
+      "Charging a fine on the due day.",
+      "Using the wall clock.",
+      "Letting any member return any copy."
     ],
     "failures": [
-      "A return that clears the loan before the fine is computed, and then a retry that says the book was not borrowed and the fine is lost.",
-      "Two members both passing the in-stock check."
+      "Two desks lending the last copy. The lock, or a unique constraint, is the fix.",
+      "A fine that goes negative because the subtraction was reversed.",
+      "A return that deletes the copy instead of the loan, so the catalogue shrinks."
     ],
     "tradeoffs": [
       {
-        "choice": "One loan map keyed by book",
-        "use": "There is one copy, so the book id is the loan.",
-        "avoid": "The prompt has many copies. Then the key is the copy barcode, not the title.",
-        "alternative": "A copy object, when a second copy exists."
+        "choice": "Copy id as the loan key",
+        "use": "Two copies of one title are real.",
+        "avoid": "You only ever have one copy. Then the title id is the copy id, and you say so.",
+        "alternative": "One id, documented as both."
       },
       {
-        "choice": "Fine as days late",
-        "use": "The rule is one number per day and the clock is the day argument.",
-        "avoid": "The fine is a table or a cap. Then it is a policy.",
-        "alternative": "A Fine strategy, only for a second rule."
+        "choice": "Fine equals days late",
+        "use": "The rule fits in one sentence and the trace checks it.",
+        "avoid": "The library has a cap or a grace period. Then the policy changes, and the trace changes.",
+        "alternative": "A FinePolicy, when you have a second rule."
+      },
+      {
+        "choice": "No reservation queue",
+        "use": "The prompt of this slice did not ask who waits.",
+        "avoid": "The interviewer adds a wait list. Then giveBack offers the copy to the head of the queue.",
+        "alternative": "A deque per copy."
       }
     ],
     "questions": [
       {
         "level": "basic",
-        "q": "Why is the second borrow rejected?",
-        "short": "The loan map already has B1. One copy, one loan.",
-        "senior": "The first borrow on day 1 is due on day 8. The return on day 5 clears it, so the later borrow works.",
+        "q": "What is borrowed, the title or the copy?",
+        "short": "The copy. C1 and C2 are both Clean Code, and each has its own loan.",
+        "senior": "M1 borrows C1 and then C2. M2 cannot borrow C1 while that loan exists. The title string is only printed.",
         "followups": [
           {
-            "q": "What is the fine on day 5?",
-            "a": "0, because 5 is before 8."
+            "q": "What is the due rule?",
+            "a": "Borrow day plus 7."
           },
           {
-            "q": "What is the fine on day 20?",
-            "a": "7, because the second due date is 13."
+            "q": "What is the fine rule?",
+            "a": "max(0, return day - due), one unit per day."
           }
         ],
-        "red": "Do not lend the same copy twice."
+        "red": "Do not lend the title as if it were the object on the shelf."
       },
       {
         "level": "basic",
-        "q": "Who owns the due date?",
-        "short": "The loan, created at borrow time as day + 7.",
-        "senior": "The book does not store the member. The member does not store the book. The map is the source of truth.",
+        "q": "Why is M2 rejected?",
+        "short": "C1 already has a loan. already out C1 is that invariant.",
+        "senior": "The copy is still in the catalogue. The loan is the reason. A missing member or a missing copy would print unknown instead.",
         "followups": [
           {
-            "q": "What if the member id is unknown?",
-            "a": "borrow returns unknown."
+            "q": "When can M2 borrow C1?",
+            "a": "After M1 returns it. The last borrow is M2 on day 11, due 18."
           },
           {
-            "q": "What if the wrong member returns it?",
-            "a": "not borrowed. The loan stays."
+            "q": "Does returning C2 free C1?",
+            "a": "No. Each loan is its own copy."
           }
         ],
-        "red": "Do not store the loan on three objects."
+        "red": "Do not delete the book to mark it out."
       },
       {
         "level": "mid",
-        "q": "Where does a second copy go?",
-        "short": "A copy id, and the loan map moves from the title to the copy.",
-        "senior": "The title can stay as a name. This file has one id and uses it as the copy. Say that limit before you draw a catalogue.",
+        "q": "Why is the fine 2 for C1 and 0 for C2?",
+        "short": "C1 was due on 8 and came back on 10. C2 was due on 9 and came back on 9. The due day is not late.",
+        "senior": "The subtraction is day - due, then max with 0. There is no grace day in this file.",
         "followups": [
           {
-            "q": "Does OCP hold?",
-            "a": "The loan rule can stay. The key of the map changes. That is an edit, and you should say so."
+            "q": "Who owes the fine?",
+            "a": "The member on the loan. The print does not store a balance. It reports the number."
           },
           {
-            "q": "What did you refuse?",
-            "a": "Holds, fines beyond a daily count, and a search screen."
+            "q": "What if they return early?",
+            "a": "Fine 0. The loan is still removed."
           }
         ],
-        "red": "Do not pretend one id is already many copies."
+        "red": "Do not charge a fine for the days the book was allowed to be out."
       },
       {
         "level": "mid",
-        "q": "Is borrow thread-safe?",
-        "short": "No.",
-        "senior": "Two threads can both see the book absent from the map and both put a loan. A lock around borrow and giveBack fixes it. Do not assert which member won.",
+        "q": "Who may return a copy?",
+        "short": "The member on the loan. Another member gets not borrowed.",
+        "senior": "giveBack checks the member before it computes the fine. It does not transfer the loan.",
         "followups": [
           {
-            "q": "What is the invariant?",
-            "a": "A book has at most one loan, and the fine is computed from that loan's due date."
+            "q": "What if the copy was never out?",
+            "a": "not borrowed, because there is no loan."
           },
           {
-            "q": "Is the set of books enough?",
-            "a": "No. The loan map is the occupancy."
+            "q": "Does the title matter at return time?",
+            "a": "No. The copy id is the key."
           }
         ],
-        "red": "Do not say HashMap makes the loan safe."
+        "red": "Do not let the desk clerk clear a loan without the member check, unless you add a staff override and say so."
       },
       {
         "level": "senior",
-        "q": "A capped fine is the new rule. Where does it go?",
-        "short": "In giveBack, or in a Fine policy if you expect more than one formula.",
-        "senior": "Today the formula is max(0, day - due). A cap is a one-line change. A strategy is justified when the interviewer wants two formulas side by side.",
+        "q": "Why is a Title class absent?",
+        "short": "Because the title has no behaviour yet. The copy map stores the name. A class appears when a title has its own rules, such as a fine rate or a reservation policy.",
+        "senior": "Adding an empty Title object would not protect the invariant. The invariant is one open loan per copy.",
         "followups": [
           {
-            "q": "What does the file print for the late return?",
-            "a": "returned B1 fine 7."
+            "q": "What would you add first?",
+            "a": "A borrow limit per member, or a queue. Both are behaviour."
           },
           {
-            "q": "What is an on-time return?",
-            "a": "fine 0."
+            "q": "Where is the name used?",
+            "a": "In the borrow line: borrowed C1 Clean Code due 8."
           }
         ],
-        "red": "Do not build a strategy for a single max."
+        "red": "Do not add classes that only rename a string."
       },
       {
         "level": "senior",
-        "q": "What did days 1 to 56 not teach?",
-        "short": "This loan. There is no library session. The page is the design.",
-        "senior": "The clock is the day argument, so the fine is deterministic. A hidden current date would make fine 7 a fluke.",
+        "q": "What does the lock cover?",
+        "short": "The check that the copy is free and the insert of the loan, and the same for return.",
+        "senior": "The demo is one thread. proveLock prints loan-lock held true. Two desks need this lock or a unique constraint. A HashMap does not provide it.",
         "followups": [
           {
-            "q": "What is the first due date?",
-            "a": "8."
+            "q": "What if you lock only the insert?",
+            "a": "Both desks can pass the containsKey check."
           },
           {
-            "q": "What is the second?",
-            "a": "13."
+            "q": "Is the member map in the same lock?",
+            "a": "Yes, because borrow reads it before inserting the loan."
           }
         ],
-        "red": "Do not read the system clock."
+        "red": "Do not say the single-threaded demo proves the desks are safe. The lock is what you point at."
       },
       {
         "level": "senior",
-        "q": "Return computes the fine and then removes the loan. Why that order?",
-        "short": "If you remove first and then throw, the book is in and the fine is gone.",
-        "senior": "The file computes fine, then removes, then returns the line. It does not persist the fine. Say that. A ledger of fines would be the next class, and it is not here.",
-        "followups": [
-          {
-            "q": "What if giveBack is retried?",
-            "a": "The second call says not borrowed. The caller must not double-charge from this method."
-          },
-          {
-            "q": "Who stores the money?",
-            "a": "Nobody. The return value is the fine."
-          }
-        ],
-        "red": "Do not charge twice on a retry."
-      },
-      {
-        "level": "scenario",
-        "q": "Two members borrow B1 together. What do you want?",
-        "short": "One loan. The other gets already out.",
-        "senior": "The lock covers the contains-check and the put. The printed demo is one member, one thread.",
-        "followups": [
-          {
-            "q": "Does a lock per book work?",
-            "a": "Yes, if giveBack uses the same lock."
-          },
-          {
-            "q": "What did you refuse?",
-            "a": "A branch network."
-          }
-        ],
-        "red": "Do not assert which member got the copy."
-      },
-      {
-        "level": "scenario",
-        "q": "The interviewer asks for a hold queue. What do you say?",
-        "short": "It is not in the file. A queue of members on the title is the next design, and a returned copy would serve the queue before it becomes borrowable.",
-        "senior": "If you add it, the day-20 return no longer leaves the book simply in. Do not describe today's fine line as if a waiting member was notified.",
+        "q": "What is a reservation, and why is it not here?",
+        "short": "A queue of members who want a copy that is out. giveBack would offer it to the head instead of marking it free for anyone.",
+        "senior": "This file marks the copy free by deleting the loan. The next borrow is whoever calls next. The video may show the queue. The output does not.",
         "followups": [
           {
             "q": "Where would the queue live?",
-            "a": "On the title, not on the loan."
+            "a": "On the library, keyed by copy id, beside the loans."
           },
           {
-            "q": "What is the red flag?",
-            "a": "A notification service drawn beside a file that only returns a string."
+            "q": "What must be inside the lock?",
+            "a": "The pop of the queue and the creation of the new loan."
           }
         ],
-        "red": "Do not claim the queue."
+        "red": "Do not describe a wait list as if M2 had been queued."
       },
       {
         "level": "scenario",
-        "q": "Trace the two loans.",
-        "short": "Day 1 to day 8, returned day 5, fine 0. Day 6 to day 13, returned day 20, fine 7.",
-        "senior": "The rejected borrow is the line between them. If the fine is 7 on the first return, you used the wrong due date.",
+        "q": "The interviewer adds a third copy and a limit of one book per member. What fails in the current trace?",
+        "short": "M1 borrows both C1 and C2. A limit of one would reject the second borrow.",
+        "senior": "You count the member's open loans inside borrow, under the lock. The due rule does not change. The expected output changes, and you say so.",
         "followups": [
           {
-            "q": "Which line is already out?",
-            "a": "The second call, on day 2."
+            "q": "Does the fine change?",
+            "a": "No."
           },
           {
-            "q": "Which line is fine 0?",
-            "a": "The return on day 5."
+            "q": "What about two copies returned the same day?",
+            "a": "The count drops in giveBack, still under the lock."
           }
         ],
-        "red": "Do not merge the two loans into one."
+        "red": "Do not enforce the limit only in the UI."
+      },
+      {
+        "level": "scenario",
+        "q": "A book is returned damaged. Where does that go?",
+        "short": "Not in the fine formula, unless you extend it. Damage is a different charge, recorded on the return, with its own amount.",
+        "senior": "The current giveBack only knows days. You would add an argument or a second method and a printed line. You would not hide the damage fee inside max(0, day - due).",
+        "followups": [
+          {
+            "q": "Does the copy stay in the catalogue?",
+            "a": "You decide. A withdrawn copy is removed from copyTitle under the lock, after the loan is closed."
+          },
+          {
+            "q": "Is that in the output?",
+            "a": "No."
+          }
+        ],
+        "red": "Do not overload the late fine."
+      },
+      {
+        "level": "scenario",
+        "q": "The due day is a Sunday and the library is closed. What do you need before coding?",
+        "short": "A calendar, or a statement that days are library days already. This file treats the int as the rule. It does not know weekends.",
+        "senior": "If they want the next open day, you inject a function from day to due day. You do not call the real clock and you do not hard-code a Sunday.",
+        "followups": [
+          {
+            "q": "What stays the same?",
+            "a": "One loan per copy, and the member check."
+          },
+          {
+            "q": "What must the test pass?",
+            "a": "A day you call Sunday, and the due day you claim."
+          }
+        ],
+        "red": "Do not add a weekend table you cannot explain."
       }
     ],
     "revision": [
-      "One copy, one member, a 7-day loan.",
-      "A second borrow is rejected until the return.",
-      "Fine is max(0, day - due). The late one is 7.",
-      "The day is an argument, not the wall clock.",
-      "No hold queue and no second copy.",
-      "No lock around borrow."
+      "A title has copies. Loans are keyed by copy id.",
+      "Due is borrow day plus 7. Fine is days late, and the due day costs 0.",
+      "C1 comes back on day 10 with fine 2. C2 comes back on day 9 with fine 0.",
+      "The same member can borrow two copies. Another member cannot take a copy that is out.",
+      "One lock covers borrow and giveBack.",
+      "There is no reservation queue in this file.",
+      "The day number is an argument."
     ],
-    "prompt": "Teach me the library slice in LldLibrary.java. Trace both loans and both fines. Say what a hold queue would change and that it is not in the file. Quiz me one question at a time. Do not call an API.",
+    "prompt": "Teach me the library in LldLibrary.java. Explain copy versus title, the due rule, and the fine. Use the printed lines. Quiz me one question at a time. Do not call an API.",
     "docs": [
       {
-        "title": "Java Language Specification 21, Chapter 8 (Classes)",
-        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html"
+        "title": "java.util.HashMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+      },
+      {
+        "title": "Java Language Specification 21, chapter 17 (Threads and Locks)",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html"
       }
     ],
     "videos": [
@@ -2886,293 +3665,369 @@ export const topicPagesLldMachines = {
         "title": "Library Management System LLD | System Design Interview (Step-by-Step UML + Code)",
         "url": "https://www.youtube.com/watch?v=diaZDSR5N7g",
         "minutes": 13,
-        "focus": "A library LLD with a class diagram. This page is one copy and a daily fine. If the video adds a hold queue or many copies, that is beyond the file."
+        "focus": "A library LLD with a class diagram. This page separates a title from its copies, borrows one copy, and charges one unit per late day. A hold queue is not in the output."
       }
     ],
     "code": {
       "file": "notes/java-examples/LldLibrary.java",
       "run": "java notes/java-examples/LldLibrary.java",
-      "text": "/**\n * Library: one copy, one member, borrow and return. A second borrow is rejected. Fine is zero when returned on time.\n * Not thread-safe.\n * Run: java notes/java-examples/LldLibrary.java\n * Java Language Specification 21: https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html\n */\npublic class LldLibrary {\n    public static void main(String[] args) {\n        Library library = new Library();\n        library.addBook(\"B1\");\n        library.addMember(\"M1\");\n        System.out.println(library.borrow(\"B1\", \"M1\", 1));\n        System.out.println(library.borrow(\"B1\", \"M1\", 2));\n        System.out.println(library.giveBack(\"B1\", \"M1\", 5));\n        System.out.println(library.borrow(\"B1\", \"M1\", 6));\n        System.out.println(library.giveBack(\"B1\", \"M1\", 20));\n    }\n}\n\nfinal class Library {\n    private final java.util.Set<String> books = new java.util.HashSet<>();\n    private final java.util.Set<String> members = new java.util.HashSet<>();\n    private final java.util.Map<String, Loan> loans = new java.util.HashMap<>();\n\n    void addBook(String id) { books.add(id); }\n    void addMember(String id) { members.add(id); }\n\n    String borrow(String book, String member, int day) {\n        if (!books.contains(book) || !members.contains(member)) return \"unknown\";\n        if (loans.containsKey(book)) return \"already out \" + book;\n        loans.put(book, new Loan(member, day + 7));\n        return \"borrowed \" + book + \" due \" + (day + 7);\n    }\n\n    String giveBack(String book, String member, int day) {\n        Loan loan = loans.get(book);\n        if (loan == null || !loan.member.equals(member)) return \"not borrowed \" + book;\n        int fine = Math.max(0, day - loan.due);\n        loans.remove(book);\n        return \"returned \" + book + \" fine \" + fine;\n    }\n\n    static final class Loan {\n        final String member;\n        final int due;\n        Loan(String member, int due) { this.member = member; this.due = due; }\n    }\n}\n",
-      "expected": "borrowed B1 due 8\nalready out B1\nreturned B1 fine 0\nborrowed B1 due 13\nreturned B1 fine 7"
+      "text": "/**\n * A title has copies. A member borrows one copy. Due is borrow day + 7. Fine is one unit per late day.\n * borrow and giveBack share one lock. main is one thread and calls proveLock.\n * Run: java notes/java-examples/LldLibrary.java\n * java.util.HashMap: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html\n */\nimport java.util.HashMap;\nimport java.util.Map;\n\npublic class LldLibrary {\n    public static void main(String[] args) {\n        Library library = new Library();\n        library.addTitle(\"Clean Code\");\n        library.addCopy(\"Clean Code\", \"C1\");\n        library.addCopy(\"Clean Code\", \"C2\");\n        library.addMember(\"M1\");\n        library.addMember(\"M2\");\n        System.out.println(library.borrow(\"C1\", \"M1\", 1));\n        System.out.println(library.borrow(\"C1\", \"M2\", 2));\n        System.out.println(library.borrow(\"C2\", \"M1\", 2));\n        System.out.println(library.giveBack(\"C1\", \"M1\", 10));\n        System.out.println(library.giveBack(\"C2\", \"M1\", 9));\n        System.out.println(library.borrow(\"C1\", \"M2\", 11));\n        System.out.println(library.proveLock());\n    }\n}\n\nfinal class Library {\n    private final Map<String, String> copyTitle = new HashMap<>();\n    private final Map<String, Loan> loans = new HashMap<>();\n    private final Map<String, Boolean> members = new HashMap<>();\n    private final Object lock = new Object();\n\n    void addTitle(String title) { copyTitle.putIfAbsent(\"title:\" + title, title); }\n    void addCopy(String title, String copyId) { copyTitle.put(copyId, title); }\n    void addMember(String id) { members.put(id, true); }\n\n    String borrow(String copyId, String member, int day) {\n        synchronized (lock) {\n            if (!copyTitle.containsKey(copyId) || !members.containsKey(member)) return \"unknown\";\n            if (loans.containsKey(copyId)) return \"already out \" + copyId;\n            int due = day + 7;\n            loans.put(copyId, new Loan(member, due));\n            return \"borrowed \" + copyId + \" \" + copyTitle.get(copyId) + \" due \" + due;\n        }\n    }\n\n    String giveBack(String copyId, String member, int day) {\n        synchronized (lock) {\n            Loan loan = loans.get(copyId);\n            if (loan == null || !loan.member.equals(member)) return \"not borrowed \" + copyId;\n            int late = Math.max(0, day - loan.due);\n            loans.remove(copyId);\n            return \"returned \" + copyId + \" fine \" + late;\n        }\n    }\n\n    String proveLock() {\n        synchronized (lock) { return \"loan-lock held \" + Thread.holdsLock(lock); }\n    }\n\n    static final class Loan {\n        final String member;\n        final int due;\n        Loan(String member, int due) { this.member = member; this.due = due; }\n    }\n}",
+      "expected": "borrowed C1 Clean Code due 8\nalready out C1\nborrowed C2 Clean Code due 9\nreturned C1 fine 2\nreturned C2 fine 0\nborrowed C1 Clean Code due 18\nloan-lock held true"
     }
   },
   "lld-logger": {
-    "why": "A logger LLD is a level gate and a chain of appenders. A senior answer says which line is dropped before any appender runs, and does not claim the appenders are thread-safe.",
+    "why": "A logger round is about what is dropped and who still sees the line. A senior answer has a level floor, more than one appender, and a filter that can drop a line the others keep. The JDK cousin is java.lang.System.Logger, and this file is not that class.",
     "sections": [
       {
-        "id": "requirements",
-        "title": "What this slice decided",
+        "id": "clarify",
+        "title": "Clarify",
         "paragraphs": [
-          "The floor is INFO. DEBUG is dropped. INFO and ERROR are written. The chain is a memory appender and then a console appender. There is no file, no rotation, and no network.",
-          "The level test happens once, in Log.write, before the chain. Appenders do not re-check the level."
+          "Ask which levels exist, what the floor is, and whether every appender sees the same lines. This file has DEBUG, INFO and ERROR. The floor is INFO, so DEBUG is dropped before any appender runs. INFO and ERROR go to a memory appender, a console appender, and an error-only appender.",
+          "The error-only appender drops INFO and keeps ERROR. There is no file, no rotation, and no network appender. The format is the level, a space, and the message."
+        ]
+      },
+      {
+        "id": "entities",
+        "title": "Entities and responsibilities",
+        "paragraphs": [
+          "Log owns the floor and the list of appenders. It is the only place that compares the level with the floor. An appender owns what it does with a line that was not dropped.",
+          "ErrorOnlyAppender owns a second filter. It is not a second logger. MemoryAppender and ConsoleAppender do not look at the level, so they keep both INFO and ERROR. That split is the point.",
+          "Log formats the line once, before any appender sees it, so the sinks cannot disagree about the text."
+        ]
+      },
+      {
+        "id": "classes",
+        "title": "Class design",
+        "paragraphs": [
+          "Log has Appenders. MemoryAppender, ConsoleAppender and ErrorOnlyAppender implement Appender. There is no chain of next pointers in this version. The list is the simple form: every appender that should see the line is in the array, and a filter inside an appender can still refuse.",
+          "write is synchronized on the log lock, so a line cannot be torn across appenders by another thread. The demo is one thread."
         ]
       },
       {
         "id": "walk",
         "title": "Walk that matches the output",
         "paragraphs": [
-          "hidden is not printed. booked prints a console line and is stored. down prints a console line and is stored. The last line is the memory buffer: mem INFO booked|mem ERROR down.",
-          "Two threads can interleave the buffer and the console. The file has no lock. The demo is one thread so the lines are exact."
+          "DEBUG hidden is dropped. Nothing prints it. INFO booked is written by all three appenders, and the error-only one ignores it. ERROR down is written by all three, and the error-only one keeps it.",
+          "The console lines appear as the log walks the array: console INFO booked, then console ERROR down. The memory line is mem INFO booked|mem ERROR down. The error-only line is err ERROR down. log-lock held true follows. hidden is absent."
+        ]
+      },
+      {
+        "id": "hard",
+        "title": "The hard part",
+        "paragraphs": [
+          "The hard part is two filters that are not the same. The floor protects every appender. The error-only appender protects itself. If you put the ERROR check in Log.write, the console would also lose INFO, and the trace would be wrong.",
+          "Order is the other part. Appenders run in constructor order, inside the lock. A formatter belongs in one place if you add it. This file formats in Log.write, so the appenders cannot disagree about the text.",
+          "System.Logger is the JDK's own logging facade, with its own Level. This class does not implement that interface. Mention it so you are not pretending the platform has no logger."
+        ]
+      },
+      {
+        "id": "concurrency",
+        "title": "Concurrency",
+        "paragraphs": [
+          "The demo is one thread. write takes the log lock for the floor check and for every appender. Two threads cannot interleave halves of a line inside this method. proveLock prints log-lock held true.",
+          "A console that blocks will hold the lock. A production logger often queues. This file does not have a queue, and it does not claim one. The safe version you can point at is the synchronized write.",
+          "Two Log instances would not share this lock. Their console lines could interleave. The demo has one Log."
+        ]
+      },
+      {
+        "id": "extensions",
+        "title": "Extensions an interviewer often adds",
+        "paragraphs": [
+          "A file appender is another Appender. Rotation is state on that appender, with a size limit, not a change to the floor. A filter by logger name is a second argument write does not have yet.",
+          "Async logging is a queue in front of the appenders, and then the lock moves to the consumer. You say the caller's write returns after the enqueue. You do not add the queue in this trace.",
+          "The video may show files and rotation. Those lines are not in this output."
         ]
       }
     ],
-    "visual": "DEBUG is dropped. INFO and ERROR hit the console and then show up together in the memory buffer.",
+    "visual": "DEBUG dies at the floor. INFO reaches memory and the console, and dies inside the error-only appender. ERROR reaches all three.",
     "diagram": {
       "kind": "class",
+      "title": "The log filters by floor. One appender filters again.",
       "boxes": [
         {
           "name": "Log",
           "fields": [
             "floor",
-            "appender"
+            "appenders",
+            "lock"
           ],
           "methods": [
             "write(level, message)"
           ]
         },
         {
+          "name": "«interface» Appender",
+          "fields": [],
+          "methods": [
+            "write(level, line)"
+          ]
+        },
+        {
           "name": "MemoryAppender",
           "fields": [
-            "buffer",
-            "next"
+            "buffer"
           ],
           "methods": [
-            "write(line)"
+            "write"
           ]
         },
         {
           "name": "ConsoleAppender",
+          "fields": [],
+          "methods": [
+            "write"
+          ]
+        },
+        {
+          "name": "ErrorOnlyAppender",
           "fields": [
-            "next"
+            "buffer"
           ],
           "methods": [
-            "write(line)"
+            "write drops non-ERROR"
           ]
         }
+      ],
+      "relations": [
+        "Log has Appenders",
+        "MemoryAppender implements Appender",
+        "ConsoleAppender implements Appender",
+        "ErrorOnlyAppender implements Appender"
       ]
     },
     "sequence": {
       "kind": "sequence",
       "steps": [
         "Caller -> Log: write(DEBUG, hidden)",
+        "Log --> Caller: dropped",
         "Caller -> Log: write(INFO, booked)",
-        "Log -> MemoryAppender: INFO booked",
-        "MemoryAppender -> ConsoleAppender: INFO booked",
-        "ConsoleAppender --> Caller: console INFO booked"
+        "Log -> ConsoleAppender: INFO booked",
+        "Log -> ErrorOnlyAppender: dropped",
+        "Caller -> Log: write(ERROR, down)",
+        "Log -> ErrorOnlyAppender: ERROR down"
       ]
     },
     "mistakes": [
-      "Filtering inside every appender, so they can disagree.",
-      "A logger called a singleton when the file constructs one and passes it.",
-      "A claim that the console and the buffer cannot tear."
+      "Dropping INFO inside Log.write because one appender wanted only errors.",
+      "Letting each appender format its own text, so the files disagree.",
+      "Claiming this class is System.Logger.",
+      "Adding a queue and still describing the console as synchronous without saying so."
     ],
     "failures": [
-      "A DEBUG line that still reaches a remote appender because the filter was only on the console one.",
-      "Two threads appending to the StringBuilder without a lock, so the buffer tears."
+      "Two threads whose halves of a line mix because the lock stopped before the appender.",
+      "A DEBUG line that reaches disk because the floor was checked only in one appender.",
+      "An error-only filter implemented by removing the console from the list, so operators lose INFO entirely."
     ],
     "tradeoffs": [
       {
-        "choice": "Filter at the logger",
-        "use": "Every appender sees the same decision.",
-        "avoid": "One appender must store DEBUG while another shows INFO. Then the filter is per appender, and you say so.",
-        "alternative": "A threshold on the appender."
+        "choice": "Floor on the logger, filter on one appender",
+        "use": "Most lines should skip DEBUG, and one sink still wants only ERROR.",
+        "avoid": "Every sink wants a different floor. Then each appender has a floor, and the logger floor is the cheapest early drop.",
+        "alternative": "A floor on each appender."
       },
       {
-        "choice": "Chain of appenders",
-        "use": "You add a destination without editing the logger.",
-        "avoid": "There is one destination. A single appender is enough.",
-        "alternative": "One MemoryAppender, if you have no console."
+        "choice": "A list, not a linked chain",
+        "use": "Every sink sees the line unless it filters.",
+        "avoid": "A sink must be able to stop the rest. Then you want a chain that can return stop, and you say so.",
+        "alternative": "The earlier Checker-style chain, which this logger does not use."
+      },
+      {
+        "choice": "Synchronous write",
+        "use": "The trace is ordered and the lock is obvious.",
+        "avoid": "The console or the file is slow enough to stall the request.",
+        "alternative": "A bounded queue, with a stated policy when it is full."
       }
     ],
     "questions": [
       {
         "level": "basic",
-        "q": "Why is hidden missing?",
-        "short": "DEBUG is below INFO, so write returns before the chain.",
-        "senior": "booked and down pass. The console lines come first, then the memory line, because each append prints before the next write returns, and the buffer is printed at the end.",
+        "q": "Why does hidden not appear?",
+        "short": "Because DEBUG is below the INFO floor, and Log.write returns before any appender.",
+        "senior": "The floor is the first filter. The error-only appender is the second, and it never sees hidden.",
         "followups": [
           {
-            "q": "What is the order rule?",
-            "a": "ordinal of the enum. DEBUG, then INFO, then ERROR."
+            "q": "What levels exist?",
+            "a": "DEBUG, INFO, ERROR, in that order."
           },
           {
-            "q": "Who filters?",
-            "a": "Log.write, not the appender."
+            "q": "Who prints the console lines?",
+            "a": "ConsoleAppender, for the lines that pass the floor."
           }
         ],
-        "red": "Do not filter in one appender and not the other unless that is the requirement."
+        "red": "Do not filter DEBUG only in the console and think the memory buffer is safe."
       },
       {
         "level": "basic",
-        "q": "What is the chain?",
-        "short": "MemoryAppender holds a ConsoleAppender. Both write the line.",
-        "senior": "The memory text is mem INFO booked|mem ERROR down. The console printed the same two lines as they happened.",
+        "q": "Why does the error-only appender miss booked?",
+        "short": "Because it drops every level that is not ERROR, after the logger has already accepted the line.",
+        "senior": "INFO booked is in the memory buffer and on the console. err ERROR down is the only error-only line.",
         "followups": [
           {
-            "q": "Is this a Chain of Responsibility that stops?",
-            "a": "No. Every appender in this chain writes, then forwards. A stopping chain would be a different requirement."
+            "q": "Does the console miss INFO?",
+            "a": "No."
           },
           {
-            "q": "What did you refuse?",
-            "a": "Files, rotation, and a network shipper."
+            "q": "Where is the check?",
+            "a": "Inside ErrorOnlyAppender.write, not in Log.write."
           }
         ],
-        "red": "Do not say the first appender consumes the event."
+        "red": "Do not put that check in the logger if the console should still see INFO."
       },
       {
         "level": "mid",
-        "q": "Where does a new appender go?",
-        "short": "A new class, linked as next. Log.write does not change.",
-        "senior": "That is the extension. A filter change is a different edit, on the floor.",
+        "q": "What is the order of the sinks?",
+        "short": "The order of the varargs: memory, console, error-only.",
+        "senior": "The console lines appear as each INFO or ERROR is visited, before the buffers are printed at the end. That is why both console lines come before the mem line in the output.",
         "followups": [
           {
-            "q": "What is the floor today?",
-            "a": "INFO."
+            "q": "Is the memory buffer a console?",
+            "a": "No. It is printed once, at the end, by main."
           },
           {
-            "q": "Can you construct the logger without a singleton?",
-            "a": "Yes. main does. A singleton logger is optional and usually a bad global."
+            "q": "Can two appenders disagree on the text?",
+            "a": "Not in this file. Log formats the line once."
           }
         ],
-        "red": "Do not make the logger a singleton to look official."
+        "red": "Do not assume the buffer is flushed per line."
       },
       {
         "level": "mid",
-        "q": "Is write thread-safe?",
-        "short": "No. The StringBuilder and the console can interleave.",
-        "senior": "A lock around append, or a queue to one writer thread, is the production shape. This file does neither. The printed lines are one thread.",
+        "q": "How is this different from System.Logger?",
+        "short": "System.Logger is the JDK facade, with its own Level and its own binding. This Log class does not implement it.",
+        "senior": "You mention it so the interviewer knows you have seen the platform. You still write this one when they want the floor and the appenders on the board.",
         "followups": [
           {
-            "q": "Does the level check need the lock?",
-            "a": "The floor does not change. The buffer does."
+            "q": "Does this file call System.getLogger?",
+            "a": "No."
           },
           {
-            "q": "What would you assert?",
-            "a": "That the buffer, under one lock, contains both lines, not a character-level schedule."
+            "q": "What would a binding do?",
+            "a": "Choose the real sinks. That is outside this class."
           }
         ],
-        "red": "Do not say StringBuilder is thread-safe."
+        "red": "Do not say Java has no logging API."
       },
       {
         "level": "senior",
-        "q": "Why is the enum order the level?",
-        "short": "ordinal is the severity in this file. A bigger ordinal is a more severe line.",
-        "senior": "If you reorder the enum you change the filter. A serious logger uses an explicit number. Say that the file relies on declaration order.",
+        "q": "When would you switch from a list to a chain?",
+        "short": "When one appender must stop the others, not merely ignore the line itself.",
+        "senior": "Today the error-only appender ignores INFO and the console still prints it. A chain that returns stop would be the wrong tool for that requirement. It is the right tool for a firewall-style filter.",
         "followups": [
           {
-            "q": "What is dropped?",
-            "a": "DEBUG hidden."
+            "q": "Where is that chain in this repo?",
+            "a": "On the behavioural page, in Checker. Not in this logger."
           },
           {
-            "q": "What is kept?",
-            "a": "INFO booked and ERROR down."
+            "q": "What is the cost of the list?",
+            "a": "Every appender is called unless the floor already returned."
           }
         ],
-        "red": "Do not sort the enum and assume the filter survived."
+        "red": "Do not call a list a chain of responsibility if nobody can stop the rest."
       },
       {
         "level": "senior",
-        "q": "How is this not the behavioural chain page?",
-        "short": "That chain stops at the first failure. This chain always forwards after writing.",
-        "senior": "The structure is similar. The rule is different. Say which one you are in.",
+        "q": "What does the lock cover, and what does it cost?",
+        "short": "The floor check and every appender for that line. A slow appender holds the lock.",
+        "senior": "The demo is one thread. proveLock prints log-lock held true. The extension, when the console is slow, is a queue. It is not in the output.",
         "followups": [
           {
-            "q": "What would a stopping logger mean?",
-            "a": "An appender that handles the line and does not pass it on. This file does not."
+            "q": "What if you lock per appender only?",
+            "a": "The floor and the set of appenders can still tear, and the line order across appenders can invert."
           },
           {
-            "q": "What is the JDK cousin?",
-            "a": "java.lang.System.Logger. This class is not that API."
+            "q": "What is a full queue?",
+            "a": "A policy you must state: block, drop, or drop DEBUG first. Not chosen here."
           }
         ],
-        "red": "Do not cite System.Logger as if these methods were it."
+        "red": "Do not say synchronous logging is free."
       },
       {
         "level": "senior",
-        "q": "The memory appender is also the head. Why does the console still run?",
-        "short": "MemoryAppender.write stores the line and then calls the next appender.",
-        "senior": "If you forget the forward, the console lines disappear and the test fails. The program prints both.",
+        "q": "Where would rotation live?",
+        "short": "On a file appender, beside its stream, with a size or a date. Not on Log, and not as another level.",
+        "senior": "This file has no file. Adding rotation does not change the floor. The video may already show it. The printed lines do not.",
         "followups": [
           {
-            "q": "What is the separator?",
-            "a": "A vertical bar between memory records."
+            "q": "What must stay deterministic?",
+            "a": "The test. You inject a clock or a size, you do not depend on the real date."
           },
           {
-            "q": "What is not in the buffer?",
-            "a": "The DEBUG line, and the word console."
+            "q": "Does memory need rotation?",
+            "a": "No. It is a teaching buffer."
           }
         ],
-        "red": "Do not drop the next pointer."
+        "red": "Do not rotate inside write by deleting the message."
       },
       {
         "level": "scenario",
-        "q": "Two threads log INFO. What do you want?",
-        "short": "Both messages present, and no torn characters, if you promised a lock.",
-        "senior": "Without a lock you cannot promise the bar-separated text. Do not assert an interleaving. The single-thread buffer is the contract of this file.",
+        "q": "The interviewer wants DEBUG in the memory buffer and nowhere else, during one incident. What do you change?",
+        "short": "Not the global floor, if the console must stay quiet. You give the memory appender a lower floor than the logger, and you let the logger's floor drop only if you accept the cost.",
+        "senior": "The smallest design change is a floor on the appender, checked after the logger floor. If the logger floor stays at INFO, DEBUG never arrives. So the logger floor has to drop, and the console filter has to reject DEBUG. Say both.",
         "followups": [
           {
-            "q": "Where is the lock?",
-            "a": "Not in the file. Around Appender.append, or on a queue."
+            "q": "Is that the current code?",
+            "a": "No. DEBUG dies for everyone."
           },
           {
-            "q": "What did you refuse?",
-            "a": "A disk and a rotation policy."
+            "q": "What is the trap?",
+            "a": "Lowering the floor and forgetting the console now logs secrets that lived in DEBUG."
           }
         ],
-        "red": "Do not print a race as the expected output."
+        "red": "Do not lower the floor with no per-appender filter and call the console unchanged."
       },
       {
         "level": "scenario",
-        "q": "The interviewer wants DEBUG in the buffer and INFO on the console. What changes?",
-        "short": "The floor moves onto the appender. The logger would pass DEBUG through, and each appender would decide.",
-        "senior": "That is a different design. Today's floor is on the logger, so the buffer and the console agree.",
+        "q": "write throws in the console appender. What has already happened?",
+        "short": "The memory appender has already taken the line, because it is first. The error-only appender has not.",
+        "senior": "You should say whether write is all-or-nothing. Today it is not. A senior either documents that or catches per appender and continues. This file lets the exception escape.",
         "followups": [
           {
-            "q": "Is that OCP?",
-            "a": "A threshold field on the appender is the extension. The current file does not have it."
+            "q": "Does the lock release?",
+            "a": "Yes, when the synchronized method exits, including by exception."
           },
           {
-            "q": "What is the red flag?",
-            "a": "Two filters that you cannot describe."
+            "q": "Is that in the output?",
+            "a": "No. The demo does not throw."
           }
         ],
-        "red": "Do not claim per-appender filters."
+        "red": "Do not claim every sink is transactional."
       },
       {
         "level": "scenario",
-        "q": "Trace one INFO write.",
-        "short": "Log.write sees INFO is at least INFO. Memory stores mem INFO booked. Console prints console INFO booked. Later the buffer is printed.",
-        "senior": "ERROR does the same with down. DEBUG never enters. If you say the console prints hidden, you missed the floor.",
+        "q": "Two requests log ERROR at once. What must be true of the memory buffer?",
+        "short": "Each line is intact, and lines are not spliced. The lock gives you that for this class.",
+        "senior": "You do not get a global order across processes. You get mutual exclusion inside one Log. The demo does not start the second thread. The guarantee you state is the synchronized write.",
         "followups": [
           {
-            "q": "How many console lines?",
-            "a": "Two."
+            "q": "What about the console?",
+            "a": "Its write is inside the same lock, so the two console lines are not spliced by this class. The console's own thread-safety is a separate question."
           },
           {
-            "q": "What is the last line?",
-            "a": "mem INFO booked|mem ERROR down."
+            "q": "What if two Log instances exist?",
+            "a": "They do not share a lock. Their lines can interleave on System.out."
           }
         ],
-        "red": "Do not reorder the filter and the chain."
+        "red": "Do not promise a total order you did not code."
       }
     ],
     "revision": [
-      "Floor INFO. DEBUG is dropped before the chain.",
-      "INFO and ERROR go to memory and then the console.",
-      "The chain always forwards. It does not stop at the first appender.",
-      "The buffer is mem INFO booked|mem ERROR down.",
-      "Not a singleton and not System.Logger.",
-      "No lock. The demo is one thread."
+      "The floor is INFO. DEBUG hidden is dropped for every appender.",
+      "INFO goes to memory and the console, not to the error-only sink.",
+      "ERROR goes to all three. The error-only line is err ERROR down.",
+      "The logger formats the line once.",
+      "This is not java.lang.System.Logger.",
+      "write is synchronized. A slow appender holds that lock. There is no queue.",
+      "A list is not a chain unless a sink can stop the rest."
     ],
-    "prompt": "Teach me the logger in LldLogger.java. Explain the floor, the two console lines, and the memory buffer. Separate it from a chain that stops. Quiz me one question at a time. Do not call an API.",
+    "prompt": "Teach me the logger in LldLogger.java. Explain the INFO floor, the three appenders, and why ErrorOnlyAppender is not the logger's floor. Quiz me one question at a time. Do not call an API.",
     "docs": [
       {
-        "title": "Java Language Specification 21, Chapter 8 (Classes)",
-        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html"
+        "title": "java.lang.System.Logger",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/System.Logger.html"
       },
       {
-        "title": "System.Logger",
-        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/System.Logger.html"
+        "title": "Java Language Specification 21, chapter 17 (Threads and Locks)",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html"
       }
     ],
     "videos": [
@@ -3183,53 +4038,109 @@ export const topicPagesLldMachines = {
         "title": "L03: Logging Framework| Low Level Design",
         "url": "https://www.youtube.com/watch?v=_GdGuYpZmEg",
         "minutes": 66,
-        "focus": "A logging-framework LLD. This page is the INFO floor and two appenders. The video may add files and rotation; those are not in the output."
+        "focus": "A logging-framework LLD. This page has an INFO floor, a memory appender, a console appender, and an error-only filter. It does not rotate files. The JDK facade is System.Logger, which this class does not implement."
       }
     ],
     "code": {
       "file": "notes/java-examples/LldLogger.java",
       "run": "java notes/java-examples/LldLogger.java",
-      "text": "/**\n * Logger: level gate, then a chain of appenders. DEBUG is dropped before any appender runs.\n * Not thread-safe. Two threads can interleave lines. A real logger locks the append or uses a queue.\n * Run: java notes/java-examples/LldLogger.java\n * java.lang.System.Logger is the JDK cousin, not this class: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/System.Logger.html\n */\npublic class LldLogger {\n    public static void main(String[] args) {\n        MemoryAppender memory = new MemoryAppender(new ConsoleAppender(null));\n        Log log = new Log(Level.INFO, memory);\n        log.write(Level.DEBUG, \"hidden\");\n        log.write(Level.INFO, \"booked\");\n        log.write(Level.ERROR, \"down\");\n        System.out.println(memory.text());\n    }\n}\n\nenum Level { DEBUG, INFO, ERROR }\n\nabstract class Appender {\n    private final Appender next;\n    Appender(Appender next) { this.next = next; }\n    final void append(String line) {\n        write(line);\n        if (next != null) next.append(line);\n    }\n    abstract void write(String line);\n}\n\nfinal class MemoryAppender extends Appender {\n    private final StringBuilder out = new StringBuilder();\n    MemoryAppender(Appender next) { super(next); }\n    void write(String line) {\n        if (out.length() > 0) out.append('|');\n        out.append(\"mem \").append(line);\n    }\n    String text() { return out.toString(); }\n}\n\nfinal class ConsoleAppender extends Appender {\n    ConsoleAppender(Appender next) { super(next); }\n    void write(String line) { System.out.println(\"console \" + line); }\n}\n\nfinal class Log {\n    private final Level floor;\n    private final Appender appender;\n    Log(Level floor, Appender appender) { this.floor = floor; this.appender = appender; }\n    void write(Level level, String message) {\n        if (level.ordinal() < floor.ordinal()) return;\n        appender.append(level + \" \" + message);\n    }\n}\n",
-      "expected": "console INFO booked\nconsole ERROR down\nmem INFO booked|mem ERROR down"
+      "text": "/**\n * A level floor drops DEBUG. INFO and ERROR go to a memory appender and a console appender.\n * An error-only appender drops INFO. write is synchronized. main is one thread and calls proveLock.\n * Run: java notes/java-examples/LldLogger.java\n * java.lang.System.Logger: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/System.Logger.html\n */\npublic class LldLogger {\n    public static void main(String[] args) {\n        MemoryAppender memory = new MemoryAppender();\n        ErrorOnlyAppender errors = new ErrorOnlyAppender();\n        Log log = new Log(Level.INFO, memory, new ConsoleAppender(), errors);\n        log.write(Level.DEBUG, \"hidden\");\n        log.write(Level.INFO, \"booked\");\n        log.write(Level.ERROR, \"down\");\n        System.out.println(memory.text());\n        System.out.println(errors.text());\n        System.out.println(log.proveLock());\n    }\n}\n\nenum Level { DEBUG, INFO, ERROR }\n\ninterface Appender { void write(Level level, String line); }\n\nfinal class MemoryAppender implements Appender {\n    private final StringBuilder out = new StringBuilder();\n    public void write(Level level, String line) {\n        if (out.length() > 0) out.append('|');\n        out.append(\"mem \").append(line);\n    }\n    String text() { return out.toString(); }\n}\n\nfinal class ConsoleAppender implements Appender {\n    public void write(Level level, String line) { System.out.println(\"console \" + line); }\n}\n\nfinal class ErrorOnlyAppender implements Appender {\n    private final StringBuilder out = new StringBuilder();\n    public void write(Level level, String line) {\n        if (level != Level.ERROR) return;\n        if (out.length() > 0) out.append('|');\n        out.append(\"err \").append(line);\n    }\n    String text() { return out.toString(); }\n}\n\nfinal class Log {\n    private final Level floor;\n    private final Appender[] appenders;\n    private final Object lock = new Object();\n\n    Log(Level floor, Appender... appenders) {\n        this.floor = floor;\n        this.appenders = appenders;\n    }\n\n    void write(Level level, String message) {\n        synchronized (lock) {\n            if (level.ordinal() < floor.ordinal()) return;\n            String line = level + \" \" + message;\n            for (Appender appender : appenders) appender.write(level, line);\n        }\n    }\n\n    String proveLock() {\n        synchronized (lock) { return \"log-lock held \" + Thread.holdsLock(lock); }\n    }\n}",
+      "expected": "console INFO booked\nconsole ERROR down\nmem INFO booked|mem ERROR down\nerr ERROR down\nlog-lock held true"
     }
   },
   "lld-notification": {
-    "why": "A notification LLD is a channel interface and a retry policy. The seat does not send mail. Day 8 only said that. A senior answer shows one failure that a retry saves, one success, and one channel that stays down.",
+    "why": "A notification round is about the channel behind the message, and what you do when the channel fails once. A senior answer has one interface, a concrete email, SMS and push, a single retry, and a failed result that does not pretend the message was sent.",
     "sections": [
       {
-        "id": "requirements",
-        "title": "What this slice decided",
+        "id": "clarify",
+        "title": "Clarify",
         "paragraphs": [
-          "Three channels: email that fails once then succeeds, sms that succeeds, and push that always fails. The dispatcher tries, and if that fails it tries once more. There is no queue, no template engine, and no seat object.",
-          "Day 8 said the seat should not know how mail is sent. This file is that split. The seat is not in the program."
+          "Ask which channels, how many retries, and whether a failure is queued. This file has email, SMS and push. The dispatcher tries once, and if that fails it tries exactly once more. A second failure returns failed. There is no queue, no dead-letter store, and no backoff sleep.",
+          "The body is the string on the notification. The channel does not know about seats. Day 8 only said a seat should not send its own mail. This file is that split."
+        ]
+      },
+      {
+        "id": "entities",
+        "title": "Entities and responsibilities",
+        "paragraphs": [
+          "Notification owns the body and the channel it will use. Email, Sms and Push are the three types. Channel owns deliver. EmailChannel fails a fixed number of times and then succeeds. SmsChannel succeeds. PushChannel fails when it was constructed as down.",
+          "Dispatcher owns the retry count. A channel does not retry itself. That keeps 'how many attempts' in one place. The channel only answers whether this attempt worked."
+        ]
+      },
+      {
+        "id": "classes",
+        "title": "Class design",
+        "paragraphs": [
+          "Dispatcher has no list of channels. The caller passes a Notification, and the notification points at its Channel. EmailChannel, SmsChannel and PushChannel implement Channel.",
+          "send is synchronized. The demo is one thread. A queue would be a new type in front of send, and this main does not have one.",
+          "SmsChannel is the third implementation. It has no failure counter because it always delivers. PushChannel is down for the whole run, so both of its attempts fail."
         ]
       },
       {
         "id": "walk",
         "title": "Walk that matches the output",
         "paragraphs": [
-          "Email fails the first deliver and succeeds the second, so the line is email sent on retry. SMS succeeds the first time. Push fails both times.",
-          "deliver is not thread-safe on the email channel, because the remaining failure count is a plain int. The demo is one thread."
+          "Email is constructed with one failure left. The first deliver returns false and consumes that failure. The retry returns true. The line is email sent on retry.",
+          "SMS delivers the first time. The line is sms sent. Push is constructed down, so both attempts return false. The line is push failed. send-lock held true follows.",
+          "There is no fourth attempt and no stored failed message.",
+          "There is no fourth attempt. Push stops after the single retry, and the failed message is not stored."
+        ]
+      },
+      {
+        "id": "hard",
+        "title": "The hard part",
+        "paragraphs": [
+          "The hard part is the failure path, not the interface. A retry that calls deliver again on the same channel object is correct only if the channel remembers that the first failure was consumed. EmailChannel decrements failuresLeft. PushChannel is simply down, so the retry is also false, and the dispatcher stops.",
+          "The seat, or any other caller, must not branch on email versus SMS. It builds a notification or it asks the dispatcher. The channel name is for the log line, not for a switch in the seat.",
+          "One retry is the whole policy. Backoff, jitter and a dead letter are the production version. They are not hiding in this method."
+        ]
+      },
+      {
+        "id": "concurrency",
+        "title": "Concurrency",
+        "paragraphs": [
+          "The demo is one thread. send holds the dispatcher lock across both attempts. proveLock prints send-lock held true.",
+          "A slow channel holds that lock. The extension is to send outside the lock, or to enqueue. If you enqueue, the retry moves to the worker. This file keeps the retry in send so the three lines stay in order. It does not start a worker and it does not print a race.",
+          "EmailChannel's failure counter moves only because send is single-threaded on one dispatcher. The counter itself has no lock."
+        ]
+      },
+      {
+        "id": "extensions",
+        "title": "Extensions an interviewer often adds",
+        "paragraphs": [
+          "A fourth channel is a new Channel. Dispatcher.send does not change. A template for the body is a function of the domain event, applied before send. The seat still does not format email headers.",
+          "A dead letter is a list the dispatcher appends to when the retry also fails. Push would be on that list. It is not coded. A queue in front is the video's likely extra. It is not in the output.",
+          "Idempotency matters when the first attempt actually sent the message and the response was lost. This EmailChannel's first attempt really did fail. A channel that is unsure should not be retried blindly. Say that."
         ]
       }
     ],
-    "visual": "Email needs one retry, SMS goes out immediately, and push fails twice.",
+    "visual": "One dispatcher, three channels. Email fails and then succeeds. SMS succeeds immediately. Push fails twice and is reported as failed.",
     "diagram": {
       "kind": "class",
+      "title": "The notification points at a channel. The dispatcher retries.",
       "boxes": [
         {
-          "name": "Channel",
-          "fields": [],
+          "name": "Dispatcher",
+          "fields": [
+            "lock"
+          ],
           "methods": [
-            "name()",
-            "deliver(body)"
+            "send(notification)"
           ]
         },
         {
-          "name": "Dispatcher",
+          "name": "«interface» Notification",
           "fields": [],
           "methods": [
-            "send(channel, body)"
+            "body()",
+            "channel()"
+          ]
+        },
+        {
+          "name": "«interface» Channel",
+          "fields": [],
+          "methods": [
+            "deliver(body)"
           ]
         },
         {
@@ -3238,230 +4149,261 @@ export const topicPagesLldMachines = {
             "failuresLeft"
           ],
           "methods": [
-            "deliver(body)"
+            "deliver"
+          ]
+        },
+        {
+          "name": "PushChannel",
+          "fields": [
+            "down"
+          ],
+          "methods": [
+            "deliver"
           ]
         }
+      ],
+      "relations": [
+        "Dispatcher sends a Notification",
+        "Notification has a Channel",
+        "EmailChannel implements Channel",
+        "SmsChannel implements Channel",
+        "PushChannel implements Channel"
       ]
     },
     "sequence": {
       "kind": "sequence",
       "steps": [
-        "Caller -> Dispatcher: send(email, A1)",
+        "Caller -> Dispatcher: send(email)",
         "Dispatcher -> EmailChannel: deliver",
         "EmailChannel --> Dispatcher: false",
         "Dispatcher -> EmailChannel: deliver",
         "EmailChannel --> Dispatcher: true",
-        "Dispatcher --> Caller: email sent on retry"
+        "Dispatcher --> Caller: email sent on retry",
+        "Caller -> Dispatcher: send(push)",
+        "Dispatcher --> Caller: push failed"
       ]
     },
     "mistakes": [
-      "A Seat method that calls the email API.",
-      "An infinite retry.",
-      "A queue described as if this dispatcher had one."
+      "Switching on the channel name inside the seat.",
+      "Retrying forever.",
+      "Treating a failed push as sent.",
+      "Adding a queue in the story and not in the code."
     ],
     "failures": [
-      "A retry that repeats a charge, because the first attempt actually sent and the false was a timeout. This file's email failure is a real false before any send. A real channel needs an idempotency key.",
-      "Two threads sharing an EmailChannel and both decrementing failuresLeft."
+      "A retry of a call that might have succeeded, so the user gets two messages. This email failed for real before the retry. A timeout is a different channel.",
+      "A dispatcher lock held across a real network call, so SMS waits behind a slow push.",
+      "A channel that resets its failure counter on every deliver, so the retry never succeeds."
     ],
     "tradeoffs": [
       {
-        "choice": "Channel interface",
-        "use": "The dispatcher should not know email versus SMS.",
-        "avoid": "There is one channel and no expected second. Then a method is enough. Here there are three.",
-        "alternative": "A switch on a string, which you would have to edit for push."
+        "choice": "One retry, immediately",
+        "use": "A single blip, and a short deterministic trace.",
+        "avoid": "The provider asked you to back off. Then the retry needs a delay, injected so the test does not sleep.",
+        "alternative": "A scheduled second attempt, not in this file."
       },
       {
-        "choice": "One retry",
-        "use": "A single blip should not page a human.",
-        "avoid": "The failure is permanent, or the operation is not safe to repeat. Then one try, or an idempotency key.",
-        "alternative": "A scheduled retry, which this slice does not build."
+        "choice": "Retry inside send",
+        "use": "The result the caller sees is final.",
+        "avoid": "The caller is a request thread. Then you enqueue and the caller gets accepted, not sent.",
+        "alternative": "A queue, and a different return word."
+      },
+      {
+        "choice": "Channel remembers the failure",
+        "use": "The email's first failure is consumed and the second attempt can succeed.",
+        "avoid": "The failure is a property of the provider, not of one object. Then the channel asks the provider each time.",
+        "alternative": "A client whose first call is scripted to throw."
       }
     ],
     "questions": [
       {
         "level": "basic",
-        "q": "Why is the seat absent?",
-        "short": "The seat should not know the channel. Day 8 said that and did not design the sender. This file is the sender.",
-        "senior": "The dispatcher depends on Channel. Email, SMS and push are the implementations.",
+        "q": "Who retries, the channel or the dispatcher?",
+        "short": "The dispatcher. It calls deliver, and on false it calls deliver one more time.",
+        "senior": "EmailChannel only answers whether this attempt worked, and it decrements its remaining failures. It does not loop.",
         "followups": [
           {
-            "q": "What does email print?",
-            "a": "email sent on retry."
+            "q": "How many attempts does push get?",
+            "a": "Two. Both fail. The line is push failed."
           },
           {
-            "q": "What does push print?",
-            "a": "push failed."
+            "q": "How many does SMS get?",
+            "a": "One. The first deliver returns true, so there is no retry."
           }
         ],
-        "red": "Do not put SMTP inside Seat."
+        "red": "Do not hide the loop inside every channel."
       },
       {
         "level": "basic",
-        "q": "What is the retry rule?",
-        "short": "Try deliver. If it returns false, try once more. Then stop.",
-        "senior": "Email fails once because failuresLeft starts at 1. SMS has no failure. Push is constructed as down, so both tries fail.",
+        "q": "What does the seat know?",
+        "short": "Not the channel. Day 8 said the seat should not send mail. This dispatcher and these channels are that split.",
+        "senior": "The caller of send builds an Email, an Sms or a Push. The seat is not a class in this file.",
         "followups": [
           {
-            "q": "Is the retry a loop over channels?",
-            "a": "No. It retries the same channel."
+            "q": "What is the body?",
+            "a": "The string A1, passed into the notification."
           },
           {
-            "q": "What did you refuse?",
-            "a": "A backoff schedule and a dead-letter queue."
+            "q": "What is the channel name for?",
+            "a": "The result line. Not a switch."
           }
         ],
-        "red": "Do not retry forever."
+        "red": "Do not pass an SMTP client into the seat."
       },
       {
         "level": "mid",
-        "q": "Where does a new channel go?",
-        "short": "A new class that implements Channel. The dispatcher stays.",
-        "senior": "That is the extension. A channel that needs a different retry count is a constructor argument, like EmailChannel's failure count, or a policy if the rules diverge.",
+        "q": "Why does email succeed on the second attempt?",
+        "short": "It was constructed with one failure left. The first deliver returns false and decrements that count. The second returns true.",
+        "senior": "The printed line is email sent on retry. If the count had started at 2, both attempts would fail and the line would be email failed. The dispatcher would still stop.",
         "followups": [
           {
-            "q": "What is the body today?",
-            "a": "The seat id string A1. There is no template."
+            "q": "Does the dispatcher know about failuresLeft?",
+            "a": "No. It only sees booleans."
           },
           {
-            "q": "What is the red flag?",
-            "a": "A switch in the dispatcher for every vendor."
+            "q": "Is the first attempt a real send?",
+            "a": "In this double, it is a real failure, not a lost response."
           }
         ],
-        "red": "Do not edit send() to add push. Push is already a channel."
+        "red": "Do not retry a timeout with the same code and call it safe."
       },
       {
         "level": "mid",
-        "q": "Is send thread-safe?",
-        "short": "No. EmailChannel's counter is a plain int.",
-        "senior": "Two threads can both see the same remaining failures. A lock on that channel, or a channel that is not shared, is the fix. The printed three lines are one thread.",
+        "q": "Why is push failed and not queued?",
+        "short": "Because this file has no queue. Two false results are the end.",
+        "senior": "A dead letter would be a list append on that path. It is not there. The video may draw a queue. The output does not.",
         "followups": [
           {
-            "q": "What is safe to share?",
-            "a": "A stateless SmsChannel, in this file, because deliver does not write."
+            "q": "Does SMS have a failure path?",
+            "a": "The class always returns true. The dispatcher would retry if it returned false."
           },
           {
-            "q": "What is not?",
-            "a": "The email counter and the push flag if you ever change it."
+            "q": "What would a third attempt require?",
+            "a": "A change in Dispatcher.send, which stops after one retry."
           }
         ],
-        "red": "Do not share the email channel and call it safe."
+        "red": "Do not say the failed push will be sent later."
       },
       {
         "level": "senior",
-        "q": "How is this not the observer?",
-        "short": "The observer fans out inside the booking call. This dispatcher is told to send one channel.",
-        "senior": "You can put a dispatcher behind a listener later. The listener must not do the network on the booking thread. This page does not wire that. Say so.",
+        "q": "Where is the lock, and why is it a problem if deliver hits the network?",
+        "short": "send holds the dispatcher lock across both attempts. A slow push blocks SMS.",
+        "senior": "The demo's deliver is instant, so the lock only proves the mutual exclusion. proveLock prints send-lock held true. The extension is to enqueue, or to send outside the lock with a per-notification status.",
         "followups": [
           {
-            "q": "What would the listener call?",
-            "a": "Dispatcher.send, after the booking is saved."
+            "q": "What must remain mutually exclusive?",
+            "a": "The decision to retry, if two callers share one channel that mutates failuresLeft."
           },
           {
-            "q": "What is the red flag?",
-            "a": "One class that is the seat, the listener, and the SMTP client."
+            "q": "Does each channel have its own lock?",
+            "a": "Not in this file. The dispatcher has one."
           }
         ],
-        "red": "Do not merge the two pages into one class."
+        "red": "Do not hold a request lock across SMTP and call it the design without naming the cost."
       },
       {
         "level": "senior",
-        "q": "What does a false return mean?",
-        "short": "This attempt did not deliver. The dispatcher may try once more.",
-        "senior": "It does not mean the provider timed out after sending. That ambiguity is the production failure. The file's false is a local counter, so the retry is safe in the demo and not a proof about a real provider.",
+        "q": "What is the interface for, if there are three classes?",
+        "short": "So Dispatcher.send does not grow a branch per channel. A fourth channel is a new class.",
+        "senior": "Notification is the other interface, so the dispatcher asks for a body and a channel and does not take an Email specifically. The seat depends on neither concrete class.",
         "followups": [
           {
-            "q": "What would an idempotency key change?",
-            "a": "The provider can ignore the second attempt if the first landed."
+            "q": "Is Channel a functional interface?",
+            "a": "It has name and deliver, so no."
           },
           {
-            "q": "Does the file have one?",
-            "a": "No."
+            "q": "What does JLS chapter 9 give you?",
+            "a": "The rule that a class can implement the channel without sharing a base implementation."
           }
         ],
-        "red": "Do not say the retry cannot double-send in production."
+        "red": "Do not switch on a string channel type."
       },
       {
         "level": "senior",
-        "q": "Why is push not retried into success?",
-        "short": "The channel is down for both calls. Retry does not fix a permanent failure.",
-        "senior": "The line is push failed. A senior answer says when you would stop sooner: a permanent error code, if the channel returned one. This channel returns only a boolean.",
+        "q": "What did you leave out on purpose?",
+        "short": "Backoff, a dead letter, a queue, and idempotency for a lost success.",
+        "senior": "One immediate retry is the policy you can read in send. A provider timeout that might have succeeded is not EmailChannel's scripted first failure. You say you would not blindly retry that one.",
         "followups": [
           {
-            "q": "What would you add?",
-            "a": "A result with permanent versus temporary, and no second try on permanent."
+            "q": "Where would the dead letter go?",
+            "a": "A collection the dispatcher writes when the second deliver returns false."
           },
           {
-            "q": "What does SMS do?",
-            "a": "Succeeds on the first try."
+            "q": "Is that the HLD of notifications?",
+            "a": "No. This is one process and three doubles."
           }
         ],
-        "red": "Do not retry a permanent error just because the loop exists."
+        "red": "Do not describe a broker you did not construct."
       },
       {
         "level": "scenario",
-        "q": "Two threads send on one email channel. What do you want?",
-        "short": "Each message delivered or failed without corrupting the failure counter.",
-        "senior": "Without a lock the counter can go negative or skip. The demo does not start those threads. The expected lines stay the three printed ones.",
+        "q": "The first email attempt timed out and the provider may have accepted it. Do you retry?",
+        "short": "Not with this loop. A second deliver can send a second mail. You need an idempotency key the provider understands, or a status query.",
+        "senior": "The scripted EmailChannel is a definite failure, which is why the retry is honest in this demo. You do not tell the interviewer the timeout is the same thing.",
         "followups": [
           {
-            "q": "Where is the lock?",
-            "a": "Not in the file. On the channel, around deliver, if the channel has mutable fields."
+            "q": "What does the current email line prove?",
+            "a": "That a definite first failure can be retried once."
           },
           {
-            "q": "What did you refuse?",
-            "a": "A broker."
+            "q": "What do you return to the caller while you are unsure?",
+            "a": "Accepted, or unknown. Not sent."
           }
         ],
-        "red": "Do not assert an interleaving."
+        "red": "Do not say retries are always safe."
       },
       {
         "level": "scenario",
-        "q": "The interviewer asks for a template per channel. Do you?",
-        "short": "When the body differs. Today every channel gets the same string.",
-        "senior": "A template strategy is real if email is HTML and SMS is 160 characters. It is noise while the body is A1.",
+        "q": "The interviewer wants three retries with a delay. What stays?",
+        "short": "The channel interface and the notification types. Dispatcher.send changes, and the delay must be injected or the test will sleep.",
+        "senior": "You also cap the attempts. Push would still fail if it is down, and it would do so four times instead of two. The expected output changes.",
         "followups": [
           {
-            "q": "Where would it sit?",
-            "a": "In front of deliver, inside the channel or in a renderer the dispatcher calls."
+            "q": "Where does the delay not belong?",
+            "a": "Inside EmailChannel, if every channel must share the policy."
           },
           {
-            "q": "What stays?",
-            "a": "The retry rule."
+            "q": "What about SMS?",
+            "a": "It still returns on the first success and does not wait."
           }
         ],
-        "red": "Do not build a template engine for one string."
+        "red": "Do not Thread.sleep in the channel."
       },
       {
         "level": "scenario",
-        "q": "Trace the three calls.",
-        "short": "Email: false then true, so sent on retry. SMS: true, so sent. Push: false then false, so failed.",
-        "senior": "The seat id is only the body. If you say the seat called these, you walked back the day 8 mistake.",
+        "q": "Two threads send on one EmailChannel that has one failure left. What is the bug?",
+        "short": "Both can observe the failure and both can trigger the successful retry logic, or both can decrement, depending on the interleaving. The channel's counter is not synchronized by itself.",
+        "senior": "send holds the dispatcher lock, so two sends on the same dispatcher are ordered. Two dispatchers, or a deliver called from elsewhere, are not. The demo has one dispatcher and one thread.",
         "followups": [
           {
-            "q": "Which class loops?",
-            "a": "Dispatcher.send."
+            "q": "What is the printed result with one sender?",
+            "a": "email sent on retry."
           },
           {
-            "q": "Which class counts failures?",
-            "a": "EmailChannel."
+            "q": "What would you lock if the channel is shared?",
+            "a": "The decrement, or you stop sharing one mutable channel across dispatchers."
           }
         ],
-        "red": "Do not put the loop in the seat."
+        "red": "Do not share a mutable failure counter and call the interface immutable."
       }
     ],
     "revision": [
-      "Channel is the interface. The dispatcher retries once.",
-      "Email fails once and then sends. SMS sends. Push fails.",
-      "The seat is not in the file. Day 8 only hinted at that split.",
-      "There is no queue and no template.",
-      "A false retry can double-send on a real provider. This demo's false is local.",
-      "The email counter is not thread-safe."
+      "One dispatcher, three channels, one retry.",
+      "Email fails once and then sends. SMS sends immediately. Push fails.",
+      "The channel does not retry itself.",
+      "The seat does not see the channel. That was the day 8 split.",
+      "There is no queue and no dead letter in the output.",
+      "send is synchronized. A slow network call should not hold that lock.",
+      "A timeout that might have succeeded is not retried blindly. This email's first attempt really failed."
     ],
-    "prompt": "Teach me the notification slice in LldNotification.java. Explain the three printed lines and why the seat is absent. Mention the idempotency hole in a real retry. Quiz me one question at a time. Do not call an API.",
+    "prompt": "Teach me the notification dispatcher in LldNotification.java. Explain the one retry, why email succeeds the second time, and why push is failed rather than queued. Quiz me one question at a time. Do not call an API.",
     "docs": [
       {
-        "title": "Java Language Specification 21, Chapter 9 (Interfaces)",
+        "title": "Java Language Specification 21, chapter 9 (Interfaces)",
         "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html"
+      },
+      {
+        "title": "Java Language Specification 21, chapter 17 (Threads and Locks)",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html"
       }
     ],
     "videos": [
@@ -3472,14 +4414,14 @@ export const topicPagesLldMachines = {
         "title": "L02: Notification System | Low Level Design",
         "url": "https://www.youtube.com/watch?v=Ma6zG5C4KNk",
         "minutes": 49,
-        "focus": "A notification-system LLD. This page is three channels and one retry. The video may add a queue; this file does not have one."
+        "focus": "A notification-system LLD. This page is three channels and one retry, with a real failure on push. The video may add a queue. This file does not have one."
       }
     ],
     "code": {
       "file": "notes/java-examples/LldNotification.java",
       "run": "java notes/java-examples/LldNotification.java",
-      "text": "/**\n * Notification channels behind one interface, with one retry. The seat does not send mail.\n * Day 8 only said the seat should not know the channel. This file is that design.\n * Run: java notes/java-examples/LldNotification.java\n * Java Language Specification 21, interfaces: https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html\n */\npublic class LldNotification {\n    public static void main(String[] args) {\n        Dispatcher dispatcher = new Dispatcher();\n        System.out.println(dispatcher.send(new EmailChannel(1), \"A1\"));\n        System.out.println(dispatcher.send(new SmsChannel(), \"A1\"));\n        System.out.println(dispatcher.send(new PushChannel(true), \"A1\"));\n    }\n}\n\ninterface Channel {\n    String name();\n    boolean deliver(String body);\n}\n\nfinal class EmailChannel implements Channel {\n    private int failuresLeft;\n    EmailChannel(int failuresLeft) { this.failuresLeft = failuresLeft; }\n    public String name() { return \"email\"; }\n    public boolean deliver(String body) {\n        if (failuresLeft > 0) { failuresLeft--; return false; }\n        return true;\n    }\n}\n\nfinal class SmsChannel implements Channel {\n    public String name() { return \"sms\"; }\n    public boolean deliver(String body) { return true; }\n}\n\nfinal class PushChannel implements Channel {\n    private final boolean down;\n    PushChannel(boolean down) { this.down = down; }\n    public String name() { return \"push\"; }\n    public boolean deliver(String body) { return !down; }\n}\n\nfinal class Dispatcher {\n    String send(Channel channel, String body) {\n        if (channel.deliver(body)) return channel.name() + \" sent\";\n        if (channel.deliver(body)) return channel.name() + \" sent on retry\";\n        return channel.name() + \" failed\";\n    }\n}\n",
-      "expected": "email sent on retry\nsms sent\npush failed"
+      "text": "/**\n * One Notification, three channels, one retry, then a failed result. send is synchronized.\n * main is one thread and calls proveLock. There is no queue in this file.\n * Run: java notes/java-examples/LldNotification.java\n * Java Language Specification 21, interfaces: https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html\n */\npublic class LldNotification {\n    public static void main(String[] args) {\n        Dispatcher dispatcher = new Dispatcher();\n        System.out.println(dispatcher.send(new Email(\"A1\", new EmailChannel(1))));\n        System.out.println(dispatcher.send(new Sms(\"A1\", new SmsChannel())));\n        System.out.println(dispatcher.send(new Push(\"A1\", new PushChannel(true))));\n        System.out.println(dispatcher.proveLock());\n    }\n}\n\ninterface Notification {\n    String body();\n    Channel channel();\n}\n\ninterface Channel {\n    String name();\n    boolean deliver(String body);\n}\n\nfinal class Email implements Notification {\n    private final String body;\n    private final Channel channel;\n    Email(String body, Channel channel) { this.body = body; this.channel = channel; }\n    public String body() { return body; }\n    public Channel channel() { return channel; }\n}\n\nfinal class Sms implements Notification {\n    private final String body;\n    private final Channel channel;\n    Sms(String body, Channel channel) { this.body = body; this.channel = channel; }\n    public String body() { return body; }\n    public Channel channel() { return channel; }\n}\n\nfinal class Push implements Notification {\n    private final String body;\n    private final Channel channel;\n    Push(String body, Channel channel) { this.body = body; this.channel = channel; }\n    public String body() { return body; }\n    public Channel channel() { return channel; }\n}\n\nfinal class EmailChannel implements Channel {\n    private int failuresLeft;\n    EmailChannel(int failuresLeft) { this.failuresLeft = failuresLeft; }\n    public String name() { return \"email\"; }\n    public boolean deliver(String body) {\n        if (failuresLeft > 0) { failuresLeft--; return false; }\n        return true;\n    }\n}\n\nfinal class SmsChannel implements Channel {\n    public String name() { return \"sms\"; }\n    public boolean deliver(String body) { return true; }\n}\n\nfinal class PushChannel implements Channel {\n    private final boolean down;\n    PushChannel(boolean down) { this.down = down; }\n    public String name() { return \"push\"; }\n    public boolean deliver(String body) { return !down; }\n}\n\nfinal class Dispatcher {\n    private final Object lock = new Object();\n\n    String send(Notification note) {\n        synchronized (lock) {\n            Channel channel = note.channel();\n            if (channel.deliver(note.body())) return channel.name() + \" sent\";\n            if (channel.deliver(note.body())) return channel.name() + \" sent on retry\";\n            return channel.name() + \" failed\";\n        }\n    }\n\n    String proveLock() {\n        synchronized (lock) { return \"send-lock held \" + Thread.holdsLock(lock); }\n    }\n}",
+      "expected": "email sent on retry\nsms sent\npush failed\nsend-lock held true"
     }
   }
 };

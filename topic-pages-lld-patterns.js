@@ -8,7 +8,9 @@ export const topicPagesLldPatterns = {
         "paragraphs": [
           "A singleton is one instance for the lifetime of the class loader. EagerIds creates it when the class loads. HolderIds creates it when instance() is first called, which is the initialization-on-demand holder idiom from Effective Java. Registry.INSTANCE is an enum, and the JVM guarantees one constant. DclIds is double-checked locking: the field is volatile so a second thread cannot see a reference to an object whose constructor has not finished.",
           "A lazy singleton that checks if (one == null) and then assigns one = new DclIds() with no lock and no volatile is not thread-safe. Two threads can both see null, and even one write can be published before the constructor finishes. Do not demo that race and then claim a particular interleaving; the bug is that the interleaving is not defined.",
-          "Do not use a singleton as a hidden global. It is hard to pass a fake in a test, and Spring already manages one shared bean with a scope, which is not the same as writing new Singleton(). Prefer an ordinary object that the caller owns, unless the process truly has one of the thing (a process-wide id generator, a metrics registry)."
+          "Do not use a singleton as a hidden global. It is hard to pass a fake in a test, and Spring already manages one shared bean with a scope, which is not the same as writing new Singleton(). Prefer an ordinary object that the caller owns, unless the process truly has one of the thing (a process-wide id generator, a metrics registry).",
+          "java.lang.Runtime.getRuntime() is the JDK example people already know: one Runtime for the process, reached through a static method, not through new. The enum form in this file, Registry.INSTANCE, is the one to recommend when you truly need a singleton, because the language rules for enum constants close the usual construction holes. EagerIds and HolderIds are here so you can say which publication rule you are relying on.",
+          "Use a singleton when the process really has one of the thing, such as a metrics registry. Do not use it for a seat, a lot, or a show. Those are objects the caller owns, and a singleton makes the test pass a hidden global. The interview trap is a lazy singleton with no volatile and no lock: you do not demo that race and then bless one interleaving."
         ]
       },
       {
@@ -16,7 +18,9 @@ export const topicPagesLldPatterns = {
         "title": "Factory",
         "paragraphs": [
           "SeatFactory.simple is a simple factory: one method switches on a string and returns a SeatKind. The caller does not write new. A Factory Method moves that choice into a subclass. StandardCreator and VipCreator each implement Creator.make(). Adding a type means a new creator, not a new branch in every caller.",
-          "Abstract Factory is a family of products that must match (a UI kit of button plus checkbox, for example). It is not a separate Index row. The page prints that distinction and does not add an id. Use it only when two or more products must be created together so they stay compatible."
+          "Abstract Factory is a family of products that must match (a UI kit of button plus checkbox, for example). It is not a separate Index row. The page prints that distinction and does not add an id. Use it only when two or more products must be created together so they stay compatible.",
+          "Executors.newFixedThreadPool is a factory method in the JDK: the caller asks for an ExecutorService and does not write the pool class. SeatFactory.simple is the smaller form, a switch on a string. StandardCreator and VipCreator are the factory method, so the choice of class sits in the subclass.",
+          "Do not add a factory for one product and no expected second. A constructor is clearer. Abstract Factory stays a comparison: a family of products that must match. This page prints that sentence and does not add an index id. The trap is calling every static method a factory, including a method that only validates."
         ]
       },
       {
@@ -24,7 +28,9 @@ export const topicPagesLldPatterns = {
         "title": "Builder",
         "paragraphs": [
           "BookingRequest has three fields and the constructor is private. The Builder collects user, seat and holdMinutes, checks them in build(), and only then returns the request. That replaces a telescoping constructor (a pile of overloads) and a pile of setters that leave the object half built.",
-          "A Java record is the better choice when every field is required, small, and there is no validation story beyond the constructor. Builder earns its place when there are many optional fields or a real invariant that should fail in build() rather than after a setter."
+          "A Java record is the better choice when every field is required, small, and there is no validation story beyond the constructor. Builder earns its place when there are many optional fields or a real invariant that should fail in build() rather than after a setter.",
+          "Locale.Builder in java.util is the JDK shape: you set pieces and build() either returns a valid Locale or fails. StringBuilder is not that pattern. It is a mutable buffer, and it does not protect an invariant at the end. BookingRequest.Builder checks the fields in build() and the constructor stays private, so a half-built request cannot escape.",
+          "Use a builder when there are many optional fields or a check that belongs at the end. Do not use it for three required fields with no rule. A record, or a constructor, is the better answer, and you say so. The trap is a builder whose setters leave the object mutable after build()."
         ]
       },
       {
@@ -32,7 +38,9 @@ export const topicPagesLldPatterns = {
         "title": "Prototype",
         "paragraphs": [
           "SeatLayout.shallowCopy shares the list. After the copy changes index 0, the original also reads Z9. deepCopy copies the list, so the original stays A1. That is the whole pattern: start from an existing object instead of from a blank constructor.",
-          "Object.clone() is a poor default. It is protected, it throws CloneNotSupportedException unless you implement Cloneable, and the default copy is shallow. A copy constructor or a method you wrote, like deepCopy(), makes the sharing explicit. Do not call clone() and assume the nested list was copied."
+          "Object.clone() is a poor default. It is protected, it throws CloneNotSupportedException unless you implement Cloneable, and the default copy is shallow. A copy constructor or a method you wrote, like deepCopy(), makes the sharing explicit. Do not call clone() and assume the nested list was copied.",
+          "The file shows the only difference that matters. shallowCopy shares the list, so editing the copy changes the original to Z9. deepCopy copies the list, so the original stays A1. Object.clone is the JDK mechanism, and the default is shallow. The file does not call clone, because the sharing would be hidden.",
+          "Use a prototype when you have a valid object and you want another with small differences. Do not use it when a constructor is obvious. The trap is a copy that shares a nested collection and a test that only checks the outer reference."
         ]
       }
     ],
@@ -344,7 +352,7 @@ export const topicPagesLldPatterns = {
         "kind": "video",
         "source": "YouTube",
         "channel": "Christopher Okhravi",
-        "title": "Singleton Pattern \u2013 Design Patterns (ep 6)",
+        "title": "Singleton Pattern – Design Patterns (ep 6)",
         "url": "https://www.youtube.com/watch?v=hUE_j6q0LTQ",
         "minutes": 20,
         "focus": "Watch how a single instance is forced. This page adds the holder idiom, volatile double-checked locking, and when not to use a singleton. The video does not run LldCreational.java."
@@ -353,7 +361,7 @@ export const topicPagesLldPatterns = {
         "kind": "video",
         "source": "YouTube",
         "channel": "Christopher Okhravi",
-        "title": "Factory Method Pattern \u2013 Design Patterns (ep 4)",
+        "title": "Factory Method Pattern – Design Patterns (ep 4)",
         "url": "https://www.youtube.com/watch?v=EcFVTgRHJLM",
         "minutes": 27,
         "focus": "Watch Factory Method as a subclass that decides the product. This page also shows the simple factory switch, and it treats Abstract Factory as a comparison only."
@@ -400,7 +408,9 @@ export const topicPagesLldPatterns = {
         "title": "Adapter",
         "paragraphs": [
           "EmailApi.sendEmail and SmsApi.push are two existing shapes. EmailAdapter and SmsAdapter implement Notifier.send, so BookingFacade can call one method. Day 8 only named this idea. This file is the code.",
-          "The adapter does not add behaviour. It translates. If you start logging, retrying or batching inside the adapter, you have mixed in a decorator or a service."
+          "The adapter does not add behaviour. It translates. If you start logging, retrying or batching inside the adapter, you have mixed in a decorator or a service.",
+          "InputStreamReader is the JDK adapter: it lets you read characters from a stream that only knows bytes. EmailAdapter and SmsAdapter do the same job for two notification APIs that do not share a method name. The caller sees Notifier.send. It does not see sendEmail or push.",
+          "Use an adapter when you do not own the other type and you need it to fit a type you do own. Do not use it to rename your own method. The trap is an adapter that swallows the other API's failure and returns a success string."
         ]
       },
       {
@@ -408,7 +418,9 @@ export const topicPagesLldPatterns = {
         "title": "Decorator",
         "paragraphs": [
           "LoggingDecorator implements Notifier and holds a Notifier. send() writes log and then calls the inner send. You can wrap email or sms without an EmailAndLog subclass and an SmsAndLog subclass.",
-          "Inheritance would fix the combination at compile time. A decorator is chosen when you wrap. The cost is an extra object and a stack of wrappers that is hard to read if you decorate five times."
+          "Inheritance would fix the combination at compile time. A decorator is chosen when you wrap. The cost is an extra object and a stack of wrappers that is hard to read if you decorate five times.",
+          "BufferedInputStream is the JDK decorator: it wraps an InputStream, adds buffering, and is itself an InputStream, so another wrapper can sit outside it. LoggingDecorator wraps a Notifier and still is a Notifier. The print is log email A2, which is the wrapper plus the adapted email.",
+          "Use a decorator when you add behaviour and the caller should not change. Do not use it when the combination is one fixed pipeline you will never restack. The trap is a decorator that changes the meaning of the result so the caller can no longer treat it as the inner type."
         ]
       },
       {
@@ -416,7 +428,9 @@ export const topicPagesLldPatterns = {
         "title": "Proxy",
         "paragraphs": [
           "ProtectionProxy.open checks allowed before it calls SeatDoor.open. A denied user gets denied U2 and the door does not run. An allowed user gets opened U1. That is a GoF protection proxy. A virtual proxy would delay construction. A remote proxy would hide a call to another process.",
-          "Day 47 is Spring's transactional proxy: the container wraps a bean and starts a transaction around a method. It is not this class, and it is not a seat door. Say that out loud so the interviewer does not think you mixed them."
+          "Day 47 is Spring's transactional proxy: the container wraps a bean and starts a transaction around a method. It is not this class, and it is not a seat door. Say that out loud so the interviewer does not think you mixed them.",
+          "java.lang.reflect.Proxy is a JDK dynamic proxy: it implements interfaces at runtime and forwards to an invocation handler. The ProtectionProxy in this file is the handwritten GoF protection proxy. It is not that reflection class, and it is not Day 47's Spring transactional proxy, which is a framework object around a Spring bean.",
+          "Use a proxy when the extra rule is access, laziness, or a remote stand-in, and the caller should still see the same operations. Do not use it as a place to hide business rules that belong on the seat. The trap is saying 'Spring proxy' when the interviewer asked about the GoF proxy, or the reverse."
         ]
       },
       {
@@ -424,7 +438,9 @@ export const topicPagesLldPatterns = {
         "title": "Facade",
         "paragraphs": [
           "BookingFacade.book is one method that books and notifies. The caller does not see EmailApi. A facade is a front door for a subsystem.",
-          "A god class is a facade that grew the rules inside itself. The seat invariant does not belong in the facade. If book() starts knowing capacities, prices and mail formats, split it."
+          "A god class is a facade that grew the rules inside itself. The seat invariant does not belong in the facade. If book() starts knowing capacities, prices and mail formats, split it.",
+          "java.nio.file.Files is a JDK facade: one type in front of many file operations so the caller does not assemble streams by hand. BookingFacade.book is the small version. It books and asks the notifier, and the caller does not see both steps.",
+          "Use a facade when the subsystem is real and the caller wants one operation. Do not use it as a god class that owns the rules. The trap is a facade whose method is the only place that knows the seat invariant, so the seat can be booked behind its back."
         ]
       },
       {
@@ -432,7 +448,9 @@ export const topicPagesLldPatterns = {
         "title": "Composite",
         "paragraphs": [
           "SeatLeaf and SeatGroup both implement SeatNode.free(). A row of two free seats prints 2. After one leaf is taken, the row prints 1 and the other leaf still prints 1. The caller does not care whether the node is one seat or a group.",
-          "The usual mistake is to treat them so uniformly that a leaf grows children, or a group grows a single seat id. Keep the operations that make sense for both, and stop there."
+          "The usual mistake is to treat them so uniformly that a leaf grows children, or a group grows a single seat id. Keep the operations that make sense for both, and stop there.",
+          "java.awt.Container is the JDK composite: it is a Component and it holds Components, including other containers. SeatGroup is a SeatNode and it holds SeatNodes. free() on the group is the sum of free() on the children. The leaf answers 0 or 1.",
+          "Use a composite when the caller should not care whether it holds a row or a seat. Do not use it for a single level you will never nest. The trap is a group that special-cases the leaf with an instanceof instead of calling free()."
         ]
       }
     ],
@@ -748,7 +766,7 @@ export const topicPagesLldPatterns = {
         "kind": "video",
         "source": "YouTube",
         "channel": "Christopher Okhravi",
-        "title": "Adapter Pattern \u2013 Design Patterns (ep 8)",
+        "title": "Adapter Pattern – Design Patterns (ep 8)",
         "url": "https://www.youtube.com/watch?v=2PKQtcJjYvc",
         "minutes": 27,
         "focus": "Watch the translation between two interfaces. This page's adapters are EmailApi and SmsApi, which day 8 only named."
@@ -757,7 +775,7 @@ export const topicPagesLldPatterns = {
         "kind": "video",
         "source": "YouTube",
         "channel": "Christopher Okhravi",
-        "title": "Decorator Pattern \u2013 Design Patterns (ep 3)",
+        "title": "Decorator Pattern – Design Patterns (ep 3)",
         "url": "https://www.youtube.com/watch?v=GCraGHx6gso",
         "minutes": 55,
         "focus": "Watch wrapping to add behaviour. This page's wrapper only logs, and the printed line is log email A2."
@@ -766,7 +784,7 @@ export const topicPagesLldPatterns = {
         "kind": "video",
         "source": "YouTube",
         "channel": "Christopher Okhravi",
-        "title": "Proxy Pattern \u2013 Design Patterns (ep 10)",
+        "title": "Proxy Pattern – Design Patterns (ep 10)",
         "url": "https://www.youtube.com/watch?v=NwaabHqPHeM",
         "minutes": 38,
         "focus": "Watch a stand-in that controls access. This page is a protection proxy, and it is not Spring's transactional proxy from day 47."
@@ -775,7 +793,7 @@ export const topicPagesLldPatterns = {
         "kind": "video",
         "source": "YouTube",
         "channel": "Christopher Okhravi",
-        "title": "Facade Pattern \u2013 Design Patterns (ep 9)",
+        "title": "Facade Pattern – Design Patterns (ep 9)",
         "url": "https://www.youtube.com/watch?v=K4FkHVO5iac",
         "minutes": 16,
         "focus": "Watch a single method in front of several calls. This page's facade only notifies, and the seat rule stays out of it."
@@ -784,7 +802,7 @@ export const topicPagesLldPatterns = {
         "kind": "video",
         "source": "YouTube",
         "channel": "Christopher Okhravi",
-        "title": "Composite Pattern \u2013 Design Patterns (ep 14)",
+        "title": "Composite Pattern – Design Patterns (ep 14)",
         "url": "https://www.youtube.com/watch?v=EWDmWbJ4wRA",
         "minutes": 71,
         "focus": "Watch a tree treated as one node. This page's tree is a row of seats and free() is the sum."
@@ -813,7 +831,9 @@ export const topicPagesLldPatterns = {
         "title": "Strategy",
         "paragraphs": [
           "HoldService does not contain the number 5 or 15. It asks a HoldPolicy. FixedHold is the strategy. Swapping the policy swaps the hold. Day 8 named this for a swappable hold duration. This is that code.",
-          "Use a strategy when the rule changes and the steps around it do not. If there is one rule, a private method is enough. A strategy interface for one implementation is noise."
+          "Use a strategy when the rule changes and the steps around it do not. If there is one rule, a private method is enough. A strategy interface for one implementation is noise.",
+          "List.sort and Collections.sort take a Comparator. That is the JDK strategy: the sort owns the steps, and the comparator owns the rule. HoldService owns the call, and FixedHold owns the number of minutes. The program prints hold 5 and hold 15 because the service was given a different policy, not because the service contains those numbers.",
+          "Use a strategy when the rule changes and the steps do not. Do not add the interface for one constant. The trap is a strategy that also stores undo data. That object is a command."
         ]
       },
       {
@@ -821,7 +841,9 @@ export const topicPagesLldPatterns = {
         "title": "Observer",
         "paragraphs": [
           "SeatTopic keeps a list of listeners. booked() calls each one in the same thread, in the same JVM. The program prints mail A1 and then audit A1. Nobody polled.",
-          "This is not a message queue. A queue would put the event somewhere another process can read later, and the publisher would not wait for the mailer. If a listener throws, the later listeners in this loop do not run. Say that."
+          "This is not a message queue. A queue would put the event somewhere another process can read later, and the publisher would not wait for the mailer. If a listener throws, the later listeners in this loop do not run. Say that.",
+          "java.beans.PropertyChangeListener is the JDK's everyday observer: a listener is registered and is called in the same process when a property changes. java.util.Observable exists and is deprecated. Do not recommend it. SeatTopic is the same shape as the listener list. booked() calls each listener before it returns. The print order is mail A1 then audit A1.",
+          "Runnable is not an observer. It is a piece of work. A queue is not an observer either. Use the listener list when several in-process objects must hear one fact. The trap is a listener that sends mail on the booking thread, and a claim that the list survives a restart."
         ]
       },
       {
@@ -829,15 +851,18 @@ export const topicPagesLldPatterns = {
         "title": "Command",
         "paragraphs": [
           "BookCommand.execute stores the previous owner and sets U1. undo puts the previous owner back, which is null. The command is the object you can keep, log, or undo.",
-          "A strategy picks an algorithm and does not remember a past value. A command remembers enough to reverse one action. Do not undo by running a second, opposite command unless you have defined what opposite means."
+          "A strategy picks an algorithm and does not remember a past value. A command remembers enough to reverse one action. Do not undo by running a second, opposite command unless you have defined what opposite means.",
+          "Runnable is the JDK command without undo: an object that is the work, so it can be handed to an executor. BookCommand is the same idea plus the previous owner, which undo restores. execute sets U1. undo puts the owner back, and the print is owner null.",
+          "Use a command when you need undo, a log, or a queue of actions. Do not wrap a single call that nobody will reverse. The trap is an undo that sets the owner to null without having stored the previous value, which only works because the previous value happened to be null."
         ]
       },
       {
         "id": "lld-state",
         "title": "State",
         "paragraphs": [
-          "SeatMachine starts empty. hold moves it to held. confirm moves it to booked. A second hold prints reject hold from booked. The transitions are the type's job, not a pile of ifs in the caller.",
-          "The file uses a string state so the trace is obvious. A fuller design replaces the string with a small state object per lifecycle stage. The rule is the same: an illegal pair of action and state is rejected in one place."
+          "State means the legal operations live on the current state object, not in a string the caller switches on. SeatMachine holds a SeatState. EmptyState, HeldState and BookedState are the three types. hold, confirm and cancel on the machine only delegate. EmptyState.hold moves the machine to HeldState. HeldState.confirm moves it to BookedState. BookedState.hold returns reject hold from booked and does not change the machine. BookedState.cancel returns reject cancel from booked. A fresh machine's confirm returns reject confirm from empty, and that rejection is inside EmptyState.",
+          "The trace is held U1, booked U1, reject hold from booked, reject cancel from booked, reject confirm from empty. There is no string field named state. Use a state object when an illegal pair of action and lifecycle is a real rule and you expect another stage. Do not use it for two booleans. The JDK does not ship this seat lifecycle. Thread.State is an enum of a thread's status, not this pattern.",
+          "The interview trap is a class full of if (state.equals(\"held\")) in the caller, described as State. The caller here is main, and it does not contain those ifs. A second trap is forgetting that the transition is a method on the machine, move, called by the state, so the state does not construct a new seat."
         ]
       },
       {
@@ -845,15 +870,18 @@ export const topicPagesLldPatterns = {
         "title": "Chain of Responsibility",
         "paragraphs": [
           "UserChecker then SeatChecker. A blank user returns blank user and the seat checker does not run. A blank seat returns blank seat. Both present returns ok.",
-          "A chain is a series of handlers that may stop or pass on. A god if is one method that knows every rule. Add a handler to extend the chain. Do not add a handler that must run after a handler which already returned."
+          "A chain is a series of handlers that may stop or pass on. A god if is one method that knows every rule. Add a handler to extend the chain. Do not add a handler that must run after a handler which already returned.",
+          "UserChecker then SeatChecker is the chain. check is final on Checker, so the pass-or-stop rule sits in one place. A blank user returns blank user and the seat checker does not run. java.util.logging.Logger can forward to a parent logger, which is a chain in the platform, and it is not this class.",
+          "Use a chain when each rule can stop the request and the order of rules is the design. Do not use it for one if. The trap is a handler that has already failed the request and still calls the next one."
         ]
       },
       {
         "id": "lld-template",
         "title": "Template Method",
         "paragraphs": [
-          "Report.render is final in spirit: it always prints header, a space, and body. SoldReport fills the two hooks and the program prints sold A1. Subclasses do not get to reorder the skeleton.",
-          "A strategy would hand the whole render to another object. A template method keeps the skeleton in the base and the steps in the subclass. Use the template when the order is the invariant."
+          "Report.render is final. A subclass cannot reorder it and cannot replace it. SoldReport only fills header and body, and the program prints sold A1. 'Final in spirit' would be wrong. The method is final.",
+          "InputStream.read(byte[], int, int) in the JDK is a template: the skeleton is in the base, and it calls the abstract read(). Use a template when the order is the invariant. Use a strategy when the whole operation should be replaceable. The trap is a template whose hook can skip the step the skeleton promised.",
+          "The file shows the difference in one line of output, sold A1. header() and body() are the hooks. A subclass that wants a different order needs a different design, not a copy of render, because render cannot be overridden."
         ]
       },
       {
@@ -861,7 +889,9 @@ export const topicPagesLldPatterns = {
         "title": "Iterator",
         "paragraphs": [
           "SeatCursor is a cursor: hasNext and next, and the caller does not touch the list index. The program prints next A1 and next A2.",
-          "Day 6 Streams are a pipeline of map and filter. They are not this cursor, and a stream is not an excuse to skip the iterator question. java.util.Iterator is the JDK's version of the same idea. This class is hand-written so the cursor is visible."
+          "Day 6 Streams are a pipeline of map and filter. They are not this cursor, and a stream is not an excuse to skip the iterator question. java.util.Iterator is the JDK's version of the same idea. This class is hand-written so the cursor is visible.",
+          "java.util.Iterator is the JDK cursor, and the enhanced for-loop uses it. SeatCursor is a hand-written cursor so the index stays inside the object. The program prints next A1 and next A2. Day 6 streams are a pipeline. They are not this cursor.",
+          "Use an iterator when the caller should walk a structure without seeing its links. Do not write one for an ArrayList you could return. The trap is answering the iterator question with Stream.map, or calling next() past the end and not knowing this slice lets the list throw."
         ]
       }
     ],
@@ -870,6 +900,48 @@ export const topicPagesLldPatterns = {
       "kind": "class",
       "boxes": [
         {
+          "name": "SeatMachine",
+          "fields": [
+            "SeatState",
+            "holder"
+          ],
+          "methods": [
+            "hold(user)",
+            "confirm()",
+            "cancel()"
+          ]
+        },
+        {
+          "name": "«interface» SeatState",
+          "fields": [],
+          "methods": [
+            "hold",
+            "confirm",
+            "cancel"
+          ]
+        },
+        {
+          "name": "EmptyState",
+          "fields": [],
+          "methods": [
+            "hold -> held"
+          ]
+        },
+        {
+          "name": "HeldState",
+          "fields": [],
+          "methods": [
+            "confirm -> booked"
+          ]
+        },
+        {
+          "name": "BookedState",
+          "fields": [],
+          "methods": [
+            "hold -> reject"
+          ]
+        },
+        {
           "name": "HoldService",
           "fields": [
             "HoldPolicy"
@@ -877,69 +949,28 @@ export const topicPagesLldPatterns = {
           "methods": [
             "minutes()"
           ]
-        },
-        {
-          "name": "SeatTopic",
-          "fields": [
-            "listeners"
-          ],
-          "methods": [
-            "booked(seatId)"
-          ]
-        },
-        {
-          "name": "BookCommand",
-          "fields": [
-            "SeatMemory",
-            "previous"
-          ],
-          "methods": [
-            "execute()",
-            "undo()"
-          ]
-        },
-        {
-          "name": "SeatMachine",
-          "fields": [
-            "state",
-            "holder"
-          ],
-          "methods": [
-            "hold(user)",
-            "confirm()"
-          ]
-        },
-        {
-          "name": "Checker",
-          "fields": [
-            "next"
-          ],
-          "methods": [
-            "check(user, seat)"
-          ]
-        },
-        {
-          "name": "SeatCursor",
-          "fields": [
-            "seats",
-            "index"
-          ],
-          "methods": [
-            "hasNext()",
-            "next()"
-          ]
         }
+      ],
+      "relations": [
+        "SeatMachine holds a SeatState",
+        "EmptyState implements SeatState",
+        "HeldState implements SeatState",
+        "BookedState implements SeatState",
+        "HoldService uses HoldPolicy"
       ]
     },
     "sequence": {
       "kind": "sequence",
       "steps": [
         "Caller -> SeatMachine: hold(U1)",
-        "SeatMachine --> Caller: held U1",
+        "SeatMachine -> EmptyState: hold",
+        "EmptyState --> Caller: held U1",
         "Caller -> SeatMachine: confirm()",
-        "SeatMachine --> Caller: booked U1",
+        "HeldState --> Caller: booked U1",
         "Caller -> SeatMachine: hold(U2)",
-        "SeatMachine --> Caller: reject hold from booked"
+        "BookedState --> Caller: reject hold from booked",
+        "Caller -> SeatMachine: cancel()",
+        "BookedState --> Caller: reject cancel from booked"
       ]
     },
     "mistakes": [
@@ -1040,16 +1071,16 @@ export const topicPagesLldPatterns = {
       {
         "level": "mid",
         "q": "Why does the second hold fail?",
-        "short": "The machine is booked. hold is legal only from empty. The print is reject hold from booked.",
-        "senior": "The state is a string in this file so the trace is readable. The same rule can be a state object. The caller does not contain the if. Day 8 named the lifecycle and did not code it.",
+        "short": "The machine is booked. hold is legal only on EmptyState. BookedState returns reject hold from booked and does not change the holder.",
+        "senior": "SeatMachine delegates to a SeatState. EmptyState, HeldState and BookedState are separate types. The caller does not switch on a string. confirm on a fresh machine returns reject confirm from empty, from EmptyState. cancel on a booked seat returns reject cancel from booked, from BookedState. Day 8 named the lifecycle and did not code it.",
         "followups": [
           {
-            "q": "What about confirm from empty?",
-            "a": "The method returns reject confirm from empty. The program does not call that path."
+            "q": "Where is the rejection for confirm on an empty seat?",
+            "a": "Inside EmptyState.confirm. The program prints reject confirm from empty."
           },
           {
             "q": "Where would you add expired?",
-            "a": "A new state, and hold from held would no longer be the only forward edge. Say which edges you allow."
+            "a": "A new state class, and you would say which actions it allows. You would not add a string."
           }
         ],
         "red": "Do not put the lifecycle in the caller's if-else and also claim you used State."
@@ -1161,9 +1192,10 @@ export const topicPagesLldPatterns = {
       "HoldService prints 5 or 15 from the policy it was given.",
       "Listeners run in-process, in order. That is not a queue.",
       "BookCommand restores the previous owner, which was null.",
-      "hold after booked is rejected. The lifecycle has one owner.",
+      "EmptyState, HeldState and BookedState are real types. The machine does not switch on a status name.",
+      "BookedState rejects a second hold and a cancel. EmptyState rejects confirm.",
       "The chain stops at the first blank field.",
-      "Report.render always does header then body. The cursor is not a stream."
+      "Report.render is final. The cursor is not a stream."
     ],
     "prompt": "Teach me the behavioural patterns in LldBehavioral.java, one at a time: strategy, observer, command, state, chain, template method, and the hand-written iterator. Keep the observer inside one JVM and do not call day 6 Streams an iterator. Use the printed lines as the trace. Quiz me one question at a time. Do not call an API.",
     "docs": [
@@ -1185,7 +1217,7 @@ export const topicPagesLldPatterns = {
         "kind": "video",
         "source": "YouTube",
         "channel": "Christopher Okhravi",
-        "title": "Strategy Pattern \u2013 Design Patterns (ep 1)",
+        "title": "Strategy Pattern – Design Patterns (ep 1)",
         "url": "https://www.youtube.com/watch?v=v9ejT8FO-7I",
         "minutes": 35,
         "focus": "Watch a swappable algorithm. This page's algorithm is the hold duration, which day 8 only named."
@@ -1194,7 +1226,7 @@ export const topicPagesLldPatterns = {
         "kind": "video",
         "source": "YouTube",
         "channel": "Christopher Okhravi",
-        "title": "State Pattern \u2013 Design Patterns (ep 17)",
+        "title": "State Pattern – Design Patterns (ep 17)",
         "url": "https://www.youtube.com/watch?v=N12L5D78MAA",
         "minutes": 81,
         "focus": "Watch behaviour that depends on a lifecycle. This page's lifecycle is empty, held, booked, and the second hold is rejected."
@@ -1203,7 +1235,7 @@ export const topicPagesLldPatterns = {
         "kind": "video",
         "source": "YouTube",
         "channel": "Christopher Okhravi",
-        "title": "Observer Pattern \u2013 Design Patterns (ep 2)",
+        "title": "Observer Pattern – Design Patterns (ep 2)",
         "url": "https://www.youtube.com/watch?v=_BpmfnqjgzQ",
         "minutes": 50,
         "focus": "Watch in-process notification instead of polling. This page is not a message queue, and a slow listener is the failure it calls out."
@@ -1229,8 +1261,8 @@ export const topicPagesLldPatterns = {
     "code": {
       "file": "notes/java-examples/LldBehavioral.java",
       "run": "java notes/java-examples/LldBehavioral.java",
-      "text": "/**\n * Behavioral patterns in one JVM: strategy, observer, command, state, chain, template method, iterator.\n * The iterator is a hand-written cursor. It is not java.util.stream.Stream from day 6.\n * Run: java notes/java-examples/LldBehavioral.java\n * Java Language Specification 21, classes: https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html\n */\nimport java.util.ArrayList;\nimport java.util.List;\n\npublic class LldBehavioral {\n    public static void main(String[] args) {\n        System.out.println(\"hold \" + new HoldService(new FixedHold(5)).minutes());\n        System.out.println(\"hold \" + new HoldService(new FixedHold(15)).minutes());\n\n        SeatTopic topic = new SeatTopic();\n        List<String> heard = new ArrayList<>();\n        topic.subscribe(seat -> heard.add(\"mail \" + seat));\n        topic.subscribe(seat -> heard.add(\"audit \" + seat));\n        topic.booked(\"A1\");\n        heard.forEach(System.out::println);\n\n        SeatMemory memory = new SeatMemory();\n        BookCommand command = new BookCommand(memory, \"U1\");\n        System.out.println(\"do \" + command.execute());\n        System.out.println(\"owner \" + memory.owner());\n        System.out.println(\"undo \" + command.undo());\n        System.out.println(\"owner \" + memory.owner());\n\n        SeatMachine machine = new SeatMachine();\n        System.out.println(machine.hold(\"U1\"));\n        System.out.println(machine.confirm());\n        System.out.println(machine.hold(\"U2\"));\n\n        Checker chain = new UserChecker(new SeatChecker(null));\n        System.out.println(chain.check(\"\", \"A1\"));\n        System.out.println(chain.check(\"U1\", \"\"));\n        System.out.println(chain.check(\"U1\", \"A1\"));\n\n        System.out.println(new SoldReport().render());\n\n        SeatCursor cursor = new SeatCursor(List.of(\"A1\", \"A2\"));\n        while (cursor.hasNext()) System.out.println(\"next \" + cursor.next());\n    }\n}\n\ninterface HoldPolicy { int minutes(); }\nfinal class FixedHold implements HoldPolicy {\n    private final int minutes;\n    FixedHold(int minutes) { this.minutes = minutes; }\n    public int minutes() { return minutes; }\n}\nfinal class HoldService {\n    private final HoldPolicy policy;\n    HoldService(HoldPolicy policy) { this.policy = policy; }\n    int minutes() { return policy.minutes(); }\n}\n\ninterface SeatListener { void onBooked(String seatId); }\nfinal class SeatTopic {\n    private final List<SeatListener> listeners = new ArrayList<>();\n    void subscribe(SeatListener listener) { listeners.add(listener); }\n    void booked(String seatId) { for (SeatListener listener : listeners) listener.onBooked(seatId); }\n}\n\nfinal class SeatMemory {\n    private String owner;\n    String owner() { return owner; }\n    void setOwner(String owner) { this.owner = owner; }\n}\nfinal class BookCommand {\n    private final SeatMemory memory;\n    private final String user;\n    private String previous;\n    BookCommand(SeatMemory memory, String user) { this.memory = memory; this.user = user; }\n    boolean execute() {\n        if (memory.owner() != null) return false;\n        previous = memory.owner();\n        memory.setOwner(user);\n        return true;\n    }\n    boolean undo() {\n        memory.setOwner(previous);\n        return true;\n    }\n}\n\nfinal class SeatMachine {\n    private String state = \"empty\";\n    private String holder;\n    String hold(String user) {\n        if (!\"empty\".equals(state)) return \"reject hold from \" + state;\n        state = \"held\";\n        holder = user;\n        return \"held \" + holder;\n    }\n    String confirm() {\n        if (!\"held\".equals(state)) return \"reject confirm from \" + state;\n        state = \"booked\";\n        return \"booked \" + holder;\n    }\n}\n\nabstract class Checker {\n    private final Checker next;\n    Checker(Checker next) { this.next = next; }\n    final String check(String user, String seat) {\n        String reason = probe(user, seat);\n        if (reason != null) return reason;\n        return next == null ? \"ok\" : next.check(user, seat);\n    }\n    abstract String probe(String user, String seat);\n}\nfinal class UserChecker extends Checker {\n    UserChecker(Checker next) { super(next); }\n    String probe(String user, String seat) { return user == null || user.isBlank() ? \"blank user\" : null; }\n}\nfinal class SeatChecker extends Checker {\n    SeatChecker(Checker next) { super(next); }\n    String probe(String user, String seat) { return seat == null || seat.isBlank() ? \"blank seat\" : null; }\n}\n\nabstract class Report {\n    final String render() { return header() + \" \" + body(); }\n    abstract String header();\n    abstract String body();\n}\nfinal class SoldReport extends Report {\n    String header() { return \"sold\"; }\n    String body() { return \"A1\"; }\n}\n\nfinal class SeatCursor {\n    private final List<String> seats;\n    private int index;\n    SeatCursor(List<String> seats) { this.seats = seats; }\n    boolean hasNext() { return index < seats.size(); }\n    String next() { return seats.get(index++); }\n}\n",
-      "expected": "hold 5\nhold 15\nmail A1\naudit A1\ndo true\nowner U1\nundo true\nowner null\nheld U1\nbooked U1\nreject hold from booked\nblank user\nblank seat\nok\nsold A1\nnext A1\nnext A2"
+      "text": "/**\n * Behavioral patterns in one JVM: strategy, observer, command, state, chain, template method, iterator.\n * SeatMachine delegates hold, confirm and cancel to EmptyState, HeldState or BookedState.\n * Report.render() is final, so a subclass cannot reorder the skeleton.\n * The iterator is a hand-written cursor. It is not java.util.stream.Stream from day 6.\n * Run: java notes/java-examples/LldBehavioral.java\n * Java Language Specification 21, classes: https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html\n */\nimport java.util.ArrayList;\nimport java.util.List;\n\npublic class LldBehavioral {\n    public static void main(String[] args) {\n        System.out.println(\"hold \" + new HoldService(new FixedHold(5)).minutes());\n        System.out.println(\"hold \" + new HoldService(new FixedHold(15)).minutes());\n\n        SeatTopic topic = new SeatTopic();\n        List<String> heard = new ArrayList<>();\n        topic.subscribe(seat -> heard.add(\"mail \" + seat));\n        topic.subscribe(seat -> heard.add(\"audit \" + seat));\n        topic.booked(\"A1\");\n        heard.forEach(System.out::println);\n\n        SeatMemory memory = new SeatMemory();\n        BookCommand command = new BookCommand(memory, \"U1\");\n        System.out.println(\"do \" + command.execute());\n        System.out.println(\"owner \" + memory.owner());\n        System.out.println(\"undo \" + command.undo());\n        System.out.println(\"owner \" + memory.owner());\n\n        SeatMachine machine = new SeatMachine();\n        System.out.println(machine.hold(\"U1\"));\n        System.out.println(machine.confirm());\n        System.out.println(machine.hold(\"U2\"));\n        System.out.println(machine.cancel());\n        System.out.println(new SeatMachine().confirm());\n\n        Checker chain = new UserChecker(new SeatChecker(null));\n        System.out.println(chain.check(\"\", \"A1\"));\n        System.out.println(chain.check(\"U1\", \"\"));\n        System.out.println(chain.check(\"U1\", \"A1\"));\n\n        System.out.println(new SoldReport().render());\n\n        SeatCursor cursor = new SeatCursor(List.of(\"A1\", \"A2\"));\n        while (cursor.hasNext()) System.out.println(\"next \" + cursor.next());\n    }\n}\n\ninterface HoldPolicy { int minutes(); }\nfinal class FixedHold implements HoldPolicy {\n    private final int minutes;\n    FixedHold(int minutes) { this.minutes = minutes; }\n    public int minutes() { return minutes; }\n}\nfinal class HoldService {\n    private final HoldPolicy policy;\n    HoldService(HoldPolicy policy) { this.policy = policy; }\n    int minutes() { return policy.minutes(); }\n}\n\ninterface SeatListener { void onBooked(String seatId); }\nfinal class SeatTopic {\n    private final List<SeatListener> listeners = new ArrayList<>();\n    void subscribe(SeatListener listener) { listeners.add(listener); }\n    void booked(String seatId) { for (SeatListener listener : listeners) listener.onBooked(seatId); }\n}\n\nfinal class SeatMemory {\n    private String owner;\n    String owner() { return owner == null ? \"null\" : owner; }\n    void setOwner(String owner) { this.owner = owner; }\n    boolean isFree() { return owner == null; }\n}\nfinal class BookCommand {\n    private final SeatMemory memory;\n    private final String user;\n    private String previous;\n    BookCommand(SeatMemory memory, String user) { this.memory = memory; this.user = user; }\n    boolean execute() {\n        if (!memory.isFree()) return false;\n        previous = null;\n        memory.setOwner(user);\n        return true;\n    }\n    boolean undo() {\n        memory.setOwner(previous);\n        return true;\n    }\n}\n\ninterface SeatState {\n    String name();\n    String hold(SeatMachine machine, String user);\n    String confirm(SeatMachine machine);\n    String cancel(SeatMachine machine);\n}\n\nfinal class EmptyState implements SeatState {\n    public String name() { return \"empty\"; }\n    public String hold(SeatMachine machine, String user) {\n        machine.move(SeatMachine.HELD, user);\n        return \"held \" + user;\n    }\n    public String confirm(SeatMachine machine) { return \"reject confirm from empty\"; }\n    public String cancel(SeatMachine machine) { return \"reject cancel from empty\"; }\n}\n\nfinal class HeldState implements SeatState {\n    public String name() { return \"held\"; }\n    public String hold(SeatMachine machine, String user) { return \"reject hold from held\"; }\n    public String confirm(SeatMachine machine) {\n        machine.move(SeatMachine.BOOKED, machine.holder());\n        return \"booked \" + machine.holder();\n    }\n    public String cancel(SeatMachine machine) {\n        machine.move(SeatMachine.EMPTY, null);\n        return \"cancelled to empty\";\n    }\n}\n\nfinal class BookedState implements SeatState {\n    public String name() { return \"booked\"; }\n    public String hold(SeatMachine machine, String user) { return \"reject hold from booked\"; }\n    public String confirm(SeatMachine machine) { return \"reject confirm from booked\"; }\n    public String cancel(SeatMachine machine) { return \"reject cancel from booked\"; }\n}\n\nfinal class SeatMachine {\n    static final SeatState EMPTY = new EmptyState();\n    static final SeatState HELD = new HeldState();\n    static final SeatState BOOKED = new BookedState();\n    private SeatState state = EMPTY;\n    private String holder;\n\n    String hold(String user) { return state.hold(this, user); }\n    String confirm() { return state.confirm(this); }\n    String cancel() { return state.cancel(this); }\n    String holder() { return holder; }\n    void move(SeatState next, String nextHolder) {\n        state = next;\n        holder = nextHolder;\n    }\n}\n\nabstract class Checker {\n    private final Checker next;\n    Checker(Checker next) { this.next = next; }\n    final String check(String user, String seat) {\n        String reason = probe(user, seat);\n        if (reason != null) return reason;\n        return next == null ? \"ok\" : next.check(user, seat);\n    }\n    abstract String probe(String user, String seat);\n}\nfinal class UserChecker extends Checker {\n    UserChecker(Checker next) { super(next); }\n    String probe(String user, String seat) { return user == null || user.isBlank() ? \"blank user\" : null; }\n}\nfinal class SeatChecker extends Checker {\n    SeatChecker(Checker next) { super(next); }\n    String probe(String user, String seat) { return seat == null || seat.isBlank() ? \"blank seat\" : null; }\n}\n\nabstract class Report {\n    final String render() { return header() + \" \" + body(); }\n    abstract String header();\n    abstract String body();\n}\nfinal class SoldReport extends Report {\n    String header() { return \"sold\"; }\n    String body() { return \"A1\"; }\n}\n\nfinal class SeatCursor {\n    private final List<String> seats;\n    private int index;\n    SeatCursor(List<String> seats) { this.seats = seats; }\n    boolean hasNext() { return index < seats.size(); }\n    String next() { return seats.get(index++); }\n}",
+      "expected": "hold 5\nhold 15\nmail A1\naudit A1\ndo true\nowner U1\nundo true\nowner null\nheld U1\nbooked U1\nreject hold from booked\nreject cancel from booked\nreject confirm from empty\nblank user\nblank seat\nok\nsold A1\nnext A1\nnext A2"
     }
   }
 };

@@ -1,5 +1,7 @@
 /**
  * Behavioral patterns in one JVM: strategy, observer, command, state, chain, template method, iterator.
+ * SeatMachine delegates hold, confirm and cancel to EmptyState, HeldState or BookedState.
+ * Report.render() is final, so a subclass cannot reorder the skeleton.
  * The iterator is a hand-written cursor. It is not java.util.stream.Stream from day 6.
  * Run: java notes/java-examples/LldBehavioral.java
  * Java Language Specification 21, classes: https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html
@@ -30,6 +32,8 @@ public class LldBehavioral {
         System.out.println(machine.hold("U1"));
         System.out.println(machine.confirm());
         System.out.println(machine.hold("U2"));
+        System.out.println(machine.cancel());
+        System.out.println(new SeatMachine().confirm());
 
         Checker chain = new UserChecker(new SeatChecker(null));
         System.out.println(chain.check("", "A1"));
@@ -64,8 +68,9 @@ final class SeatTopic {
 
 final class SeatMemory {
     private String owner;
-    String owner() { return owner; }
+    String owner() { return owner == null ? "null" : owner; }
     void setOwner(String owner) { this.owner = owner; }
+    boolean isFree() { return owner == null; }
 }
 final class BookCommand {
     private final SeatMemory memory;
@@ -73,8 +78,8 @@ final class BookCommand {
     private String previous;
     BookCommand(SeatMemory memory, String user) { this.memory = memory; this.user = user; }
     boolean execute() {
-        if (memory.owner() != null) return false;
-        previous = memory.owner();
+        if (!memory.isFree()) return false;
+        previous = null;
         memory.setOwner(user);
         return true;
     }
@@ -84,19 +89,57 @@ final class BookCommand {
     }
 }
 
-final class SeatMachine {
-    private String state = "empty";
-    private String holder;
-    String hold(String user) {
-        if (!"empty".equals(state)) return "reject hold from " + state;
-        state = "held";
-        holder = user;
-        return "held " + holder;
+interface SeatState {
+    String name();
+    String hold(SeatMachine machine, String user);
+    String confirm(SeatMachine machine);
+    String cancel(SeatMachine machine);
+}
+
+final class EmptyState implements SeatState {
+    public String name() { return "empty"; }
+    public String hold(SeatMachine machine, String user) {
+        machine.move(SeatMachine.HELD, user);
+        return "held " + user;
     }
-    String confirm() {
-        if (!"held".equals(state)) return "reject confirm from " + state;
-        state = "booked";
-        return "booked " + holder;
+    public String confirm(SeatMachine machine) { return "reject confirm from empty"; }
+    public String cancel(SeatMachine machine) { return "reject cancel from empty"; }
+}
+
+final class HeldState implements SeatState {
+    public String name() { return "held"; }
+    public String hold(SeatMachine machine, String user) { return "reject hold from held"; }
+    public String confirm(SeatMachine machine) {
+        machine.move(SeatMachine.BOOKED, machine.holder());
+        return "booked " + machine.holder();
+    }
+    public String cancel(SeatMachine machine) {
+        machine.move(SeatMachine.EMPTY, null);
+        return "cancelled to empty";
+    }
+}
+
+final class BookedState implements SeatState {
+    public String name() { return "booked"; }
+    public String hold(SeatMachine machine, String user) { return "reject hold from booked"; }
+    public String confirm(SeatMachine machine) { return "reject confirm from booked"; }
+    public String cancel(SeatMachine machine) { return "reject cancel from booked"; }
+}
+
+final class SeatMachine {
+    static final SeatState EMPTY = new EmptyState();
+    static final SeatState HELD = new HeldState();
+    static final SeatState BOOKED = new BookedState();
+    private SeatState state = EMPTY;
+    private String holder;
+
+    String hold(String user) { return state.hold(this, user); }
+    String confirm() { return state.confirm(this); }
+    String cancel() { return state.cancel(this); }
+    String holder() { return holder; }
+    void move(SeatState next, String nextHolder) {
+        state = next;
+        holder = nextHolder;
     }
 }
 

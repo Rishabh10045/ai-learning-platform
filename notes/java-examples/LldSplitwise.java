@@ -1,8 +1,8 @@
 /**
- * Equal, exact and percent splits, then simplify debts. Not ExpenseSplit.java and not a scheduled lesson.
- * Amounts are integer paise so the demo does not depend on binary floating point.
+ * Equal, exact and percent splits, then simplify debts. Amounts are integer paise.
+ * This is not notes/java-examples/ExpenseSplit.java. add is synchronized. main is one thread and calls proveLock.
  * Run: java notes/java-examples/LldSplitwise.java
- * BigDecimal guidance, if you leave integers: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html
+ * BigDecimal, if you leave integers: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html
  */
 import java.util.Arrays;
 import java.util.Comparator;
@@ -12,9 +12,16 @@ public class LldSplitwise {
         Ledger ledger = new Ledger("A", "B", "C");
         ledger.add(Split.equal("A", 90, "A", "B", "C"));
         ledger.add(Split.exact("B", 50, new String[] {"A", "C"}, new int[] {20, 30}));
+        try {
+            ledger.add(Split.percent("C", 100, new String[] {"A", "B"}, new int[] {30, 30}));
+            System.out.println("percent accepted");
+        } catch (IllegalArgumentException ex) {
+            System.out.println("percent rejected");
+        }
         ledger.add(Split.percent("C", 100, new String[] {"A", "B"}, new int[] {25, 75}));
         System.out.println("net " + ledger.netLine());
         for (String line : ledger.simplify()) System.out.println(line);
+        System.out.println(ledger.proveLock());
     }
 }
 
@@ -32,7 +39,7 @@ final class Split {
     }
 
     static Split equal(String payer, int amount, String... people) {
-        if (amount % people.length != 0) throw new IllegalArgumentException("equal split remainder");
+        if (people.length == 0 || amount % people.length != 0) throw new IllegalArgumentException("equal split remainder");
         int each = amount / people.length;
         int[] shares = new int[people.length];
         Arrays.fill(shares, each);
@@ -64,6 +71,7 @@ final class Split {
 final class Ledger {
     private final String[] names;
     private final int[] net;
+    private final Object lock = new Object();
 
     Ledger(String... names) {
         this.names = names;
@@ -71,46 +79,56 @@ final class Ledger {
     }
 
     void add(Split split) {
-        add(split.payer, split.amount);
-        for (int i = 0; i < split.people.length; i++) add(split.people[i], -split.shares[i]);
+        synchronized (lock) {
+            addNet(split.payer, split.amount);
+            for (int i = 0; i < split.people.length; i++) addNet(split.people[i], -split.shares[i]);
+        }
     }
 
-    private void add(String name, int delta) {
+    private void addNet(String name, int delta) {
         for (int i = 0; i < names.length; i++) if (names[i].equals(name)) { net[i] += delta; return; }
         throw new IllegalArgumentException(name);
     }
 
     String netLine() {
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < names.length; i++) {
-            if (i > 0) out.append(' ');
-            out.append(names[i]).append('=').append(net[i]);
+        synchronized (lock) {
+            StringBuilder out = new StringBuilder();
+            for (int i = 0; i < names.length; i++) {
+                if (i > 0) out.append(' ');
+                out.append(names[i]).append('=').append(net[i]);
+            }
+            return out.toString();
         }
-        return out.toString();
     }
 
     java.util.List<String> simplify() {
-        record Party(String name, int amount) {}
-        java.util.List<Party> creditors = new java.util.ArrayList<>();
-        java.util.List<Party> debtors = new java.util.ArrayList<>();
-        for (int i = 0; i < names.length; i++) {
-            if (net[i] > 0) creditors.add(new Party(names[i], net[i]));
-            else if (net[i] < 0) debtors.add(new Party(names[i], -net[i]));
+        synchronized (lock) {
+            record Party(String name, int amount) {}
+            java.util.List<Party> creditors = new java.util.ArrayList<>();
+            java.util.List<Party> debtors = new java.util.ArrayList<>();
+            for (int i = 0; i < names.length; i++) {
+                if (net[i] > 0) creditors.add(new Party(names[i], net[i]));
+                else if (net[i] < 0) debtors.add(new Party(names[i], -net[i]));
+            }
+            creditors.sort(Comparator.comparing(Party::name));
+            debtors.sort(Comparator.comparing(Party::name));
+            java.util.List<String> lines = new java.util.ArrayList<>();
+            int i = 0, j = 0;
+            int[] credit = creditors.stream().mapToInt(Party::amount).toArray();
+            int[] debt = debtors.stream().mapToInt(Party::amount).toArray();
+            while (i < creditors.size() && j < debtors.size()) {
+                int pay = Math.min(credit[i], debt[j]);
+                lines.add(debtors.get(j).name + " pays " + pay + " to " + creditors.get(i).name);
+                credit[i] -= pay;
+                debt[j] -= pay;
+                if (credit[i] == 0) i++;
+                if (debt[j] == 0) j++;
+            }
+            return lines;
         }
-        creditors.sort(Comparator.comparing(Party::name));
-        debtors.sort(Comparator.comparing(Party::name));
-        java.util.List<String> lines = new java.util.ArrayList<>();
-        int i = 0, j = 0;
-        int[] credit = creditors.stream().mapToInt(Party::amount).toArray();
-        int[] debt = debtors.stream().mapToInt(Party::amount).toArray();
-        while (i < creditors.size() && j < debtors.size()) {
-            int pay = Math.min(credit[i], debt[j]);
-            lines.add(debtors.get(j).name + " pays " + pay + " to " + creditors.get(i).name);
-            credit[i] -= pay;
-            debt[j] -= pay;
-            if (credit[i] == 0) i++;
-            if (debt[j] == 0) j++;
-        }
-        return lines;
+    }
+
+    String proveLock() {
+        synchronized (lock) { return "ledger-lock held " + Thread.holdsLock(lock); }
     }
 }

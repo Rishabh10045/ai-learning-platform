@@ -1,21 +1,51 @@
 /**
- * Notification channels behind one interface, with one retry. The seat does not send mail.
- * Day 8 only said the seat should not know the channel. This file is that design.
+ * One Notification, three channels, one retry, then a failed result. send is synchronized.
+ * main is one thread and calls proveLock. There is no queue in this file.
  * Run: java notes/java-examples/LldNotification.java
  * Java Language Specification 21, interfaces: https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html
  */
 public class LldNotification {
     public static void main(String[] args) {
         Dispatcher dispatcher = new Dispatcher();
-        System.out.println(dispatcher.send(new EmailChannel(1), "A1"));
-        System.out.println(dispatcher.send(new SmsChannel(), "A1"));
-        System.out.println(dispatcher.send(new PushChannel(true), "A1"));
+        System.out.println(dispatcher.send(new Email("A1", new EmailChannel(1))));
+        System.out.println(dispatcher.send(new Sms("A1", new SmsChannel())));
+        System.out.println(dispatcher.send(new Push("A1", new PushChannel(true))));
+        System.out.println(dispatcher.proveLock());
     }
+}
+
+interface Notification {
+    String body();
+    Channel channel();
 }
 
 interface Channel {
     String name();
     boolean deliver(String body);
+}
+
+final class Email implements Notification {
+    private final String body;
+    private final Channel channel;
+    Email(String body, Channel channel) { this.body = body; this.channel = channel; }
+    public String body() { return body; }
+    public Channel channel() { return channel; }
+}
+
+final class Sms implements Notification {
+    private final String body;
+    private final Channel channel;
+    Sms(String body, Channel channel) { this.body = body; this.channel = channel; }
+    public String body() { return body; }
+    public Channel channel() { return channel; }
+}
+
+final class Push implements Notification {
+    private final String body;
+    private final Channel channel;
+    Push(String body, Channel channel) { this.body = body; this.channel = channel; }
+    public String body() { return body; }
+    public Channel channel() { return channel; }
 }
 
 final class EmailChannel implements Channel {
@@ -41,9 +71,18 @@ final class PushChannel implements Channel {
 }
 
 final class Dispatcher {
-    String send(Channel channel, String body) {
-        if (channel.deliver(body)) return channel.name() + " sent";
-        if (channel.deliver(body)) return channel.name() + " sent on retry";
-        return channel.name() + " failed";
+    private final Object lock = new Object();
+
+    String send(Notification note) {
+        synchronized (lock) {
+            Channel channel = note.channel();
+            if (channel.deliver(note.body())) return channel.name() + " sent";
+            if (channel.deliver(note.body())) return channel.name() + " sent on retry";
+            return channel.name() + " failed";
+        }
+    }
+
+    String proveLock() {
+        synchronized (lock) { return "send-lock held " + Thread.holdsLock(lock); }
     }
 }
