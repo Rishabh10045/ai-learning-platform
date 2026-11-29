@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -52,8 +53,34 @@ async function setup(t, sender) {
     db.close();
     await rm(dir, { recursive: true, force: true });
   });
-  return { ...run, db, login, save, request, time: clock => { now = new Date(clock); } };
+  return { ...run, db, login, save, request, base, time: clock => { now = new Date(clock); } };
 }
+
+test('the account server serves every module app.js imports, including topic pages', async t => {
+  const api = await setup(t);
+  const seen = new Set();
+  const files = [];
+  function walk(from, spec) {
+    const file = new URL(spec, from);
+    const key = file.pathname;
+    if (seen.has(key)) return;
+    seen.add(key);
+    files.push(file);
+    const text = readFileSync(file, 'utf8');
+    for (const match of text.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) walk(file, match[1]);
+  }
+  walk(new URL('../app.js', import.meta.url), './app.js');
+  for (const file of files) {
+    const filename = file.pathname.slice(new URL('..', import.meta.url).pathname.length);
+    const response = await fetch(api.base + '/' + filename);
+    assert.equal(response.status, 200, filename);
+    await response.arrayBuffer();
+  }
+  const blocked = await fetch(api.base + '/topic-../../backend/database.mjs');
+  assert.equal(blocked.status, 404);
+  const missing = await fetch(api.base + '/topic-pages-not-written.js');
+  assert.equal(missing.status, 404);
+});
 
 test('all sessions have a subject, multiple interview questions, boundary tests and exact study budgets', () => {
   assert.equal(Object.keys(sessionQA).length, days.length);

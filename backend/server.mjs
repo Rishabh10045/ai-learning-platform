@@ -65,11 +65,18 @@ function requireRevision(value) {
 async function serveApp(path, method, response) {
   if (method !== 'GET' && method !== 'HEAD') throw new HttpError(404, 'Route not found.');
   const filename = path.slice(1) || 'index.html';
-  if (!publicFiles.has(filename) && !/^notes\/(advanced|ai|backend|foundations|practice|systems)\.js$/.test(filename)) {
+  if (!publicFiles.has(filename) && !/^notes\/(advanced|ai|backend|foundations|practice|systems)\.js$/.test(filename)
+      && !/^topic-[a-z0-9.-]+\.js$/.test(filename)) {
     throw new HttpError(404, 'Page not found.');
   }
   const location = resolve(root, filename);
-  const info = await stat(location);
+  let info;
+  try {
+    info = await stat(location);
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') throw new HttpError(404, 'Page not found.');
+    throw error;
+  }
   response.writeHead(200, {
     'Content-Type': types[extname(filename)], 'Content-Length': info.size, 'Cache-Control': 'no-cache',
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
