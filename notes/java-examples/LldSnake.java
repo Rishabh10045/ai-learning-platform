@@ -4,7 +4,7 @@
  * Two jumps may not share a start. A jump may not start on cell 10.
  * Exact landing: position + roll past 10 leaves the player where they were.
  * The dice is injected. takeTurn is synchronized so one roll and the following jump cannot interleave.
- * The main method is one thread and also calls proveTurnLock.
+ * The main method is one thread.
  * Run: java notes/java-examples/LldSnake.java
  * java.util.HashMap: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html
  */
@@ -21,7 +21,6 @@ public class LldSnake {
         Game game = new Game(board, new FixedDice(2, 3, 3, 5, 1, 2), "P1", "P2");
         while (!game.finished()) System.out.println(game.takeTurn());
         System.out.println(game.winnerLine());
-        System.out.println(game.proveTurnLock());
     }
 }
 
@@ -97,9 +96,4 @@ final class Game {
 
     String winnerLine() { return "winner " + winner; }
 
-    String proveTurnLock() {
-        synchronized (turnLock) {
-            return "turn-lock held " + Thread.holdsLock(turnLock);
-        }
-    }
 }

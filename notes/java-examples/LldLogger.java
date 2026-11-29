@@ -1,6 +1,6 @@
 /**
  * A level floor drops DEBUG. INFO and ERROR go to a memory appender and a console appender.
- * An error-only appender drops INFO. write is synchronized. main is one thread and calls proveLock.
+ * An error-only appender drops INFO. write is synchronized. main is one thread.
  * Run: java notes/java-examples/LldLogger.java
  * java.lang.System.Logger: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/System.Logger.html
  */
@@ -14,7 +14,6 @@ public class LldLogger {
         log.write(Level.ERROR, "down");
         System.out.println(memory.text());
         System.out.println(errors.text());
-        System.out.println(log.proveLock());
     }
 }
 
@@ -63,7 +62,4 @@ final class Log {
         }
     }
 
-    String proveLock() {
-        synchronized (lock) { return "log-lock held " + Thread.holdsLock(lock); }
-    }
 }

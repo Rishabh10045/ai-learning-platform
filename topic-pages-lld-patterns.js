@@ -103,6 +103,13 @@ export const topicPagesLldPatterns = {
             "deepCopy()"
           ]
         }
+      ],
+      "relations": [
+        "EagerIds, HolderIds and DclIds each keep one instance",
+        "SeatFactory.simple returns a SeatKind",
+        "StandardCreator and VipCreator extend Creator",
+        "BookingRequest.Builder builds a BookingRequest",
+        "SeatLayout.deepCopy copies the seat list; shallowCopy shares it"
       ]
     },
     "sequence": {
@@ -511,6 +518,14 @@ export const topicPagesLldPatterns = {
             "free()"
           ]
         }
+      ],
+      "relations": [
+        "EmailAdapter implements Notifier",
+        "SmsAdapter implements Notifier",
+        "LoggingDecorator wraps Notifier",
+        "ProtectionProxy guards SeatDoor",
+        "BookingFacade uses Notifier",
+        "SeatGroup and SeatLeaf implement SeatNode"
       ]
     },
     "sequence": {
@@ -879,7 +894,7 @@ export const topicPagesLldPatterns = {
         "id": "lld-template",
         "title": "Template Method",
         "paragraphs": [
-          "Report.render is final. A subclass cannot reorder it and cannot replace it. SoldReport only fills header and body, and the program prints sold A1. 'Final in spirit' would be wrong. The method is final.",
+          "Report.render is final. A subclass cannot reorder it and cannot replace it. SoldReport only fills header and body, and the program prints sold A1. The keyword is final, so the compiler rejects an override.",
           "InputStream.read(byte[], int, int) in the JDK is a template: the skeleton is in the base, and it calls the abstract read(). Use a template when the order is the invariant. Use a strategy when the whole operation should be replaceable. The trap is a template whose hook can skip the step the skeleton promised.",
           "The file shows the difference in one line of output, sold A1. header() and body() are the hooks. A subclass that wants a different order needs a different design, not a copy of render, because render cannot be overridden."
         ]

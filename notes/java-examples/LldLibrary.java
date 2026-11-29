@@ -1,6 +1,6 @@
 /**
  * A title has copies. A member borrows one copy. Due is borrow day + 7. Fine is one unit per late day.
- * borrow and giveBack share one lock. main is one thread and calls proveLock.
+ * borrow and giveBack share one lock. main is one thread.
  * Run: java notes/java-examples/LldLibrary.java
  * java.util.HashMap: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html
  */
@@ -21,7 +21,6 @@ public class LldLibrary {
         System.out.println(library.giveBack("C1", "M1", 10));
         System.out.println(library.giveBack("C2", "M1", 9));
         System.out.println(library.borrow("C1", "M2", 11));
-        System.out.println(library.proveLock());
     }
 }
 
@@ -53,10 +52,6 @@ final class Library {
             loans.remove(copyId);
             return "returned " + copyId + " fine " + late;
         }
-    }
-
-    String proveLock() {
-        synchronized (lock) { return "loan-lock held " + Thread.holdsLock(lock); }
     }
 
     static final class Loan {

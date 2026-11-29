@@ -1,6 +1,6 @@
 /**
  * One Notification, three channels, one retry, then a failed result. send is synchronized.
- * main is one thread and calls proveLock. There is no queue in this file.
+ * main is one thread. There is no queue in this file.
  * Run: java notes/java-examples/LldNotification.java
  * Java Language Specification 21, interfaces: https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html
  */
@@ -10,7 +10,6 @@ public class LldNotification {
         System.out.println(dispatcher.send(new Email("A1", new EmailChannel(1))));
         System.out.println(dispatcher.send(new Sms("A1", new SmsChannel())));
         System.out.println(dispatcher.send(new Push("A1", new PushChannel(true))));
-        System.out.println(dispatcher.proveLock());
     }
 }
 
@@ -82,7 +81,4 @@ final class Dispatcher {
         }
     }
 
-    String proveLock() {
-        synchronized (lock) { return "send-lock held " + Thread.holdsLock(lock); }
-    }
 }

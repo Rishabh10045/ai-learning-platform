@@ -1,7 +1,7 @@
 /**
  * Parking lot: two floors, compact and large spots, a ticket, and an hourly fee policy.
  * park and leave take one lock so the free-spot check and the write cannot split.
- * main is one thread and also calls proveLock.
+ * main is one thread.
  * Run: java notes/java-examples/LldParkingLot.java
  * ReentrantLock is the JDK form of the same idea: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html
  */
@@ -22,7 +22,6 @@ public class LldParkingLot {
         System.out.println(lot.park(new Vehicle("car-3", "car"), 1));
         System.out.println(lot.leave("T1", 3));
         System.out.println(lot.park(new Vehicle("car-3", "car"), 3));
-        System.out.println(lot.proveLock());
     }
 }
 
@@ -104,9 +103,4 @@ final class Lot {
         }
     }
 
-    String proveLock() {
-        synchronized (lock) {
-            return "spot-lock held " + Thread.holdsLock(lock);
-        }
-    }
 }

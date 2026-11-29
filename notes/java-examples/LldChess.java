@@ -1,7 +1,7 @@
 /**
  * King, rook and pawn. The rook refuses a move when any square strictly between from and to is occupied.
  * Capture, castling and a pawn's double step are not implemented. An illegal move does not change the board.
- * move is synchronized. main is one thread and calls proveLock.
+ * move is synchronized. main is one thread.
  * Run: java notes/java-examples/LldChess.java
  * java.util.HashMap: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html
  */
@@ -21,7 +21,6 @@ public class LldChess {
         System.out.println(board.move("a1", "h1"));
         System.out.println(board.move("e2", "e4"));
         System.out.println(board.move("e2", "e3"));
-        System.out.println(board.proveLock());
     }
 }
 
@@ -100,7 +99,4 @@ final class Board {
         }
     }
 
-    String proveLock() {
-        synchronized (lock) { return "board-lock held " + Thread.holdsLock(lock); }
-    }
 }

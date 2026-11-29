@@ -3,7 +3,7 @@
  * Day 29's notes/java-examples/LruCache.java is the same idea and is not edited by this file.
  * LinkedHashMap(accessOrder) plus removeEldestEntry is the JDK equivalent; this file does not use it,
  * so the links stay visible.
- * get and put are synchronized. main is one thread and calls proveLock.
+ * get and put are synchronized. main is one thread.
  * Run: java notes/java-examples/LldLruPage.java
  * LinkedHashMap: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html
  */
@@ -28,7 +28,6 @@ public class LldLruPage {
         } catch (IllegalArgumentException ex) {
             System.out.println("capacity 0 rejected");
         }
-        System.out.println(cache.proveLock());
     }
 }
 
@@ -83,10 +82,6 @@ final class Lru {
             }
             return out.toString();
         }
-    }
-
-    String proveLock() {
-        synchronized (lock) { return "cache-lock held " + Thread.holdsLock(lock); }
     }
 
     private void moveToFront(Node node) { unlink(node); insertAfterHead(node); }

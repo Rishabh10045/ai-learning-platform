@@ -1,6 +1,6 @@
 /**
  * Fixed window, sliding window and token bucket behind one Limiter interface.
- * Each allow is synchronized on that limiter. main is one thread and calls proveLock.
+ * Each allow is synchronized on that limiter. main is one thread.
  * Day 42 is the DSA queue, not these classes. This is not a distributed limiter.
  * Run: java notes/java-examples/LldRateLimiter.java
  * ArrayDeque: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html
@@ -16,13 +16,11 @@ public class LldRateLimiter {
         System.out.println("slide " + sliding.allow(0) + " " + sliding.allow(5) + " " + sliding.allow(9) + " " + sliding.allow(10));
         Limiter bucket = new TokenBucket(2, 1);
         System.out.println("bucket " + bucket.allow(0) + " " + bucket.allow(0) + " " + bucket.allow(0) + " " + bucket.allow(2));
-        System.out.println(fixed.proveLock());
     }
 }
 
 interface Limiter {
     boolean allow(int now);
-    String proveLock();
 }
 
 /** Count resets when the window id changes. A burst at the boundary can be twice the limit. */
@@ -42,9 +40,6 @@ final class FixedWindow implements Limiter {
             return true;
         }
     }
-    public String proveLock() {
-        synchronized (lock) { return "limiter-lock held " + Thread.holdsLock(lock); }
-    }
 }
 
 /** Keeps timestamps inside (now - width, now]. */
@@ -61,9 +56,6 @@ final class SlidingWindow implements Limiter {
             hits.addLast(now);
             return true;
         }
-    }
-    public String proveLock() {
-        synchronized (lock) { return "limiter-lock held " + Thread.holdsLock(lock); }
     }
 }
 
@@ -87,8 +79,5 @@ final class TokenBucket implements Limiter {
             tokens--;
             return true;
         }
-    }
-    public String proveLock() {
-        synchronized (lock) { return "limiter-lock held " + Thread.holdsLock(lock); }
     }
 }

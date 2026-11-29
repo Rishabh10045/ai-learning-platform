@@ -1,6 +1,6 @@
 /**
  * Vending machine with state objects: idle, has-credit, and a sold-out select that refunds.
- * insert, select and returnCoins are synchronized. main is one thread and calls proveLock.
+ * insert, select and returnCoins are synchronized. main is one thread.
  * Run: java notes/java-examples/LldVending.java
  * Sealed classes: https://docs.oracle.com/en/java/javase/21/language/sealed-classes-and-interfaces.html
  */
@@ -14,7 +14,6 @@ public class LldVending {
         System.out.println(machine.select("A1"));
         System.out.println(machine.select("B1"));
         System.out.println(machine.returnCoins());
-        System.out.println(machine.proveLock());
     }
 }
 
@@ -93,7 +92,4 @@ final class Machine {
     int price(String want) { return price; }
     void takeOne(String want) { stock--; }
 
-    String proveLock() {
-        synchronized (lock) { return "vend-lock held " + Thread.holdsLock(lock); }
-    }
 }

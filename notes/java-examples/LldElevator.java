@@ -1,7 +1,7 @@
 /**
  * Two cars, a nearest-car dispatcher, real pending stops, and a door that opens only on arrival.
  * Direction is up or down while stops remain ahead. The door is CLOSED or OPEN, not a free string.
- * dispatch and step share one lock. main is one thread and also calls proveLock.
+ * dispatch and step share one lock. main is one thread.
  * Run: java notes/java-examples/LldElevator.java
  * java.util.TreeSet: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeSet.html
  */
@@ -22,7 +22,6 @@ public class LldElevator {
         while ((line = dispatcher.stepAll()) != null) System.out.println(line);
         System.out.println("idle A " + a.floor() + " door " + a.door());
         System.out.println("idle B " + b.floor() + " door " + b.door());
-        System.out.println(dispatcher.proveLock());
     }
 }
 
@@ -117,9 +116,4 @@ final class Dispatcher {
         }
     }
 
-    String proveLock() {
-        synchronized (lock) {
-            return "car-lock held " + Thread.holdsLock(lock);
-        }
-    }
 }

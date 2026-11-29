@@ -1,6 +1,6 @@
 /**
  * One show. Hold, then charge, then book. A declined charge releases the hold before anyone else can take it.
- * The clock is an injected int. hold, confirm and expire share one lock. main is one thread and calls proveLock.
+ * The clock is an injected int. hold, confirm and expire share one lock. main is one thread.
  * Not the HLD.
  * Run: java notes/java-examples/LldBookMyShow.java
  * java.util.HashMap: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html
@@ -22,7 +22,6 @@ public class LldBookMyShow {
         System.out.println(show.hold("A3", "U5", 0));
         System.out.println(show.expire(11));
         System.out.println(show.hold("A3", "U6", 12));
-        System.out.println(show.proveLock());
     }
 }
 
@@ -73,10 +72,6 @@ final class Show {
             for (Seat seat : seats.values()) if (seat.expire(now)) n++;
             return "expired " + n;
         }
-    }
-
-    String proveLock() {
-        synchronized (lock) { return "show-lock held " + Thread.holdsLock(lock); }
     }
 
     static final class Seat {

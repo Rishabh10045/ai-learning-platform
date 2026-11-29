@@ -1,6 +1,6 @@
 /**
  * Equal, exact and percent splits, then simplify debts. Amounts are integer paise.
- * This is not notes/java-examples/ExpenseSplit.java. add is synchronized. main is one thread and calls proveLock.
+ * This is not notes/java-examples/ExpenseSplit.java. add is synchronized. main is one thread.
  * Run: java notes/java-examples/LldSplitwise.java
  * BigDecimal, if you leave integers: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html
  */
@@ -21,7 +21,6 @@ public class LldSplitwise {
         ledger.add(Split.percent("C", 100, new String[] {"A", "B"}, new int[] {25, 75}));
         System.out.println("net " + ledger.netLine());
         for (String line : ledger.simplify()) System.out.println(line);
-        System.out.println(ledger.proveLock());
     }
 }
 
@@ -128,7 +127,4 @@ final class Ledger {
         }
     }
 
-    String proveLock() {
-        synchronized (lock) { return "ledger-lock held " + Thread.holdsLock(lock); }
-    }
 }
