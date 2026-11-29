@@ -299,6 +299,15 @@
 .sd-pill.is-revised { background: var(--sd-complete-bg); color: var(--sd-complete); }
 .sd-pill.is-not-studied { background: var(--sd-pending-bg); color: var(--sd-pending); }
 .sd-days a { margin-right: 6px; }
+.sd-main[data-view="topic"] .sd-code { white-space: pre-wrap; overflow-x: hidden; max-width: 100%; }
+.sd-classbox { border: 1px solid var(--sd-line-2); background: var(--sd-surface); color: var(--sd-ink); border-radius: 10px; padding: 8px 10px; margin: 8px 0; max-width: 100%; }
+.sd-classbox ul { margin: 4px 0 0; padding-left: 18px; }
+.sd-rel { margin: 4px 0; font-size: 14px; }
+.sd-seq { margin: 0; padding-left: 1.2rem; }
+.sd-trade { border-top: 1px solid var(--sd-line); padding-top: 8px; margin-top: 8px; }
+.sd-qa { border-top: 1px solid var(--sd-line); padding: 8px 0; }
+.sd-qa summary { cursor: pointer; }
+.sd-visual { border-color: var(--sd-accent); }
 @media (max-width: 400px) {
   .sd-index-tools { flex-direction: column; align-items: stretch; }
   .sd-filters button { padding: 8px 12px; }
