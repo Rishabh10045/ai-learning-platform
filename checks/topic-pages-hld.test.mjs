@@ -40,10 +40,19 @@ test('HLD notes, authored interviews, diagrams and media match the topic rendere
     assert.ok(page.mistakes.length && page.failures.length && page.tradeoffs.length, page.id);
     assert.ok(page.tradeoffs.every(t => t.choice && t.use && t.avoid && t.alternative), page.id);
     assert.deepEqual(page.questions.map(question => question.level), expectedLevels, page.id);
-    assert.equal(new Set(page.questions.map(question => question.q)).size, 10, page.id);
+    const normalize = text => text.trim().replace(/\s+/g, ' ').toLowerCase();
+    const titles = new Set(page.questions.map(question => normalize(question.q)));
+    assert.equal(titles.size, 10, page.id);
     for (const question of page.questions) {
-      assert.ok(question.q && question.short && question.senior.length > question.short.length && question.red, page.id);
-      assert.ok(question.followups.length >= 2 && question.followups.every(f => f.q !== question.q && f.a), page.id);
+      const label = page.id + ' · ' + question.q;
+      assert.ok(question.q && question.short && question.senior.length > question.short.length && question.red, label);
+      assert.ok(!normalize(question.senior).startsWith(normalize(question.short)), label + ' senior answer repeats the short answer');
+      assert.equal(question.followups.length, 2, label);
+      assert.equal(new Set(question.followups.map(f => normalize(f.q))).size, 2, label);
+      for (const followup of question.followups) {
+        assert.ok(followup.q.trim() && followup.a.trim(), label);
+        assert.ok(!titles.has(normalize(followup.q)), label + ' follow-up recycles a page question');
+      }
     }
     assert.ok(page.revision.length >= 5 && page.revision.length <= 8, page.id);
     assert.ok(page.prompt && !/api[_ -]?key|call an api/i.test(page.prompt), page.id);
@@ -59,6 +68,17 @@ test('HLD notes, authored interviews, diagrams and media match the topic rendere
         assert.match(v.title, /paid course/);
       }
     }
+  }
+});
+
+test('concept bodies meet the depth floor and cases have notes for all six steps', () => {
+  for (const page of Object.values(topicPagesHld)) {
+    const body = page.sections.flatMap(section => section.paragraphs).join('\n');
+    assert.ok(body.length >= 2400, page.id);
+  }
+  for (const page of Object.values(topicPagesHldCases)) {
+    assert.equal(page.sections.length, 6, page.id);
+    assert.ok(page.sections.every(section => section.paragraphs.length >= 2), page.id);
   }
 });
 

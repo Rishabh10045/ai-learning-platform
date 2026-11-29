@@ -1222,8 +1222,8 @@
         h("section", { class: "sd-card" },
           h("p", { text: e.summary || "No summary yet." }),
           h("p", null, dayLinks(e.days)),
-          e.coming ? h("p", { text: "This topic is on the roadmap. The full page, with a diagram, Java 21 code and interview answers, is not written yet." })
-            : h("p", { text: "The notes that exist today are on the day linked above. The long topic page (diagram, trade-offs, ten questions) is the next pull request." }),
+          h("p", null, "A full topic page is coming.",
+            e.days && e.days.length ? [" In the meantime, ", h("a", { href: "#day-" + e.days[0], text: "open the Day " + e.days[0] + " session" }), "."] : null),
           h("p", null, h("a", { href: "#index", text: "Back to the index" })))]);
     }
 

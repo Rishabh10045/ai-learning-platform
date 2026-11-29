@@ -10,6 +10,12 @@ import { topicIndexV2 } from '../topic-index-v2.js';
 const puppeteer = createRequire(import.meta.url)('puppeteer-core');
 const parents = topicIndexV2.subjects.find(subject => subject.id === 'hld').topics;
 const entries = parents.flatMap(parent => [parent, ...(parent.subtopics || [])]);
+const youtubeByPage = {
+  'hld-requirements': ['CtmBGH8MkX4'],
+  'hld-databases': ['zaRkONvyGr8', 'b53huOGcsZ8'],
+  'hld-distributed-cache': ['U3RkDLtS7uY'],
+  'hld-rate-limiter-case': ['YXkOdWBwqaA']
+};
 const db = openStudyDatabase(':memory:');
 const { server } = createStudyServer({ db, sendReminder: null });
 server.listen(0, '127.0.0.1');
@@ -58,6 +64,7 @@ try {
       await page.type('#sd-index-search', 'url shortener');
       assert.match(await page.$eval('#sd-index-count', e => e.textContent), /^1 row matches|^1 row match\./);
       await checkWidth(page, width, 'Index');
+      let youtubeCount = 0;
       for (const entry of entries) {
         await navigate(page, 'topic/' + entry.id, entry.title);
         assert.equal(await page.$$eval('main .sd-qa', nodes => nodes.length), 10, entry.id);
@@ -70,6 +77,17 @@ try {
         assert.match(meta, entry.days.length ? new RegExp('Day ' + entry.days[0]) : /Not in the 56-day plan/, entry.id);
         const headings = await page.$$eval('main h2', nodes => nodes.map(n => n.textContent));
         assert.ok(headings.indexOf('Videos') >= 0 && headings.indexOf('Videos') < headings.indexOf('Sources'), entry.id);
+        assert.equal(await page.$('main iframe'), null, entry.id);
+        if (parents.includes(entry)) {
+          const youtube = await page.$$eval('main .sd-video a[href^="https://www.youtube.com/watch?v="]', links => links.map(link => ({
+            id: new URL(link.href).searchParams.get('v'),
+            external: link.target === '_blank' && link.relList.contains('noopener'),
+            beforeSources: link.closest('section')?.querySelector('h2')?.textContent === 'Videos'
+          })));
+          assert.deepEqual(youtube.map(card => card.id), youtubeByPage[entry.id] || [], entry.id);
+          assert.ok(youtube.every(card => card.external && card.beforeSources), entry.id);
+          youtubeCount += youtube.length;
+        }
         if (!parents.includes(entry)) {
           assert.ok(await page.$eval('[id="' + entry.id + '"]', node => {
             const box = node.getBoundingClientRect();
@@ -78,8 +96,19 @@ try {
         }
         await checkWidth(page, width, entry.id);
       }
+      assert.equal(youtubeCount, 5);
+      await navigate(page, 'topic/con-threads', 'Threads and lifecycle');
+      assert.match(await page.$eval('main .sd-meta', el => el.textContent), /Coming/);
+      const dayLinks = await page.$$eval('main a[href="#day-2"]', links => links.map(link => link.textContent));
+      assert.ok(dayLinks.includes('Day 2') && dayLinks.includes('open the Day 2 session'));
+      await checkWidth(page, width, 'scheduled topic without a full page');
       await navigate(page, 'topic/hld-caching', 'Caching');
       assert.ok(await page.$('main header a[href="#day-22"]'));
+      await navigate(page, 'topic/hld-redis', 'Redis');
+      assert.ok(await page.$('main header a[href="#day-22"]'));
+      assert.match(await page.$eval('#hld-redis', section => section.textContent), /expired_keys and evicted_keys/);
+      await navigate(page, 'topic/hld-load-balancing', 'Load balancing');
+      assert.ok(await page.$('main header a[href="#day-24"]'));
       await navigate(page, 'topic/hld-rate-limiting', 'Rate limiting');
       assert.ok(await page.$('main a[href="#topic/hld-rate-limiter-case"]'));
       for (const id of ['lld-oop', 'lld-solid', 'lld-uml']) {
@@ -89,7 +118,7 @@ try {
         await checkWidth(page, width, id);
       }
       assert.deepEqual(errors, [], width + 'px browser errors');
-      console.log(width + 'px: 51 HLD routes, Index and search, and 3 LLD routes passed');
+      console.log(width + 'px: 51 HLD routes, 5 YouTube cards, scheduled fallback, Index search and 3 LLD routes passed');
     } finally {
       await context.close();
     }

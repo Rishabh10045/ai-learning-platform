@@ -1,7 +1,5 @@
-// Shared formatting for the authored HLD packets. Follow-ups point to other
-// questions in the same page so their answers cover the same design.
+// Shared formatting for HLD concepts and interview cases.
 const levels = ['basic', 'basic', 'mid', 'mid', 'senior', 'senior', 'senior', 'scenario', 'scenario', 'scenario'];
-const followupPairs = [[2, 7], [3, 8], [4, 7], [5, 8], [1, 9], [3, 9], [0, 8], [4, 6], [2, 5], [1, 6]];
 
 export const section = (id, title, ...paragraphs) => ({ id, title, paragraphs });
 export const source = (title, url) => ({ title, url });
@@ -44,9 +42,9 @@ export function hldPage(id, { title, why, sections, steps, questions, mistakes, 
     ...(code && { code }),
     mistakes, failures,
     tradeoffs: tradeoffs.map(([choice, use, avoid, alternative]) => ({ choice, use, avoid, alternative })),
-    questions: questions.map(([q, short, detail, red], i) => ({
-      level: levels[i], q, short, senior: short + ' ' + detail, red,
-      followups: followupPairs[i].map(n => ({ q: questions[n][0], a: questions[n][1] }))
+    questions: questions.map(([q, short, senior, red, ...followups], i) => ({
+      level: levels[i], q, short, senior, red,
+      followups: followups.map(([q, a]) => ({ q, a }))
     })),
     revision, docs,
     prompt: [

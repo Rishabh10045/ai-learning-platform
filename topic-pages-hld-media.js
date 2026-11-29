@@ -32,6 +32,32 @@ const recommendations = {
   'hld-ride-sharing': [cases, 'Watch the ride-hailing location case. The page also designs dispatch arbitration, stale location filtering and trip recovery.']
 };
 
+function youtube(id, title, channel, focus) {
+  return { kind: 'video', source: 'YouTube', channel, title,
+    url: 'https://www.youtube.com/watch?v=' + id, focus, minutes: null };
+}
+
+const youtubeByTopic = {
+  'hld-requirements': [
+    youtube('CtmBGH8MkX4', '5 Tips for System Design Interviews', 'Gaurav Sen',
+      'Watch how he clarifies scope and explains decisions. The page adds booking acceptance criteria and a worked QPS, storage and bandwidth estimate.')
+  ],
+  'hld-databases': [
+    youtube('zaRkONvyGr8', 'What is CONSISTENT HASHING and Where is it used?', 'Gaurav Sen',
+      'Watch key ownership and movement around the ring. The Consistent hashing section traces virtual nodes and adds a versioned data handoff.'),
+    youtube('b53huOGcsZ8', 'Database Query Optimizers Part 1', 'CMU Database Group',
+      'Watch how optimizers choose plans. The Indexes and EXPLAIN section applies the reasoning to a show query and distinguishes estimates from actual execution.')
+  ],
+  'hld-distributed-cache': [
+    youtube('U3RkDLtS7uY', 'What are Distributed CACHES and how do they manage DATA CONSISTENCY?', 'Gaurav Sen',
+      'Watch the distributed cache and consistency overview. This case adds a stale-fill race, origin protection and a hot-key estimate beyond the single-cache Day 22 lab.')
+  ],
+  'hld-rate-limiter-case': [
+    youtube('YXkOdWBwqaA', 'Rate Limiter System Design: Token Bucket, Leaky Bucket, Scaling', 'ByteByteGo',
+      'Watch the token and leaky buckets and scaling choices. This case adds a finite lease calculation and separate policies for strict writes and degraded reads.')
+  ]
+};
+
 export function hldVideos(id) {
   const [[channel, title, url], focus] = recommendations[id];
   const videos = [{ kind: 'video', source: 'Udemy', channel, title: title + ' (paid course)', url, focus, minutes: null }];
@@ -42,5 +68,5 @@ export function hldVideos(id) {
     focus: 'Watch consumer groups and assignment. The page adds transactional external deduplication, lag and poison-event ordering.',
     minutes: null
   });
-  return videos;
+  return videos.concat(youtubeByTopic[id] || []);
 }
