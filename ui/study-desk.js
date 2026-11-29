@@ -1114,7 +1114,13 @@
       add(main, [h("section", { class: "sd-card" }, h("h2", { text: "Why interviewers ask" }), h("p", { text: page.why }))]);
       (page.sections || []).forEach(function (sec) {
         var block = h("section", { class: "sd-card", id: sec.id }, h("h2", { text: sec.title }));
-        (sec.paragraphs || []).forEach(function (p) { block.appendChild(h("p", { text: p })); });
+        (sec.paragraphs || []).forEach(function (p) {
+          var parts = p.split(/(#topic\/[a-z0-9-]+)/g).map(function (part, i) {
+            var link = i % 2 ? findRoadEntry(part.slice(7)) : null;
+            return link ? h("a", { href: part, text: link.entry.title }) : part;
+          });
+          block.appendChild(h("p", null, parts));
+        });
         main.appendChild(block);
       });
       add(main, [h("section", { class: "sd-card sd-visual" }, h("h2", { text: "1-minute visual summary" }), h("p", { text: page.visual }))]);

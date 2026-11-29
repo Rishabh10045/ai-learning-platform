@@ -126,7 +126,7 @@ const concepts = {
     mistakes: ['Using a cached seat read to confirm ownership.', 'Conflating no-cache, no-store and expiry.'],
     failures: ['Eviction of hot keys leads to a refill storm at the origin.', 'A late old-value fill defeats a fast post-commit deletion.'],
     tradeoffs: [['Cache-aside','Repeated advisory reads tolerate bounded staleness.','A caller needs the current ownership decision.','Read the authoritative database for that operation.'], ['Serve stale while refreshing','The representation is safe to reuse briefly.','Access rights or write correctness can change.','Coalesce refresh and enforce a short deadline.']],
-    revision: ['Know the three write/read paths.', 'Keep write authority in the database.', 'Separate TTL from eviction.', 'Validate cache keys and HTTP policy.', 'Protect the origin during refresh and failure.'],
+    revision: ['Compare the four cache read and write patterns.', 'Keep write authority in the database.', 'Separate TTL from eviction.', 'Validate cache keys and HTTP policy.', 'Protect the origin during refresh and failure.'],
     docs: [doc('Redis · Key eviction','https://redis.io/docs/latest/develop/reference/eviction/'), doc('IETF RFC 9111 · HTTP caching','https://www.rfc-editor.org/rfc/rfc9111.html')]
   },
   'hld-databases': {
