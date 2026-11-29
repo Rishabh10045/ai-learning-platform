@@ -1,0 +1,27 @@
+[
+  {
+    "id": "CtmBGH8MkX4",
+    "title": "5 Tips for System Design Interviews",
+    "author_name": "Gaurav Sen"
+  },
+  {
+    "id": "zaRkONvyGr8",
+    "title": "What is CONSISTENT HASHING and Where is it used?",
+    "author_name": "Gaurav Sen"
+  },
+  {
+    "id": "b53huOGcsZ8",
+    "title": "#15 - Database Query Optimizers Part 1 (CMU Intro to Database Systems)",
+    "author_name": "CMU Database Group"
+  },
+  {
+    "id": "U3RkDLtS7uY",
+    "title": "What are Distributed CACHES and how do they manage DATA CONSISTENCY?",
+    "author_name": "Gaurav Sen"
+  },
+  {
+    "id": "YXkOdWBwqaA",
+    "title": "Rate Limiter System Design: Token Bucket, Leaky Bucket, Scaling",
+    "author_name": "ByteByteGo"
+  }
+]

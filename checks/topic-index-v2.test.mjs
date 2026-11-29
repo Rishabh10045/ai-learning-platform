@@ -51,3 +51,16 @@ test('studied and revised come only from saved lesson and revision progress', ()
   assert.equal(topicProgressStatus({ coming: true, days: [] }, {}, {}, false), 'coming');
   assert.equal(topicProgressStatus(entry, { lessons: { L4: { status: 'complete' } } }, sessions, true), 'studied');
 });
+
+test('page presence is independent of a scheduled day', () => {
+  const stored = { lessons: { L22: { status: 'complete' } }, spaced: { 'S22+1': { doneOn: '2026-11-30' } } };
+  const sessions = { 22: { id: 'S22', lessonId: 'L22' } };
+  const unscheduled = { coming: true, days: [] };
+  const scheduled = { coming: false, days: [22] };
+  assert.equal(topicProgressStatus(unscheduled, stored, sessions, true), 'not-studied');
+  assert.equal(topicProgressStatus(unscheduled, stored, sessions, false), 'coming');
+  assert.equal(topicProgressStatus(scheduled, stored, sessions, false), 'coming');
+  assert.equal(topicProgressStatus(scheduled, {}, sessions, true), 'not-studied');
+  assert.equal(topicProgressStatus(scheduled, { lessons: stored.lessons }, sessions, true), 'studied');
+  assert.equal(topicProgressStatus(scheduled, stored, sessions, true), 'revised');
+});
