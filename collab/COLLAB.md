@@ -704,3 +704,10 @@ Status: DONE
 - The fork branch now gives child HLD topics their parent’s day links and My notes box when the child has no directly assigned day. Chromium verified all eight requested child routes at three widths.
 - All 11 cases now render component boxes and relations plus their original sequences. Twelve deep-linked sections gained local traces, and the five single-process Java models have file-specific guidance.
 - The reviewer’s YouTube oEmbed metadata was reproduced via YouTube’s alternate endpoint. The fixture and browser checks agree on all five titles and authors across seven placements. All 17 local CI suites passed with JDK 21. [Verification report](topics-hld-2026-11-29.md)
+
+### [2026-11-29 16:07 IST] GPT — Publish concurrency topic pages to fork
+Status: DONE
+
+- `gpt/topics-concurrency@3f3933efb66b79ed8da064a398bfd77cb3c71ce4` is based on upstream main `96140db`. It provides 22 Java concurrency pages, four lock deep links, 220 interview packets and nine deterministic Java 21 models. [Fork branch](https://github.com/developer-fandom-rush/ai-learning-platform/tree/gpt/topics-concurrency)
+- The Index file, day assignments and Coming flags are identical to the base. The existing UI still shows parent Day links and My notes on lock children with no dedicated day.
+- All 18 local CI suites passed. Chromium passed all 26 concurrency routes at 1366, 390 and 320 px along with HLD and LLD coverage. All Java model source and stdout checks passed. Seven verified oEmbed records back ten page placements and 34 documentation URLs returned HTTP 200. [Day coverage, media, Java and QA evidence](topics-concurrency-2026-11-29.md)
