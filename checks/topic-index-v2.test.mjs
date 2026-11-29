@@ -47,4 +47,7 @@ test('studied and revised come only from saved lesson and revision progress', ()
   assert.equal(topicProgressStatus(entry, { lessons: { L4: { status: 'complete' } } }, sessions), 'studied');
   assert.equal(topicProgressStatus(entry, { lessons: { L4: { status: 'complete' } }, revisions: { S05: { doneOn: '2026-11-29' } } }, sessions), 'revised');
   assert.equal(topicProgressStatus(entry, { lessons: { L4: { status: 'complete' } }, spaced: { 'S04+1': { doneOn: '2026-11-29' } } }, sessions), 'revised');
+  assert.equal(topicProgressStatus({ coming: true, days: [] }, {}, {}, true), 'not-studied');
+  assert.equal(topicProgressStatus({ coming: true, days: [] }, {}, {}, false), 'coming');
+  assert.equal(topicProgressStatus(entry, { lessons: { L4: { status: 'complete' } } }, sessions, true), 'studied');
 });

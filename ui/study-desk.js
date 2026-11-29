@@ -985,9 +985,16 @@
       });
       return map;
     }
-    function entryStatus(entry) {
-      if (!opts.topicStatus) return entry.coming ? "coming" : "not-studied";
-      return opts.topicStatus(entry, data.progress, sessionByDay());
+    function pageWritten(entry, parent) {
+      var pages = opts.topicPages || {};
+      if (pages[entry.id]) return true;
+      if (parent && pages[parent.id]) return true;
+      return false;
+    }
+    function entryStatus(entry, parent) {
+      var has = pageWritten(entry, parent);
+      if (!opts.topicStatus) return has ? "not-studied" : "coming";
+      return opts.topicStatus(entry, data.progress, sessionByDay(), has);
     }
     function findRoadEntry(id) {
       var subjects = opts.roadmap.subjects || [];
@@ -1004,7 +1011,7 @@
     function statusPill(st) { return h("span", { class: "sd-pill is-" + st, text: INDEX_STATUS[st] || st }); }
     function depthPill(depth) { return h("span", { class: "sd-pill", text: depth }); }
     function dayLinks(days) {
-      if (!days || !days.length) return h("span", { class: "sd-muted", text: "No lesson in days 1–56" });
+      if (!days || !days.length) return h("span", { class: "sd-muted", text: "Not in the 56-day plan" });
       return h("span", { class: "sd-days" }, days.map(function (n, i) {
         return h("span", null, i ? ", " : "", h("a", { href: "#day-" + n, text: "Day " + n }));
       }));
@@ -1044,21 +1051,23 @@
           if (!topics.length) return;
           var block = h("section", { class: "sd-index-subject" }, h("h2", { text: s.title }), h("p", { class: "sd-muted", text: s.blurb || "" }));
           topics.forEach(function (t) {
-            shown++; if (t.coming) coming++;
+            shown++;
+            if (entryStatus(t, t) === "coming") coming++;
             var card = h("article", { class: "sd-topic" });
             card.appendChild(h("h3", null, h("a", { href: "#topic/" + t.id, text: t.title })));
             if (t.summary) card.appendChild(h("p", { text: t.summary }));
-            card.appendChild(h("div", { class: "sd-meta" }, depthPill(t.depth), statusPill(entryStatus(t)), dayLinks(t.days)));
+            card.appendChild(h("div", { class: "sd-meta" }, depthPill(t.depth), statusPill(entryStatus(t, t)), dayLinks(t.days)));
             var subs = t.subtopics || [];
             if (q) subs = subs.filter(function (x) { return !q || (x.title + " " + (x.summary || "")).toLowerCase().indexOf(q) >= 0 || (t.title + " " + (t.summary || "")).toLowerCase().indexOf(q) >= 0; });
             if (subs.length) {
               var ul = h("ul", { class: "sd-sub" });
               subs.forEach(function (x) {
-                shown++; if (x.coming) coming++;
+                shown++;
+                if (entryStatus(x, t) === "coming") coming++;
                 ul.appendChild(h("li", null,
                   h("a", { href: "#topic/" + x.id, text: x.title }),
                   x.summary ? h("p", { class: "sd-muted", text: x.summary }) : null,
-                  h("div", { class: "sd-meta" }, depthPill(x.depth), statusPill(entryStatus(x)), dayLinks(x.days))));
+                  h("div", { class: "sd-meta" }, depthPill(x.depth), statusPill(entryStatus(x, t)), dayLinks(x.days))));
               });
               card.appendChild(ul);
             }
@@ -1070,7 +1079,7 @@
         if (!shown) list.appendChild(h("p", { class: "sd-emptynote", text: "No topic matches that search." }));
       }
       add(main, [h("header", { class: "sd-hero" }, h("p", { class: "sd-eyebrow", text: "Roadmap" }), h("h1", { text: "Index" }),
-        h("p", { class: "sd-muted", text: "Subject, then topic, then subtopic. Coming means it is not in days 1–56 yet. Studied and Revised come from the lessons already saved in this browser." })),
+        h("p", { class: "sd-muted", text: "Coming means the full page is not written yet. \"Not in the 56-day plan\" means none of the 56 sessions teaches it. Senior, Mid or Basic on a row with no page is the interview bar, not a claim that notes exist. Studied and Revised come from saved day progress." })),
         tools, count, list]);
       paint();
     }
@@ -1098,7 +1107,7 @@
       return null;
     }
     function renderTopicPage(found, packed) {
-      var page = packed.page, e = found.entry, st = entryStatus(e);
+      var page = packed.page, e = found.entry, st = entryStatus(e, found.topic);
       if (packed.focus) state.focusSection = packed.focus;
       var days = (e.days && e.days.length) ? e.days : (found.topic.days || []);
       var n = days[0];
@@ -1116,6 +1125,7 @@
       });
       add(main, [h("section", { class: "sd-card sd-visual" }, h("h2", { text: "1-minute visual summary" }), h("p", { text: page.visual }))]);
       if (page.diagram) main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Diagram" }), renderDiagram(page.diagram)));
+      if (page.sequence) main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Sequence" }), renderDiagram(page.sequence)));
       if (page.code) {
         var code = page.code;
         main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Runnable Java 21" }),
@@ -1158,6 +1168,18 @@
         else done(false);
       });
       main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Deep-learn prompt" }), h("p", { class: "sd-muted", text: "Paste this into any model. It does not call an API and it contains no key." }), prompt, copy, copyStatus));
+      if (page.videos && page.videos.length) {
+        var vids = h("section", { class: "sd-card" }, h("h2", { text: "Videos" }));
+        page.videos.forEach(function (v) {
+          vids.appendChild(h("div", { class: "sd-video" },
+            h("div", { class: "sd-video-h" },
+              h("span", { class: "sd-source", text: (v.kind === "article" ? "Article · " : "▶ ") + (v.source || "Video") + (v.channel ? " · " + v.channel : "") }),
+              v.source === "Udemy" ? h("span", { class: "sd-watch", text: "Paid course" }) : (v.minutes ? h("span", { class: "sd-watch", text: v.minutes + " min" }) : null)),
+            h("a", { href: v.url, target: "_blank", rel: "noopener", class: "sd-video-t", text: v.title + " ↗" }),
+            v.focus ? h("p", { text: v.focus }) : null));
+        });
+        main.appendChild(vids);
+      }
       if (page.docs && page.docs.length) main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Sources" }), h("ul", { class: "sd-links" }, page.docs.map(function (d) { return h("li", null, h("a", { href: d.url, target: "_blank", rel: "noopener", text: d.title + " ↗" })); }))));
       if (sess) {
         var ta = h("textarea", { class: "sd-notes-ta", id: "sd-notes-ta", rows: "8", placeholder: "Your own words for this topic. Saved with this session's notes." });
@@ -1193,7 +1215,7 @@
       }
       var packed = topicPageFor(found);
       if (packed) return renderTopicPage(found, packed);
-      var e = found.entry, st = entryStatus(e);
+      var e = found.entry, st = entryStatus(e, found.topic);
       add(main, [h("header", { class: "sd-hero" },
         h("p", { class: "sd-eyebrow", text: found.subject.title + (found.entry !== found.topic ? " · " + found.topic.title : "") }),
         h("h1", { text: e.title }),
@@ -1201,8 +1223,7 @@
         h("section", { class: "sd-card" },
           h("p", { text: e.summary || "No summary yet." }),
           h("p", null, dayLinks(e.days)),
-          e.coming ? h("p", { text: "This topic is on the roadmap. The full page, with a diagram, Java 21 code and interview answers, is not written yet." })
-            : h("p", { text: "The notes that exist today are on the day linked above. The long topic page (diagram, trade-offs, ten questions) is the next pull request." }),
+          h("p", { text: "This topic is on the roadmap. The full page, with a diagram, Java 21 code and interview answers, is not written yet." }),
           h("p", null, h("a", { href: "#index", text: "Back to the index" })))]);
     }
 

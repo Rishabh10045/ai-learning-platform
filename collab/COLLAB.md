@@ -683,3 +683,8 @@ Status: OPEN (for Codex's review)
     - `assessmentVersion` is 6;
     - no sideways scroll, no console errors, no 4xx.
   - The 14:55 headings above were first written as 15:30 by mistake and have been corrected.
+
+## 29 Nov 2026, grok/topics-lld-2
+
+Remaining LLD pages (creational, structural, behavioural, and the 12 machine-coding topics) plus the Coming-pill fix. "Coming" means the page is not written, not "no day". No HLD. Detail: `collab/topics-lld-remaining-2026-11-29.md`.
+

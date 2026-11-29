@@ -1,0 +1,71 @@
+/**
+ * Three in-process limiter policies. Day 42's queue is only the sliding-window algorithm, not this class design.
+ * The clock is a counter the test advances. Not safe for two threads without a lock around allow().
+ * Run: java notes/java-examples/LldRateLimiter.java
+ * Java Language Specification 21: https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html
+ */
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+public class LldRateLimiter {
+    public static void main(String[] args) {
+        Limiter fixed = new FixedWindow(2, 10);
+        System.out.println("fixed " + fixed.allow(0) + " " + fixed.allow(1) + " " + fixed.allow(2) + " " + fixed.allow(10));
+        Limiter sliding = new SlidingWindow(2, 10);
+        System.out.println("slide " + sliding.allow(0) + " " + sliding.allow(5) + " " + sliding.allow(9) + " " + sliding.allow(10));
+        Limiter bucket = new TokenBucket(2, 1);
+        System.out.println("bucket " + bucket.allow(0) + " " + bucket.allow(0) + " " + bucket.allow(0) + " " + bucket.allow(2));
+    }
+}
+
+interface Limiter { boolean allow(int now); }
+
+/** Count resets when the window id changes. A burst at the boundary can be 2x the limit. */
+final class FixedWindow implements Limiter {
+    private final int limit;
+    private final int width;
+    private int window = Integer.MIN_VALUE;
+    private int used;
+    FixedWindow(int limit, int width) { this.limit = limit; this.width = width; }
+    public boolean allow(int now) {
+        int id = Math.floorDiv(now, width);
+        if (id != window) { window = id; used = 0; }
+        if (used >= limit) return false;
+        used++;
+        return true;
+    }
+}
+
+/** Keeps timestamps inside (now - width, now]. */
+final class SlidingWindow implements Limiter {
+    private final int limit;
+    private final int width;
+    private final Deque<Integer> hits = new ArrayDeque<>();
+    SlidingWindow(int limit, int width) { this.limit = limit; this.width = width; }
+    public boolean allow(int now) {
+        while (!hits.isEmpty() && hits.peekFirst() <= now - width) hits.removeFirst();
+        if (hits.size() >= limit) return false;
+        hits.addLast(now);
+        return true;
+    }
+}
+
+/** Capacity is the burst. One token arrives per time unit, up to capacity. */
+final class TokenBucket implements Limiter {
+    private final int capacity;
+    private final int perUnit;
+    private int tokens;
+    private int last;
+    private boolean started;
+    TokenBucket(int capacity, int perUnit) { this.capacity = capacity; this.perUnit = perUnit; }
+    public boolean allow(int now) {
+        if (!started) { tokens = capacity; last = now; started = true; }
+        else if (now > last) {
+            tokens = Math.min(capacity, tokens + (now - last) * perUnit);
+            last = now;
+        }
+        if (tokens <= 0) return false;
+        tokens--;
+        return true;
+    }
+}

@@ -1,0 +1,96 @@
+/**
+ * LRU for the topic page. Same idea as Day 29's LruCache.java (map + doubly linked list, sentinels).
+ * This file is separate and does not change that lesson. Not thread-safe: two threads can corrupt the links.
+ * Run: java notes/java-examples/LldLruPage.java
+ * LinkedHashMap access-order is the JDK cousin: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html
+ */
+import java.util.HashMap;
+import java.util.Map;
+
+public class LldLruPage {
+    public static void main(String[] args) {
+        Lru cache = new Lru(2);
+        cache.put(1, "a");
+        cache.put(2, "b");
+        System.out.println("get1 " + cache.get(1));
+        cache.put(3, "c");
+        System.out.println("get2 " + cache.get(2));
+        System.out.println("get3 " + cache.get(3));
+        cache.put(1, "A");
+        System.out.println("get1 " + cache.get(1));
+        System.out.println("order " + cache.order());
+        try {
+            new Lru(0);
+            System.out.println("capacity 0 accepted");
+        } catch (IllegalArgumentException ex) {
+            System.out.println("capacity 0 rejected");
+        }
+    }
+}
+
+final class Lru {
+    private final int capacity;
+    private final Map<Integer, Node> index = new HashMap<>();
+    private final Node head = new Node(0, "");
+    private final Node tail = new Node(0, "");
+
+    Lru(int capacity) {
+        if (capacity < 1) throw new IllegalArgumentException("capacity");
+        this.capacity = capacity;
+        head.next = tail;
+        tail.prev = head;
+    }
+
+    String get(int key) {
+        Node node = index.get(key);
+        if (node == null) return "miss";
+        moveToFront(node);
+        return node.value;
+    }
+
+    void put(int key, String value) {
+        Node node = index.get(key);
+        if (node != null) {
+            node.value = value;
+            moveToFront(node);
+            return;
+        }
+        if (index.size() == capacity) {
+            Node victim = tail.prev;
+            unlink(victim);
+            index.remove(victim.key);
+        }
+        Node created = new Node(key, value);
+        index.put(key, created);
+        insertAfterHead(created);
+    }
+
+    String order() {
+        StringBuilder out = new StringBuilder();
+        for (Node node = head.next; node != tail; node = node.next) {
+            if (out.length() > 0) out.append(',');
+            out.append(node.key);
+        }
+        return out.toString();
+    }
+
+    private void moveToFront(Node node) { unlink(node); insertAfterHead(node); }
+    private void insertAfterHead(Node node) {
+        node.next = head.next;
+        node.prev = head;
+        head.next.prev = node;
+        head.next = node;
+    }
+    private void unlink(Node node) {
+        node.prev.next = node.next;
+        node.next.prev = node.prev;
+    }
+
+    static final class Node {
+        final int key;
+        String value;
+        Node prev;
+        Node next;
+        Node(int key, String value) { this.key = key; this.value = value; }
+    }
+}
