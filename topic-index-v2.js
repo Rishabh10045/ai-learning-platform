@@ -294,18 +294,18 @@ export const topicIndexV2 = {
         {
           id: "hld-requirements", title: "Requirements and estimation", depth: "Mid",
           days: [18], coming: false,
-          summary: "Day 18 writes functional requirements and one traffic estimate for the booking lab.",
+          summary: "Translate product needs into requirements and capacity estimates, as Day 18 begins with booking.",
           subtopics: [
             {
               id: "hld-functional", title: "Functional and non-functional requirements", depth: "Mid",
               days: [18], coming: false,
-              summary: "",
+              summary: "Define observable behavior and measurable quality targets, building on Day 18’s booking requirements.",
               subtopics: []
             },
             {
               id: "hld-estimation", title: "Capacity estimation", depth: "Mid",
               days: [18], coming: false,
-              summary: "One product, one worked estimate. No second system.",
+              summary: "Calculate peak traffic, storage and bandwidth, extending Day 18’s single booking estimate.",
               subtopics: []
             },
           ]
@@ -313,18 +313,18 @@ export const topicIndexV2 = {
         {
           id: "hld-scaling", title: "Scaling", depth: "Mid",
           days: [17], coming: false,
-          summary: "Day 17 runs two application processes against one database and shows a JVM lock cannot cross that boundary.",
+          summary: "Compare adding machine resources with adding replicas, building on Day 17’s two app processes and shared database.",
           subtopics: [
             {
               id: "hld-horizontal", title: "More than one instance", depth: "Mid",
               days: [17], coming: false,
-              summary: "",
+              summary: "Add replicas while keeping one write authority, as illustrated by Day 17.",
               subtopics: []
             },
             {
               id: "hld-vertical", title: "Vertical versus horizontal scaling", depth: "Senior",
               days: [], coming: true,
-              summary: "Not a separate lesson.",
+              summary: "Compare increasing one node’s capacity with distributing independent work across nodes.",
               subtopics: []
             },
           ]
@@ -332,12 +332,12 @@ export const topicIndexV2 = {
         {
           id: "hld-load-balancing", title: "Load balancing", depth: "Mid",
           days: [24], coming: false,
-          summary: "Day 24 sends a bounded mix of traffic and reads error rate and latency. There is no balancer configuration.",
+          summary: "Route work across healthy targets, extending Day 24’s traffic and latency exercise beyond its unconfigured balancer.",
           subtopics: [
             {
               id: "hld-l4-l7", title: "L4 versus L7", depth: "Senior",
               days: [], coming: true,
-              summary: "Not taught. Day 24 does not choose a layer.",
+              summary: "Choose connection or application routing based on protocol, routing signals and TLS policy.",
               subtopics: []
             },
           ]
@@ -345,36 +345,36 @@ export const topicIndexV2 = {
         {
           id: "hld-caching", title: "Caching", depth: "Mid",
           days: [22], coming: false,
-          summary: "Day 22 is cache-aside for seat reads, with a TTL and an invalidate-after-commit rule.",
+          summary: "Speed up advisory reads while retaining write authority, as Day 22 models with cache-aside, TTL and post-commit invalidation.",
           subtopics: [
             {
               id: "hld-redis", title: "Redis", depth: "Mid",
               days: [22], coming: false,
-              summary: "Eviction is read from the Redis docs. The lab can be in-process.",
+              summary: "Choose memory and eviction policy, introduced in Day 22’s Redis reading and potentially in-process lab.",
               subtopics: []
             },
             {
               id: "hld-cdn", title: "CDN", depth: "Senior",
               days: [], coming: true,
-              summary: "Not a lesson.",
+              summary: "Cache suitable representations close to users with an explicit cache key and origin fallback.",
               subtopics: []
             },
             {
               id: "hld-http-cache", title: "HTTP caching headers", depth: "Senior",
               days: [], coming: true,
-              summary: "Cache-Control is not a lesson.",
+              summary: "Use response directives, freshness and validators to control safe reuse.",
               subtopics: []
             },
             {
               id: "hld-stampede", title: "Cache stampede", depth: "Senior",
               days: [], coming: true,
-              summary: "Named in later notes, not practiced.",
+              summary: "Protect the origin when hot entries expire with request coalescing, jitter and safe stale responses.",
               subtopics: []
             },
             {
               id: "hld-ttl", title: "TTL and invalidation", depth: "Mid",
               days: [22], coming: false,
-              summary: "",
+              summary: "Balance freshness and cache load, as Day 22 illustrates with TTL and invalidation after commit.",
               subtopics: []
             },
           ]
@@ -382,36 +382,36 @@ export const topicIndexV2 = {
         {
           id: "hld-databases", title: "Databases", depth: "Mid",
           days: [12, 21], coming: false,
-          summary: "Days 12–16 are SQL for the booking schema. Day 21 is indexes, replicas, and partitions.",
+          summary: "Choose storage and scale by access pattern, building on the SQL schema in Days 12–16 and Day 21’s indexes, replicas and partitions.",
           subtopics: [
             {
               id: "hld-sql-nosql", title: "SQL versus NoSQL", depth: "Senior",
               days: [], coming: true,
-              summary: "SQL is taught. A NoSQL trade-off lesson is not.",
+              summary: "Compare datastore types by invariant, queries, partition locality and consistency.",
               subtopics: []
             },
             {
               id: "hld-indexes", title: "Indexes and EXPLAIN", depth: "Mid",
               days: [21], coming: false,
-              summary: "",
+              summary: "Choose an index from a query and inspect planner and execution evidence, as introduced on Day 21.",
               subtopics: []
             },
             {
               id: "hld-replication", title: "Replication", depth: "Mid",
               days: [21], coming: false,
-              summary: "Includes what a lagging replica must not answer.",
+              summary: "Route reads by allowed staleness, including Day 21’s decision about what a lagging replica can answer.",
               subtopics: []
             },
             {
               id: "hld-sharding", title: "Sharding", depth: "Mid",
               days: [21], coming: false,
-              summary: "Named with partitions. No shard-key lab.",
+              summary: "Distribute ownership by shard key, which Day 21 names alongside partitions without a shard-key lab.",
               subtopics: []
             },
             {
               id: "hld-consistent-hashing", title: "Consistent hashing", depth: "Mid",
               days: [21], coming: false,
-              summary: "The day 21 DSA lane is a hash ring.",
+              summary: "Use ring ranges and virtual nodes to limit movement under membership changes, as Day 21’s DSA lane introduces.",
               subtopics: []
             },
           ]
@@ -419,42 +419,42 @@ export const topicIndexV2 = {
         {
           id: "hld-cap", title: "CAP", depth: "Mid",
           days: [25], coming: false,
-          summary: "Day 25 is consistency during a partition of the booking path, not a survey of every theorem.",
+          summary: "Choose the guarantee an operation offers during a partition, as Day 25 does for booking writes.",
           subtopics: []
         },
         {
           id: "hld-pacelc", title: "PACELC", depth: "Senior",
           days: [], coming: true,
-          summary: "A few mentions in later notes. Not a lesson.",
+          summary: "Compare the partition decision with the latency and consistency trade-off on a healthy network.",
           subtopics: []
         },
         {
           id: "hld-consistency", title: "Consistency models", depth: "Mid",
           days: [25], coming: false,
-          summary: "What may be stale, and which write must fail closed.",
+          summary: "Choose operation-specific freshness and write guarantees, as Day 25 illustrates with advisory reads and guarded claims.",
           subtopics: []
         },
         {
           id: "hld-queues", title: "Queues and Kafka", depth: "Mid",
           days: [23], coming: false,
-          summary: "Day 23 models a booking event, a consumer group, and a duplicate delivery.",
+          summary: "Design ordering, replay and lag around durable events, building on Day 23’s booking event and consumer group trace.",
           subtopics: [
             {
               id: "hld-kafka-order", title: "Partitions, keys and ordering", depth: "Mid",
               days: [23], coming: false,
-              summary: "",
+              summary: "Preserve order within a keyed partition, extending Day 23’s group and duplicate-delivery model.",
               subtopics: []
             },
             {
               id: "hld-exactly-once", title: "Exactly-once", depth: "Basic",
               days: [23], coming: false,
-              summary: "Taught as a limit, not as a configuration you turn on.",
+              summary: "Scope duplicate-free effects to the transaction that can enforce them, extending the limitation introduced on Day 23.",
               subtopics: []
             },
             {
               id: "hld-dlq", title: "Dead-letter queue", depth: "Senior",
               days: [], coming: true,
-              summary: "Not a lesson.",
+              summary: "Quarantine permanently failed work with an explicit retry, order and replay policy.",
               subtopics: []
             },
           ]
@@ -462,30 +462,30 @@ export const topicIndexV2 = {
         {
           id: "hld-rate-limiting", title: "Rate limiting", depth: "Mid",
           days: [42], coming: false,
-          summary: "Same sliding-window lane as the LLD row. Not a multi-node limiter design.",
+          summary: "Set resource budgets and choose an admission algorithm, extending Day 42’s local sliding-window exercise.",
           subtopics: []
         },
         {
           id: "hld-idempotency", title: "Idempotency", depth: "Mid",
           days: [20], coming: false,
-          summary: "Day 20 stores an idempotency key with the booking result and checks a repeated payload.",
+          summary: "Converge retries on one durable outcome with scoped keys and payload checks, as introduced in Day 20.",
           subtopics: []
         },
         {
           id: "hld-saga", title: "Saga and outbox", depth: "Senior",
           days: [50], coming: false,
-          summary: "Day 50 writes the booking and the outbox row together, then compensates a failed downstream step.",
+          summary: "Coordinate local commits through event intent and recovery actions, as Day 50 models.",
           subtopics: [
             {
               id: "hld-outbox", title: "Transactional outbox", depth: "Senior",
               days: [50], coming: false,
-              summary: "",
+              summary: "Persist publish intent with the business write and tolerate relay replay, building on Day 50’s paired write.",
               subtopics: []
             },
             {
               id: "hld-saga-comp", title: "Saga compensation", depth: "Senior",
               days: [50], coming: false,
-              summary: "",
+              summary: "Choose a business recovery action for definitive downstream failures, as Day 50 models.",
               subtopics: []
             },
           ]
@@ -493,18 +493,18 @@ export const topicIndexV2 = {
         {
           id: "hld-microservices", title: "Microservices", depth: "Mid",
           days: [17, 49, 50], coming: false,
-          summary: "Two processes, a gateway boundary, and a saga. Not a service-mesh lesson.",
+          summary: "Choose owned boundaries using the scaling, gateway and saga prerequisites in Days 17, 49 and 50.",
           subtopics: [
             {
               id: "hld-boundaries", title: "Service boundaries", depth: "Mid",
               days: [17], coming: false,
-              summary: "",
+              summary: "Choose owners and deployment boundaries beyond the two replicas illustrated in Day 17.",
               subtopics: []
             },
             {
               id: "hld-2pc", title: "Distributed transactions", depth: "Senior",
               days: [], coming: true,
-              summary: "The course uses an outbox and a saga instead of two-phase commit. 2PC is not its own lesson.",
+              summary: "Compare coordinated prepare and commit with local transactions and compensating workflows.",
               subtopics: []
             },
           ]
@@ -512,30 +512,30 @@ export const topicIndexV2 = {
         {
           id: "hld-gateway", title: "API gateway", depth: "Senior",
           days: [49], coming: false,
-          summary: "Day 49 draws the gateway and compares REST, gRPC, GraphQL, SSE and WebSockets.",
+          summary: "Place ingress routing and policy around owning services, building on Day 49’s gateway and protocol comparison.",
           subtopics: []
         },
         {
           id: "hld-discovery", title: "Service discovery", depth: "Senior",
           days: [], coming: true,
-          summary: "Not in learner-facing lessons.",
+          summary: "Discover healthy dynamic instances and handle stale routes, old connections and registry failures.",
           subtopics: []
         },
         {
           id: "hld-observability", title: "Observability", depth: "Mid",
           days: [24, 34, 51], coming: false,
-          summary: "Latency on day 24, health and logs on day 34, an SLI and error budget on day 51.",
+          summary: "Diagnose symptoms through telemetry and SLOs, building on latency in Day 24, logs in Day 34 and error budgets in Day 51.",
           subtopics: [
             {
               id: "hld-signals", title: "Logs, metrics and traces", depth: "Mid",
               days: [34], coming: false,
-              summary: "Day 34 correlates one request with a log and a response. Tracing is thin.",
+              summary: "Combine metrics, logs and spans, extending Day 34’s log-and-response trace.",
               subtopics: []
             },
             {
               id: "hld-slo", title: "SLOs and error budgets", depth: "Senior",
               days: [51], coming: false,
-              summary: "",
+              summary: "Define eligible events and use a reliability budget for decisions, as Day 51 begins.",
               subtopics: []
             },
           ]
@@ -543,67 +543,67 @@ export const topicIndexV2 = {
         {
           id: "hld-url-shortener", title: "URL shortener", depth: "Senior",
           days: [], coming: true,
-          summary: "Not designed.",
+          summary: "Design short-link creation and redirects with unique codes, read-heavy caching and revocation policy.",
           subtopics: []
         },
         {
           id: "hld-bookmyshow", title: "BookMyShow", depth: "Senior",
           days: [], coming: true,
-          summary: "The seat lab is not this design: catalogues, holds across shows, and payments are missing.",
+          summary: "Design catalogue, search, show-scoped seat holds, payments and delivery beyond the seat lab.",
           subtopics: []
         },
         {
           id: "hld-whatsapp", title: "WhatsApp and chat", depth: "Senior",
           days: [], coming: true,
-          summary: "Not designed.",
+          summary: "Design chat with per-conversation order, offline delivery, media, presence and group fan-out.",
           subtopics: []
         },
         {
           id: "hld-news-feed", title: "News feed", depth: "Senior",
           days: [], coming: true,
-          summary: "Not designed.",
+          summary: "Design a ranked feed with hybrid fan-out, bounded candidates and visibility checks.",
           subtopics: []
         },
         {
           id: "hld-payment", title: "Payment system", depth: "Senior",
           days: [], coming: true,
-          summary: "Payments appear inside the day 50 saga notes. There is no payment-system design.",
+          summary: "Design payment intent, ledger, refunds and provider reconciliation beyond the Day 50 saga example.",
           subtopics: []
         },
         {
           id: "hld-notification", title: "Notification system", depth: "Senior",
           days: [], coming: true,
-          summary: "Not designed. The in-app reminder mail is a study feature, not this case.",
+          summary: "Design preference-aware channel delivery with templates, queues, quotas and bounded retries beyond the study reminder.",
           subtopics: []
         },
         {
           id: "hld-distributed-cache", title: "Distributed cache", depth: "Basic",
           days: [22], coming: false,
-          summary: "Day 22 is one cache in front of seat reads. It is not a distributed cache (sharding, replication, stampede).",
+          summary: "Design sharding, replication, hotspot handling and consistency beyond Day 22’s single advisory cache.",
           subtopics: []
         },
         {
           id: "hld-autocomplete", title: "Autocomplete", depth: "Senior",
           days: [], coming: true,
-          summary: "Day 38's lane is a trie. That is not a search-autocomplete design.",
+          summary: "Design ranked typeahead, regional/cache load and prefix indexing beyond Day 38’s trie exercise.",
           subtopics: []
         },
         {
           id: "hld-file-storage", title: "File storage", depth: "Senior",
           days: [], coming: true,
-          summary: "Not designed.",
+          summary: "Design resumable uploads and a metadata boundary for visible file versions.",
           subtopics: []
         },
         {
           id: "hld-rate-limiter-case", title: "Rate limiter design case", depth: "Senior",
           days: [], coming: true,
-          summary: "The day 42 lane is an algorithm. A fleet-wide rate limiter (where the counter lives, what happens at the edge) is not designed.",
+          summary: "Design global admission with explicit counter ownership and partition behavior beyond Day 42’s local algorithm.",
           subtopics: []
         },
         {
           id: "hld-ride-sharing", title: "Ride sharing", depth: "Senior",
           days: [], coming: true,
-          summary: "Not designed.",
+          summary: "Design GPS ingestion, nearby matching, fenced dispatch and authoritative trip status.",
           subtopics: []
         },
       ]
@@ -1145,8 +1145,10 @@ export const topicIndexV2 = {
   ]
 };
 
-export function topicProgressStatus(entry, progress, sessionByDay) {
-  if (!entry || entry.coming || !entry.days || !entry.days.length) return 'coming';
+export function topicProgressStatus(entry, progress, sessionByDay, hasPage) {
+  if (!entry || hasPage === false) return 'coming';
+  if (!entry.days?.length) return hasPage ? 'not-studied' : 'coming';
+  if (hasPage === undefined && entry.coming) return 'coming';
   progress = progress || {};
   sessionByDay = sessionByDay || {};
   var studied = entry.days.map(function (n) {

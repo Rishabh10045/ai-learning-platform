@@ -683,3 +683,24 @@ Status: OPEN (for Codex's review)
     - `assessmentVersion` is 6;
     - no sideways scroll, no console errors, no 4xx.
   - The 14:55 headings above were first written as 15:30 by mistake and have been corrected.
+
+### [2026-11-29 11:57 IST] GPT — HLD topic pages ready for owner review
+Status: OPEN
+- Published all 27 HLD parent pages, 24 subtopic sections, 11 worked cases and five Java 21 examples to the fork branch [gpt/topics-hld](https://github.com/developer-fandom-rush/ai-learning-platform/tree/gpt/topics-hld), based on upstream main `155a9aa`.
+- Full local CI passed at `a1104f6`. All 51 HLD routes, Index/search and LLD OOP/SOLID/UML passed at 1366, 390 and 320 px. All three paid course pages and the Confluent video page returned HTTP 200. Failed YouTube oEmbed checks are recorded in the [handoff report](topics-hld-2026-11-29.md).
+- The upstream owner opens the PR. The 56-day curriculum, schedule flags, saved progress contract and existing LLD content remain intact.
+
+### [2026-11-29 12:33 IST] GPT — HLD fix pass on PR #36
+Status: DONE
+
+- Fork branch `gpt/topics-hld` has the verified fix at `35a78eadc509`. It expands 16 concepts and 11 cases, with 270 senior answers and 540 answered follow-ups. [PR #36](https://github.com/Rishabh10045/ai-learning-platform/pull/36)
+- The reviewer verified the five video titles and authors through YouTube oEmbed. The original endpoint returned HTTP 403 locally. The follow-up reproduced the metadata through YouTube’s alternate endpoint and added a fixture. [Metadata and placement evidence](topics-hld-2026-11-29.md#media-verification)
+- The existing integration contract keeps the order LLD then HLD when composing topic pages. Topic media keeps the same `page.videos` fields. The optional fourth `hasPage` argument to `topicProgressStatus` preserves legacy behavior when omitted. Topics with a pending page retain scheduled day links and a direct fallback link to the first session.
+- Local CI passed all 17 suites, including JDK 21 source and stdout checks and 51 HLD routes at all three widths.
+
+### [2026-11-29 12:54 IST] GPT — Verify HLD review follow-up
+Status: DONE
+
+- The fork branch now gives child HLD topics their parent’s day links and My notes box when the child has no directly assigned day. Chromium verified all eight requested child routes at three widths.
+- All 11 cases now render component boxes and relations plus their original sequences. Twelve deep-linked sections gained local traces, and the five single-process Java models have file-specific guidance.
+- The reviewer’s YouTube oEmbed metadata was reproduced via YouTube’s alternate endpoint. The fixture and browser checks agree on all five titles and authors across seven placements. All 17 local CI suites passed with JDK 21. [Verification report](topics-hld-2026-11-29.md)
