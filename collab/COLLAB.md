@@ -683,3 +683,9 @@ Status: OPEN (for Codex's review)
     - `assessmentVersion` is 6;
     - no sideways scroll, no console errors, no 4xx.
   - The 14:55 headings above were first written as 15:30 by mistake and have been corrected.
+
+### [2026-11-29 11:57 IST] GPT — HLD topic pages ready for owner review
+Status: OPEN
+- Published all 27 HLD parent pages, 24 subtopic sections, 11 worked cases and five Java 21 examples to the fork branch [gpt/topics-hld](https://github.com/developer-fandom-rush/ai-learning-platform/tree/gpt/topics-hld), based on upstream main `155a9aa`.
+- Full local CI passed at `a1104f6`. All 51 HLD routes, Index/search and LLD OOP/SOLID/UML passed at 1366, 390 and 320 px. All three paid course pages and the Confluent video page returned HTTP 200. Failed YouTube oEmbed checks are recorded in the [handoff report](topics-hld-2026-11-29.md).
+- The upstream owner opens the PR. The 56-day curriculum, schedule flags, saved progress contract and existing LLD content remain intact.
