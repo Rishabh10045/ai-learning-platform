@@ -1,18 +1,49 @@
 # HLD topic pages · 29 November 2026 IST
 
-The fork branch is [gpt/topics-hld](https://github.com/developer-fandom-rush/ai-learning-platform/tree/gpt/topics-hld). It starts from upstream main `155a9aa693f0143adc9b7705a8c919b0b57afa2a`, which includes the OOP, SOLID and UML pages. The owner can review an upstream comparison from the fork branch. Deployment follows the owner's merge and Pages build. [Compare with upstream main](https://github.com/Rishabh10045/ai-learning-platform/compare/main...developer-fandom-rush:ai-learning-platform:gpt/topics-hld)
+The fork branch is [gpt/topics-hld](https://github.com/developer-fandom-rush/ai-learning-platform/tree/gpt/topics-hld). It starts from upstream main `155a9aa693f0143adc9b7705a8c919b0b57afa2a`, which includes the OOP, SOLID and UML pages. The HLD update is published for review in the existing upstream pull request. [PR #36](https://github.com/Rishabh10045/ai-learning-platform/pull/36)
 
 The branch covers all 27 HLD parents and all 24 child sections. It includes 270 interview questions in the requested level distribution, 11 worked 45-minute cases and five Java 21 models. Code and output in the browser are checked against the source files and JDK stdout. The case pages are standalone design exercises. Existing day assignments describe the portion practised in the 56-day plan.
+
+## Fix pass reviewed on 2026-11-29 12:33 IST
+
+Implementation under test `35a78eadc50975be33d415d7f77ed629ce745789`. [Commit](https://github.com/developer-fandom-rush/ai-learning-platform/commit/35a78eadc50975be33d415d7f77ed629ce745789)
+
+- All 270 senior answers were authored as separate candidate responses. Each has two answered follow-ups about the same question. The checks rejected copying the short answer at the start of a senior answer and reusing any of the page's 10 titles as a follow-up. The original titles, levels, short answers and red flags match the base snapshot.
+- All 16 concept pages gained worked reasoning. All six steps of the 11 case studies gained a teaching paragraph each. The six-step timing, existing section IDs and diagrams were preserved.
+- A topic whose page is pending keeps every scheduled day link and gives a direct link to the first session in the fallback description. In the Index, page presence controls the rendered **Coming** label and saved progress controls studied or revised status independently of whether the topic has a dedicated session.
+- Redis opens the full caching packet at its Redis section with the Day 22 link. Load balancing links Day 24. Its L4 versus L7 entry opens the authored section with **Not studied** and **Not in the 56-day plan**, reflecting the absence of a separate scheduled slot for that section.
+- Local CI passed all 17 suites. At 1366, 390 and 320 px, browser checks covered 51 HLD routes, Index and search, five YouTube cards in Videos before Sources, the scheduled fallback and three existing LLD routes. The checks also verified external link attributes, no iframe, no sideways scroll, no failed requests and no console errors. JDK 21 ran all five HLD models with exact displayed source and stdout.
+
+Character counts include teaching paragraphs and their line breaks. The case bodies range from 3,358 to 4,078 characters after this pass.
+
+| Concept | Before | After |
+| --- | ---: | ---: |
+| `hld-requirements` | 1,760 | 2,524 |
+| `hld-scaling` | 1,328 | 2,786 |
+| `hld-load-balancing` | 1,188 | 2,956 |
+| `hld-caching` | 2,688 | 4,533 |
+| `hld-databases` | 2,307 | 3,228 |
+| `hld-cap` | 1,180 | 2,881 |
+| `hld-pacelc` | 971 | 2,641 |
+| `hld-consistency` | 1,054 | 2,711 |
+| `hld-queues` | 1,269 | 2,718 |
+| `hld-rate-limiting` | 1,373 | 2,698 |
+| `hld-idempotency` | 1,324 | 2,553 |
+| `hld-saga` | 1,647 | 2,923 |
+| `hld-microservices` | 1,497 | 2,891 |
+| `hld-gateway` | 1,051 | 2,672 |
+| `hld-discovery` | 1,059 | 2,754 |
+| `hld-observability` | 1,478 | 2,720 |
 
 ## Page inventory
 
 | Parent ID | Page | Java 21 file | Media entries | Udemy |
 | --- | --- | --- | ---: | --- |
-| `hld-requirements` | Yes | None | 1 | Yes |
+| `hld-requirements` | Yes | None | 2 | Yes |
 | `hld-scaling` | Yes | None | 1 | Yes |
 | `hld-load-balancing` | Yes | None | 1 | Yes |
 | `hld-caching` | Yes | `HldCacheAside.java` | 1 | Yes |
-| `hld-databases` | Yes | `HldHashRing.java` | 1 | Yes |
+| `hld-databases` | Yes | `HldHashRing.java` | 3 | Yes |
 | `hld-cap` | Yes | None | 1 | Yes |
 | `hld-pacelc` | Yes | None | 1 | Yes |
 | `hld-consistency` | Yes | None | 1 | Yes |
@@ -30,10 +61,10 @@ The branch covers all 27 HLD parents and all 24 child sections. It includes 270 
 | `hld-news-feed` | Yes | None | 1 | Yes |
 | `hld-payment` | Yes | None | 1 | Yes |
 | `hld-notification` | Yes | None | 1 | Yes |
-| `hld-distributed-cache` | Yes | None | 1 | Yes |
+| `hld-distributed-cache` | Yes | None | 2 | Yes |
 | `hld-autocomplete` | Yes | None | 1 | Yes |
 | `hld-file-storage` | Yes | None | 1 | Yes |
-| `hld-rate-limiter-case` | Yes | None | 1 | Yes |
+| `hld-rate-limiter-case` | Yes | None | 2 | Yes |
 | `hld-ride-sharing` | Yes | None | 1 | Yes |
 
 ## Media verification
@@ -47,15 +78,42 @@ Direct GETs returned HTTP 200 for the three Udemy URLs, and the course page's st
 | [System Design: From Fundamentals to Interview Case Studies](https://www.udemy.com/course/system-design-mastery/) | HTTP 200, course JSON-LD title, instructor Hayk Simonyan, paid flag and topic outline verified. |
 | [What is a Kafka Consumer and How does it work?](https://developer.confluent.io/learn/streamables/what-is-a-kafka-consumer-and-how-does-it-work/) | HTTP 200 on the original Confluent video page. The publisher identifies Dan Weston and provides the transcript and its subject. |
 
-The following YouTube candidates are excluded. In each case the GET of `https://www.youtube.com/oembed?url=WATCH_URL&format=json` failed at the HTTP proxy with CONNECT 403. A second attempt through the web fetch service returned `Online fetch throttled` for all five. No candidate returned title and author metadata that met the inclusion rule.
+The user supplied independently verified oEmbed title and author fields for these five records. The local retry of each YouTube oEmbed URL returned HTTP 403 through the proxy. The browser check verified card placement, labels, and watch links. Playback remains unverified.
 
-| Excluded watch URL | oEmbed result |
-| --- | --- |
-| [CtmBGH8MkX4](https://www.youtube.com/watch?v=CtmBGH8MkX4) | CONNECT 403 and online fetch throttled |
-| [zaRkONvyGr8](https://www.youtube.com/watch?v=zaRkONvyGr8) | CONNECT 403 and online fetch throttled |
-| [b53huOGcsZ8](https://www.youtube.com/watch?v=b53huOGcsZ8) | CONNECT 403 and online fetch throttled |
-| [U3RkDLtS7uY](https://www.youtube.com/watch?v=U3RkDLtS7uY) | CONNECT 403 and online fetch throttled |
-| [YXkOdWBwqaA](https://www.youtube.com/watch?v=YXkOdWBwqaA) | CONNECT 403 and online fetch throttled |
+| Page | YouTube ID | Title | Author | Local oEmbed |
+| --- | --- | --- | --- | --- |
+| `hld-requirements` | [`CtmBGH8MkX4`](https://www.youtube.com/watch?v=CtmBGH8MkX4) | 5 Tips for System Design Interviews | Gaurav Sen | HTTP 403 |
+| `hld-databases` | [`zaRkONvyGr8`](https://www.youtube.com/watch?v=zaRkONvyGr8) | What is CONSISTENT HASHING and Where is it used? | Gaurav Sen | HTTP 403 |
+| `hld-databases` | [`b53huOGcsZ8`](https://www.youtube.com/watch?v=b53huOGcsZ8) | Database Query Optimizers Part 1 | CMU Database Group | HTTP 403 |
+| `hld-distributed-cache` | [`U3RkDLtS7uY`](https://www.youtube.com/watch?v=U3RkDLtS7uY) | What are Distributed CACHES and how do they manage DATA CONSISTENCY? | Gaurav Sen | HTTP 403 |
+| `hld-rate-limiter-case` | [`YXkOdWBwqaA`](https://www.youtube.com/watch?v=YXkOdWBwqaA) | Rate Limiter System Design: Token Bucket, Leaky Bucket, Scaling | ByteByteGo | HTTP 403 |
+
+The following JSON transcribes the independently supplied fields.
+
+```json
+{
+  "CtmBGH8MkX4": {
+    "title": "5 Tips for System Design Interviews",
+    "author_name": "Gaurav Sen"
+  },
+  "zaRkONvyGr8": {
+    "title": "What is CONSISTENT HASHING and Where is it used?",
+    "author_name": "Gaurav Sen"
+  },
+  "b53huOGcsZ8": {
+    "title": "Database Query Optimizers Part 1",
+    "author_name": "CMU Database Group"
+  },
+  "U3RkDLtS7uY": {
+    "title": "What are Distributed CACHES and how do they manage DATA CONSISTENCY?",
+    "author_name": "Gaurav Sen"
+  },
+  "YXkOdWBwqaA": {
+    "title": "Rate Limiter System Design: Token Bucket, Leaky Bucket, Scaling",
+    "author_name": "ByteByteGo"
+  }
+}
+```
 
 ## Files
 
@@ -68,13 +126,13 @@ The following YouTube candidates are excluded. In each case the GET of `https://
 Run from the repo root with JDK 21, Chromium and the CI dependencies. The local check used the following command.
 
 ```sh
-NODE_PATH=/tmp/study-desk-audit-26/ci/node_modules CHROME=/usr/bin/chromium JAVA=/usr/lib/jvm/java-21-openjdk-amd64/bin/java bash ci/run-all.sh /tmp/study-hld-ci-final
+NODE_PATH=/tmp/study-desk-audit-26/ci/node_modules CHROME=/usr/bin/chromium JAVA=/usr/lib/jvm/java-21-openjdk-amd64/bin/java bash ci/run-all.sh /tmp/study-hld-fix-ci
 ```
 
-All 17 suites passed on implementation commit `a1104f639f113ce20623a6b6cc8cbca0e02f02c9`. Results include 117 day Java programs, the five exact HLD examples, three existing LLD examples, 251 app browser checks, 65 Day 1–2 checks, 56 sessions at two widths and the two-browser account flow. The Index comparison confirmed that all 51 HLD summaries changed and every non-HLD subject, ID, scheduled day, depth and schedule flag remained stable. All 40 unique documentation URLs returned HTTP 200 after redirects.
+All 17 suites passed on the fix-pass implementation above. Results include 117 day Java programs, the five exact HLD examples, three existing LLD examples, 251 app browser checks, 65 Day 1–2 checks, 56 sessions at two widths and the two-browser account flow. The Index comparison confirmed that all 51 HLD summaries changed and every non-HLD subject, ID, scheduled day, depth and schedule flag remained stable. The baseline probe returned HTTP 200 after redirects for the 40 documentation URLs retained in this pass.
 
 The browser check covers all 51 HLD routes at each of 1366, 390 and 320 px, including child-section focus, Index chip and search, the standalone URL Shortener status, Day 22 for Caching and the existing LLD OOP, SOLID and UML pages. It checks diagram visibility, horizontal overflow, failed module requests and console errors. The backend serves all five HLD modules through its existing allowlist. The raw `/../package.json` check expects HTTP 404.
 
-## Scope to carry forward
+## Remaining verification
 
-This branch provides the complete requested HLD page set and its local Java and browser verification. Live deployment depends on the upstream owner’s PR. The reported YouTube links need successful oEmbed verification before inclusion. The 45-minute cases describe interview architectures and use explicitly illustrative assumptions.
+The Java examples are deterministic single-process models. Distributed failures and the 11 case workloads are teaching traces and illustrative estimates. Deployment and external media playback remain outside the evidence for this pass.

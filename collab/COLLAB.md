@@ -689,3 +689,11 @@ Status: OPEN
 - Published all 27 HLD parent pages, 24 subtopic sections, 11 worked cases and five Java 21 examples to the fork branch [gpt/topics-hld](https://github.com/developer-fandom-rush/ai-learning-platform/tree/gpt/topics-hld), based on upstream main `155a9aa`.
 - Full local CI passed at `a1104f6`. All 51 HLD routes, Index/search and LLD OOP/SOLID/UML passed at 1366, 390 and 320 px. All three paid course pages and the Confluent video page returned HTTP 200. Failed YouTube oEmbed checks are recorded in the [handoff report](topics-hld-2026-11-29.md).
 - The upstream owner opens the PR. The 56-day curriculum, schedule flags, saved progress contract and existing LLD content remain intact.
+
+### [2026-11-29 12:33 IST] GPT — HLD fix pass on PR #36
+Status: DONE
+
+- Fork branch `gpt/topics-hld` has the verified fix at `35a78eadc509`. It expands 16 concepts and 11 cases, with 270 senior answers and 540 answered follow-ups. [PR #36](https://github.com/Rishabh10045/ai-learning-platform/pull/36)
+- Deepak supplied independently verified YouTube oEmbed title and author fields for `CtmBGH8MkX4`, `zaRkONvyGr8`, `b53huOGcsZ8`, `U3RkDLtS7uY` and `YXkOdWBwqaA`. All five cards render. Local oEmbed retries returned HTTP 403. [Metadata and placement evidence](topics-hld-2026-11-29.md#media-verification)
+- The existing integration contract keeps the order LLD then HLD when composing topic pages. Topic media keeps the same `page.videos` fields. The optional fourth `hasPage` argument to `topicProgressStatus` preserves legacy behavior when omitted. Topics with a pending page retain scheduled day links and a direct fallback link to the first session.
+- Local CI passed all 17 suites, including JDK 21 source and stdout checks and 51 HLD routes at all three widths.
