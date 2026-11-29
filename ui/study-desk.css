@@ -277,6 +277,32 @@
 @media (prefers-reduced-motion: reduce) { .sd-root * { transition: none !important; } }
 /* drawer close button: only in the mobile drawer (QA M15) */
 .sd-navclose { display: none; }
+
+/* Index roadmap. Colours come from the existing tokens, so light and dark both apply. */
+.sd-index-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.sd-index-search { flex: 1 1 12rem; min-width: 0; width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--sd-line-2); border-radius: 10px; background: var(--sd-surface); color: var(--sd-ink); }
+.sd-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.sd-filters button { font: inherit; font-size: 14px; line-height: 1.3; padding: 6px 10px; border-radius: 99px; border: 1px solid var(--sd-line-2); background: var(--sd-surface); color: var(--sd-ink); cursor: pointer; }
+.sd-filters button[aria-pressed="true"] { background: var(--sd-accent); color: var(--sd-accent-ink); border-color: var(--sd-accent); }
+.sd-index-subject { margin: 18px 0; }
+.sd-index-subject h2 { margin: 0 0 8px; font-size: 20px; }
+.sd-topic { border: 1px solid var(--sd-line); background: var(--sd-surface); border-radius: 12px; padding: 12px; margin: 0 0 10px; }
+.sd-topic h3 { margin: 0 0 6px; font-size: 18px; }
+.sd-topic h3 a { text-decoration: none; }
+.sd-topic p { margin: 6px 0; }
+.sd-sub { margin: 8px 0 0; padding: 0; list-style: none; }
+.sd-sub li { padding: 8px 0 2px; border-top: 1px solid var(--sd-line); }
+.sd-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.sd-pill { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--sd-pending-bg); color: var(--sd-ink-2); }
+.sd-pill.is-coming { background: var(--sd-progress-bg); color: var(--sd-progress); }
+.sd-pill.is-studied { background: var(--sd-ready-bg); color: var(--sd-ready); }
+.sd-pill.is-revised { background: var(--sd-complete-bg); color: var(--sd-complete); }
+.sd-pill.is-not-studied { background: var(--sd-pending-bg); color: var(--sd-pending); }
+.sd-days a { margin-right: 6px; }
+@media (max-width: 400px) {
+  .sd-index-tools { flex-direction: column; align-items: stretch; }
+  .sd-filters button { padding: 8px 12px; }
+}
 @media (max-width: 900px) {
   .sd-navclose { display: block; margin: 0 0 10px auto; font: inherit; font-size: 14px; background: var(--sd-side-2); color: var(--sd-side-ink); border: 1px solid #3a4459; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
   .sd-hero-meta > * { max-width: 100%; }

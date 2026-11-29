@@ -111,6 +111,9 @@
       if (m) return { view: m[2] || "plan", day: +m[1], canonical: "day-" + (+m[1]) + (m[2] ? "/" + m[2] : "") };
       m = /^lesson\/(.+)$/.exec(hs);
       if (m) return { view: "lesson", lessonId: m[1] };
+      if (hs === "index" && opts.roadmap) return { view: "index" };
+      m = /^topic\/([a-z0-9-]+)$/.exec(hs);
+      if (m && opts.roadmap) return { view: "topic", topicId: m[1] };
       if (hs === "course" || hs === "calendar" || hs === "today" || hs === "activity" || hs === "settings" || hs === "account") return { view: hs };
       if (!hs) return { view: "today" };
       return { view: "not-found", raw: hs };
@@ -242,7 +245,7 @@
     function titleFor() {
       var r = state.route;
       if (r.day) { var v = VIEWS.find(function (x) { return x.id === r.view; }); return "Session " + r.day + (v && v.id !== "plan" ? " · " + v.label : ""); }
-      return { today: "Today", course: "Course", calendar: "Calendar", activity: "Activity & XP", settings: "Reminder settings" }[r.view] || "Not found";
+      return { today: "Today", course: "Course", calendar: "Calendar", index: "Index", topic: "Topic", activity: "Activity & XP", settings: "Reminder settings" }[r.view] || "Not found";
     }
 
     function matchText(q, hay) { return q.toLowerCase().split(/\s+/).filter(Boolean).every(function (t) { return hay.toLowerCase().indexOf(t) >= 0; }); }
@@ -250,7 +253,10 @@
     function renderSidebar() {
       var r = state.route, q = state.query.trim();
       sideNav.innerHTML = "";
-      [["today", "Today", "☀"], ["course", "Course", "▦"], ["calendar", "Calendar", "▤"]].concat(derived.eng ? [["activity", "Activity", "★"], ["settings", "Reminders", "⚙"]] : []).forEach(function (x) {
+      var navItems = [["today", "Today", "☀"]];
+      if (opts.roadmap) navItems.push(["index", "Index", "≡"]);
+      navItems.push(["course", "Course", "▦"], ["calendar", "Calendar", "▤"]);
+      navItems.concat(derived.eng ? [["activity", "Activity", "★"], ["settings", "Reminders", "⚙"]] : []).forEach(function (x) {
         sideNav.appendChild(h("li", null, h("a", { href: "#" + x[0], class: "sd-sidelink", "aria-current": r.view === x[0] ? "page" : null }, h("span", { "aria-hidden": "true", text: x[2] + " " }), x[1])));
       });
       tree.innerHTML = "";
@@ -320,6 +326,8 @@
       if (data.sync && data.sync.state === "error" && data.sync.detail) main.appendChild(h("div", { class: "sd-alert", role: "alert" }, h("strong", { text: "Not saved: " }), data.sync.detail));
       if (!derived.res.ok) main.appendChild(h("div", { class: "sd-alert", role: "alert" }, h("strong", { text: "Curriculum check failed: " }), derived.res.errors.slice(0, 5).join(" · ") + (derived.res.errors.length > 5 ? " …" : "")));
       if (r.view === "today") return viewToday();
+      if (r.view === "index" && opts.roadmap) return viewIndex();
+      if (r.view === "topic" && opts.roadmap) return viewTopic(r.topicId);
       if (r.view === "course") return viewCourse();
       if (r.view === "calendar") return viewCalendar();
       if (r.view === "activity" && derived.eng) return viewActivity();
@@ -965,6 +973,124 @@
       });
       main.appendChild(form);
       main.appendChild(sourceNote(eng));
+    }
+
+    /* ---------- index (roadmap). Present only when the host passes opts.roadmap. ---------- */
+    var INDEX_STATUS = { coming: "Coming", "not-studied": "Not studied", studied: "Studied", revised: "Revised" };
+    function sessionByDay() {
+      var map = {};
+      (derived.res.sessions || []).forEach(function (s) {
+        map[s.n] = { id: s.id, lessonId: s.lessons[0] && s.lessons[0].id };
+      });
+      return map;
+    }
+    function entryStatus(entry) {
+      if (!opts.topicStatus) return entry.coming ? "coming" : "not-studied";
+      return opts.topicStatus(entry, data.progress, sessionByDay());
+    }
+    function findRoadEntry(id) {
+      var subjects = opts.roadmap.subjects || [];
+      for (var i = 0; i < subjects.length; i++) {
+        var topics = subjects[i].topics || [];
+        for (var j = 0; j < topics.length; j++) {
+          if (topics[j].id === id) return { subject: subjects[i], topic: topics[j], entry: topics[j] };
+          var subs = topics[j].subtopics || [];
+          for (var k = 0; k < subs.length; k++) if (subs[k].id === id) return { subject: subjects[i], topic: topics[j], entry: subs[k] };
+        }
+      }
+      return null;
+    }
+    function statusPill(st) { return h("span", { class: "sd-pill is-" + st, text: INDEX_STATUS[st] || st }); }
+    function depthPill(depth) { return h("span", { class: "sd-pill", text: depth }); }
+    function dayLinks(days) {
+      if (!days || !days.length) return h("span", { class: "sd-muted", text: "No lesson in days 1–56" });
+      return h("span", { class: "sd-days" }, days.map(function (n, i) {
+        return h("span", null, i ? ", " : "", h("a", { href: "#day-" + n, text: "Day " + n }));
+      }));
+    }
+    function viewIndex() {
+      state.indexSubject = state.indexSubject || "all";
+      state.indexQuery = state.indexQuery || "";
+      var road = opts.roadmap;
+      var tools = h("div", { class: "sd-index-tools" });
+      var search = h("input", { type: "search", class: "sd-index-search", id: "sd-index-search", placeholder: "Search topics", autocomplete: "off", "aria-label": "Search topics" });
+      search.value = state.indexQuery;
+      var filters = h("div", { class: "sd-filters", role: "group", "aria-label": "Subject" });
+      var list = h("div", { class: "sd-index-list" });
+      var count = h("p", { class: "sd-search-count", id: "sd-index-count", "aria-live": "polite" });
+      function chip(id, label) {
+        var on = state.indexSubject === id;
+        var b = h("button", { type: "button", "aria-pressed": on ? "true" : "false", text: label });
+        b.addEventListener("click", function () { state.indexSubject = id; paint(); });
+        return b;
+      }
+      filters.appendChild(chip("all", "All"));
+      road.subjects.forEach(function (s) { filters.appendChild(chip(s.id, s.title)); });
+      tools.appendChild(search); tools.appendChild(filters);
+      search.addEventListener("input", function () { state.indexQuery = search.value; paint(); });
+      function paint() {
+        Array.prototype.forEach.call(filters.children, function (b) { b.setAttribute("aria-pressed", b.textContent === (state.indexSubject === "all" ? "All" : (road.subjects.find(function (s) { return s.id === state.indexSubject; }) || {}).title) ? "true" : "false"); });
+        list.innerHTML = "";
+        var q = state.indexQuery.trim().toLowerCase();
+        var shown = 0, coming = 0;
+        road.subjects.forEach(function (s) {
+          if (state.indexSubject !== "all" && s.id !== state.indexSubject) return;
+          var topics = (s.topics || []).filter(function (t) {
+            if (!q) return true;
+            var hay = [s.title, t.title, t.summary].concat((t.subtopics || []).map(function (x) { return x.title + " " + (x.summary || ""); })).join(" ").toLowerCase();
+            return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+          });
+          if (!topics.length) return;
+          var block = h("section", { class: "sd-index-subject" }, h("h2", { text: s.title }), h("p", { class: "sd-muted", text: s.blurb || "" }));
+          topics.forEach(function (t) {
+            shown++; if (t.coming) coming++;
+            var card = h("article", { class: "sd-topic" });
+            card.appendChild(h("h3", null, h("a", { href: "#topic/" + t.id, text: t.title })));
+            if (t.summary) card.appendChild(h("p", { text: t.summary }));
+            card.appendChild(h("div", { class: "sd-meta" }, depthPill(t.depth), statusPill(entryStatus(t)), dayLinks(t.days)));
+            var subs = t.subtopics || [];
+            if (q) subs = subs.filter(function (x) { return !q || (x.title + " " + (x.summary || "")).toLowerCase().indexOf(q) >= 0 || (t.title + " " + (t.summary || "")).toLowerCase().indexOf(q) >= 0; });
+            if (subs.length) {
+              var ul = h("ul", { class: "sd-sub" });
+              subs.forEach(function (x) {
+                shown++; if (x.coming) coming++;
+                ul.appendChild(h("li", null,
+                  h("a", { href: "#topic/" + x.id, text: x.title }),
+                  x.summary ? h("p", { class: "sd-muted", text: x.summary }) : null,
+                  h("div", { class: "sd-meta" }, depthPill(x.depth), statusPill(entryStatus(x)), dayLinks(x.days))));
+              });
+              card.appendChild(ul);
+            }
+            block.appendChild(card);
+          });
+          list.appendChild(block);
+        });
+        count.textContent = shown + " row" + (shown === 1 ? "" : "s") + (q || state.indexSubject !== "all" ? " match" : "") + ". " + coming + " still coming.";
+        if (!shown) list.appendChild(h("p", { class: "sd-emptynote", text: "No topic matches that search." }));
+      }
+      add(main, [h("header", { class: "sd-hero" }, h("p", { class: "sd-eyebrow", text: "Roadmap" }), h("h1", { text: "Index" }),
+        h("p", { class: "sd-muted", text: "Subject, then topic, then subtopic. Coming means it is not in days 1–56 yet. Studied and Revised come from the lessons already saved in this browser." })),
+        tools, count, list]);
+      paint();
+    }
+    function viewTopic(id) {
+      var found = findRoadEntry(id);
+      if (!found) {
+        main.dataset.view = "not-found";
+        add(main, [h("h1", { text: "No topic with that id" }), h("p", null, h("a", { href: "#index", text: "Back to the index" }))]);
+        return;
+      }
+      var e = found.entry, st = entryStatus(e);
+      add(main, [h("header", { class: "sd-hero" },
+        h("p", { class: "sd-eyebrow", text: found.subject.title + (found.entry !== found.topic ? " · " + found.topic.title : "") }),
+        h("h1", { text: e.title }),
+        h("div", { class: "sd-meta" }, depthPill(e.depth), statusPill(st))),
+        h("section", { class: "sd-card" },
+          h("p", { text: e.summary || "No summary yet." }),
+          h("p", null, dayLinks(e.days)),
+          e.coming ? h("p", { text: "This topic is on the roadmap. The full page, with a diagram, Java 21 code and interview answers, is not written yet." })
+            : h("p", { text: "The notes that exist today are on the day linked above. The long topic page (diagram, trade-offs, ten questions) is the next pull request." }),
+          h("p", null, h("a", { href: "#index", text: "Back to the index" })))]);
     }
 
     /* ---------- lifecycle ---------- */
