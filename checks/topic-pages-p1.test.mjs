@@ -21,7 +21,7 @@ export const p1 = [
   { subject: 'redis', pages: topicPagesRedis, prefix: 'Redis', count: 5 },
   { subject: 'resilience', pages: topicPagesResilience, prefix: 'Resil', count: 5 },
   { subject: 'llm', pages: topicPagesSai, prefix: 'Sai', count: 8 },
-  { subject: 'llm', pages: topicPagesLlm, prefix: 'Llm', count: 8 },
+  { subject: 'llm', pages: topicPagesLlm, prefix: 'Llm', count: 10 },
   { subject: 'dsa', pages: topicPagesDsa, prefix: 'Dsa', count: 14 }
 ];
 
@@ -106,9 +106,12 @@ test('DSA templates and sources only cite listed problems', () => {
   }
 });
 
-test('LLM rows: every row except llm-basics has a page; llm-basics stays the scheduled "Coming" fixture', () => {
+test('LLM rows: every row has a page, including llm-basics (Day 35) with its Day 1 subtopic as a section', () => {
   const llm = topicIndexV2.subjects.find(s => s.id === 'llm');
   const pages = { ...topicPagesSai, ...topicPagesLlm };
   assert.equal(Object.keys(topicPagesSai).filter(id => topicPagesLlm[id]).length, 0, 'no LLM page is defined twice');
-  assert.deepEqual(llm.topics.filter(t => !pages[t.id]).map(t => t.id), ['llm-basics']);
+  assert.deepEqual(llm.topics.filter(t => !pages[t.id]).map(t => t.id), []);
+  const basics = llm.topics.find(t => t.id === 'llm-basics');
+  assert.deepEqual(basics.days, [35]);
+  for (const sub of basics.subtopics) assert.ok(pages['llm-basics'].sections.find(s => s.id === sub.id)?.paragraphs.length >= 2, sub.id);
 });

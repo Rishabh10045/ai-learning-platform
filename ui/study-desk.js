@@ -1527,7 +1527,7 @@
       }
       main.appendChild(hist);
     }
-    /* ---------- My Plan: the 70-day plan from topic-plan.js. Present only when the host passes opts.myPlan. ----------
+    /* ---------- My Plan: the 84-day plan from topic-plan.js. Present only when the host passes opts.myPlan. ----------
        The current plan-day is the first day not ticked; it never moves with the calendar alone. */
     function planTopicTitle(id) {
       var subs = opts.roadmap.subjects || [];
@@ -1538,7 +1538,7 @@
     function myPlanLink() {
       if (!opts.myPlan) return null;
       var cur = opts.myPlan.current(data.progress.myPlan);
-      if (!cur) return h("p", { class: "sd-plan-link" }, h("strong", { text: "My Plan: " }), "all 70 days done. ", h("a", { href: "#plan", id: "sd-start-plan", text: "Open My Plan" }), ".");
+      if (!cur) return h("p", { class: "sd-plan-link" }, h("strong", { text: "My Plan: " }), "all " + opts.myPlan.days.length + " days done. ", h("a", { href: "#plan", id: "sd-start-plan", text: "Open My Plan" }), ".");
       return h("p", { class: "sd-plan-link" }, h("strong", { text: "My Plan: " }), h("a", { href: "#plan", id: "sd-start-plan", text: "Day " + cur.n + " · " + cur.topics.slice(0, 3).map(planTopicTitle).join(", ") + (cur.topics.length > 3 ? " +" + (cur.topics.length - 3) : "") }), ". Tick it in My Plan when you finish.");
     }
     function planItem(it) {
@@ -1571,7 +1571,7 @@
     function viewMyPlan() {
       var M = opts.myPlan, days = M.days, done = planDone(), cur = M.current(data.progress.myPlan);
       var count = days.filter(function (d) { return done[String(d.n)]; }).length;
-      add(main, [h("header", { class: "sd-hero" }, h("p", { class: "sd-eyebrow", text: "10 weeks · weekdays 9–11 PM IST · weekends about 6.5 h" }), h("h1", { text: "My Plan" }),
+      add(main, [h("header", { class: "sd-hero" }, h("p", { class: "sd-eyebrow", text: opts.myPlan.weeks.length + " weeks · weekdays 9–11 PM IST · weekends about 6.5 h" }), h("h1", { text: "My Plan" }),
         h("p", { class: "sd-muted", text: "One plan-day at a time. Tick a day when you finish it. The plan moves only when you tick, never by the calendar, so a missed evening simply waits for you." }),
         h("div", { class: "sd-plan-overall" }, h("span", { text: count + " of " + days.length + " days done" }), meter(Math.round(count * 100 / days.length), "My Plan progress")))]);
       if (cur) {

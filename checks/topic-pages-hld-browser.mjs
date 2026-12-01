@@ -31,6 +31,22 @@ const inheritedNotes = {
   'hld-dlq': 23,
   'hld-2pc': 17
 };
+// Synthetic fixture for the "Coming" pill: every real topic now has a page, so the browser check injects one fake
+// scheduled row (Day 35, no page) into the served Index module instead of keeping a real topic unwritten. The row keeps
+// the Index rule coming === (days.length === 0), and it exists only in this browser session, never in topic-index-v2.js.
+const comingFixture = { id: 'fixture-coming', title: 'Fixture: scheduled topic without a page', depth: 'Senior', days: [35], coming: false, summary: 'Synthetic row injected by checks/topic-pages-hld-browser.mjs.', subtopics: [] };
+assert.equal(comingFixture.coming, comingFixture.days.length === 0);
+assert.ok(!topicIndexV2.subjects.some(s => s.topics.some(t => t.id === comingFixture.id)), 'the fixture id is not a real Index row');
+const indexSource = readFileSync(new URL('../topic-index-v2.js', import.meta.url), 'utf8');
+assert.match(indexSource, /export const topicIndexV2 =/);
+const indexWithFixture = indexSource + '\n;topicIndexV2.subjects.find(s => s.id === "llm").topics.push(' + JSON.stringify(comingFixture) + ');\n';
+const injectComingFixture = async page => {
+  await page.setRequestInterception(true);
+  page.on('request', req => {
+    if (new URL(req.url()).pathname === '/topic-index-v2.js') req.respond({ status: 200, contentType: 'text/javascript; charset=utf-8', body: indexWithFixture });
+    else req.continue();
+  });
+};
 const db = openStudyDatabase(':memory:');
 const { server } = createStudyServer({ db, sendReminder: null });
 server.listen(0, '127.0.0.1');
@@ -69,6 +85,7 @@ try {
       page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
       page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
       page.on('requestfailed', r => errors.push(r.url() + ' ' + r.failure()?.errorText));
+      await injectComingFixture(page);
       await page.goto(base + '#index', { waitUntil: 'load' });
       await page.waitForFunction(() => document.body.dataset.ready === 'true', { timeout: 10000 });
       await page.$eval('.sd-filters', e => [...e.querySelectorAll('button')].find(b => b.textContent === 'HLD (System Design)').click());
@@ -145,11 +162,14 @@ try {
       assert.equal(youtubeCount, 7);
       assert.equal(inheritedNotesCount, 8);
       assert.equal(caseDiagramCount, 11);
-      await navigate(page, 'topic/llm-basics', 'LLM basics');
+      await navigate(page, 'topic/' + comingFixture.id, comingFixture.title);
       assert.match(await page.$eval('main .sd-meta', el => el.textContent), /Coming/);
       const dayLinks = await page.$$eval('main a[href="#day-35"]', links => links.map(link => link.textContent));
       assert.ok(dayLinks.includes('Day 35') && dayLinks.includes('open the Day 35 session'));
-      await checkWidth(page, width, 'scheduled topic without a full page');
+      await checkWidth(page, width, 'scheduled topic without a full page (synthetic fixture)');
+      await navigate(page, 'topic/llm-basics', 'LLM basics');
+      assert.equal(await page.$$eval('main .sd-qa', nodes => nodes.length), 10, 'llm-basics now has a full page');
+      assert.doesNotMatch(await page.$eval('main header .sd-meta', el => el.textContent), /Coming/);
       await navigate(page, 'topic/hld-caching', 'Caching');
       assert.ok(await page.$('main header a[href="#day-22"]'));
       await navigate(page, 'topic/hld-redis', 'Redis');

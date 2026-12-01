@@ -27,7 +27,7 @@ const sets = {
     'llm-guardrails': 'SaiGuardrails' }],
   'topic-pages-llm-code.js': ['llmCode', { 'llm-tokens': 'LlmTokenBudget', 'llm-temperature': 'LlmSampling', 'llm-prompts': 'LlmPromptTemplate',
     'llm-agents': 'LlmAgentLoop', 'llm-cost': 'LlmCostLatency', 'llm-langchain4j': 'LlmAiServiceProxy', 'llm-rag-chatbot': 'LlmRagChatbot',
-    'llm-support': 'LlmSupportRouter' }],
+    'llm-support': 'LlmSupportRouter', 'llm-basics': 'LlmNextToken', 'llm-mcp': 'LlmMcpProtocol' }],
   'topic-pages-dsa-code.js': ['dsaCode', { 'dsa-two-pointers': 'DsaTwoPointers', 'dsa-sliding-window': 'DsaSlidingWindow', 'dsa-prefix-hash': 'DsaPrefixHash',
     'dsa-binary-search': 'DsaBinarySearch', 'dsa-monotonic-stack': 'DsaMonotonicStack', 'dsa-heap': 'DsaHeap', 'dsa-intervals': 'DsaIntervals',
     'dsa-linked-list': 'DsaLinkedList', 'dsa-trees': 'DsaTrees', 'dsa-graphs': 'DsaGraphs', 'dsa-backtracking': 'DsaBacktracking',

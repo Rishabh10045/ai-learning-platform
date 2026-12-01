@@ -56,7 +56,7 @@ try {
     navCurrent: document.querySelector('.sd-maintabs a[aria-current="page"]')?.getAttribute('href')
   }));
   ok(v.title === 'My Plan' && v.navCurrent === '#plan', 'My Plan page opens and is marked current in the main tabs', JSON.stringify([v.title, v.navCurrent]));
-  ok(/Up next: Day 1 of 70/.test(v.current) && /Tue 1 Dec 2026|1 Dec/.test(v.current), 'Day 1 is up next with its suggested date', v.current.slice(0, 160));
+  ok(/Up next: Day 1 of 84/.test(v.current) && /Tue 1 Dec 2026|1 Dec/.test(v.current), 'Day 1 is up next with its suggested date', v.current.slice(0, 160));
   ok(v.weeks === 10 && v.openWeeks.join() === 'sd-plan-week-1', 'ten week sections, the current week open', JSON.stringify(v.openWeeks));
   ok(v.curDays.join() === 'sd-plan-day-1' && v.aria === 'sd-plan-day-1', 'today\'s plan-day is highlighted', JSON.stringify(v.curDays));
   const bad = v.hrefs.filter(h => !topicIds.has(h.slice(7)));
@@ -72,16 +72,16 @@ try {
   today = '2026-12-04';
   await go('#plan');
   const late = await page.$eval('#sd-plan-current', el => el.textContent);
-  ok(/Up next: Day 1 of 70/.test(late) && /3 days behind/.test(late) && /That is fine/.test(late), 'missed days carry forward: still Day 1, 3 days behind', late.slice(0, 220));
+  ok(/Up next: Day 1 of 84/.test(late) && /3 days behind/.test(late) && /That is fine/.test(late), 'missed days carry forward: still Day 1, 3 days behind', late.slice(0, 220));
 
   // Tick Day 1: saved under the existing key, Day 2 becomes current; older progress kept.
   await page.click('#sd-plan-tick-1');
-  await page.waitForFunction(() => /Up next: Day 2 of 70/.test(document.getElementById('sd-plan-current')?.textContent || ''));
+  await page.waitForFunction(() => /Up next: Day 2 of 84/.test(document.getElementById('sd-plan-current')?.textContent || ''));
   const saved = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
   ok(JSON.stringify(saved.myPlan) === JSON.stringify({ done: { 1: '2026-12-04' } }), 'tick saved under the existing key with the IST date', JSON.stringify(saved.myPlan));
   ok(saved.personalNotes['1'] === 'Kept from before My Plan' && saved.recall['java-gc:q1'], 'older progress kept');
   const after = await page.evaluate(() => ({ cur: [...document.querySelectorAll('.sd-plan-day.is-current')].map(li => li.id), done: document.getElementById('sd-plan-day-1').className, count: document.querySelector('.sd-plan-overall').textContent }));
-  ok(after.cur.join() === 'sd-plan-day-2' && /is-done/.test(after.done) && /1 of 70 days done/.test(after.count), 'Day 2 is now highlighted and Day 1 shows done', JSON.stringify(after));
+  ok(after.cur.join() === 'sd-plan-day-2' && /is-done/.test(after.done) && /1 of 84 days done/.test(after.count), 'Day 2 is now highlighted and Day 1 shows done', JSON.stringify(after));
   await snap(page, 'plan-03-day1-ticked');
   await go('#today');
   ok(/^Start Day 2: /.test(await page.$eval('#sd-start-plan', a => a.textContent)), 'Home CTA now points to Day 2');
@@ -89,7 +89,7 @@ try {
   // Untick returns to Day 1.
   await go('#plan');
   await page.click('#sd-plan-tick-1');
-  await page.waitForFunction(() => /Up next: Day 1 of 70/.test(document.getElementById('sd-plan-current')?.textContent || ''));
+  await page.waitForFunction(() => /Up next: Day 1 of 84/.test(document.getElementById('sd-plan-current')?.textContent || ''));
   ok(JSON.stringify((await page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY)).myPlan) === '{"done":{}}', 'unticking removes the day');
 
   // Phone width: the dashboard fits a 390 px screen and the tick target is at least 44 px tall.
