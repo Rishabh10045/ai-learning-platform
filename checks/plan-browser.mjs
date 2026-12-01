@@ -42,9 +42,9 @@ try {
 
   await go('#today');
   const link = await page.$eval('#sd-start-plan', a => ({ href: a.getAttribute('href'), text: a.textContent }));
-  ok(link.href === '#plan' && /^Day 1 · /.test(link.text) && /Your 60-second self-introduction|intro/i.test(link.text), 'Start here links to My Plan Day 1', JSON.stringify(link));
-  const nav = await page.$$eval('.sd-sidenav a', as => as.map(a => [a.getAttribute('href'), a.textContent]));
-  ok(nav.some(([h, t]) => h === '#plan' && /My Plan/.test(t)), 'sidebar has My Plan', JSON.stringify(nav));
+  ok(link.href === '#plan' && /^Start Day 1: /.test(link.text) && /Your 60-second self-introduction|intro/i.test(link.text), 'Home CTA "Start Day 1" links to My Plan Day 1', JSON.stringify(link));
+  const nav = await page.$$eval('.sd-maintabs a', as => as.map(a => [a.getAttribute('href'), a.textContent]));
+  ok(nav.some(([h, t]) => h === '#plan' && /My Plan/.test(t)), 'main tabs have My Plan', JSON.stringify(nav));
   await snap(page, 'plan-01-start-here-link');
 
   await go('#plan');
@@ -53,9 +53,9 @@ try {
     weeks: document.querySelectorAll('.sd-plan-week').length, openWeeks: [...document.querySelectorAll('.sd-plan-week')].filter(d => d.open).map(d => d.id),
     curDays: [...document.querySelectorAll('.sd-plan-day.is-current')].map(li => li.id), aria: document.querySelector('.sd-plan-day[aria-current="step"]')?.id,
     hrefs: [...document.querySelectorAll('#sd-main a[href^="#topic/"], main a[href^="#topic/"]')].map(a => a.getAttribute('href')),
-    navCurrent: document.querySelector('.sd-sidenav a[aria-current="page"]')?.getAttribute('href')
+    navCurrent: document.querySelector('.sd-maintabs a[aria-current="page"]')?.getAttribute('href')
   }));
-  ok(v.title === 'My Plan' && v.navCurrent === '#plan', 'My Plan page opens and is marked current in the sidebar', JSON.stringify([v.title, v.navCurrent]));
+  ok(v.title === 'My Plan' && v.navCurrent === '#plan', 'My Plan page opens and is marked current in the main tabs', JSON.stringify([v.title, v.navCurrent]));
   ok(/Up next: Day 1 of 70/.test(v.current) && /Tue 1 Dec 2026|1 Dec/.test(v.current), 'Day 1 is up next with its suggested date', v.current.slice(0, 160));
   ok(v.weeks === 10 && v.openWeeks.join() === 'sd-plan-week-1', 'ten week sections, the current week open', JSON.stringify(v.openWeeks));
   ok(v.curDays.join() === 'sd-plan-day-1' && v.aria === 'sd-plan-day-1', 'today\'s plan-day is highlighted', JSON.stringify(v.curDays));
@@ -84,7 +84,7 @@ try {
   ok(after.cur.join() === 'sd-plan-day-2' && /is-done/.test(after.done) && /1 of 70 days done/.test(after.count), 'Day 2 is now highlighted and Day 1 shows done', JSON.stringify(after));
   await snap(page, 'plan-03-day1-ticked');
   await go('#today');
-  ok(/^Day 2 · /.test(await page.$eval('#sd-start-plan', a => a.textContent)), 'Start here now points to Day 2');
+  ok(/^Start Day 2: /.test(await page.$eval('#sd-start-plan', a => a.textContent)), 'Home CTA now points to Day 2');
 
   // Untick returns to Day 1.
   await go('#plan');

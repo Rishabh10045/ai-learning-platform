@@ -96,8 +96,8 @@ try {
   ok(stored.recallDays['2026-12-01'] === 4, 'today’s grades are counted for the streak');
   await page.waitForFunction(() => document.querySelector('.sd-recall[data-qid="hld-caching:q1"] .sd-recall-h')?.textContent.includes('Got it'));
   ok(true, 'graded card shows its grade and next date');
-  const nav = await page.$eval('a[href="#revise"].sd-sidelink', el => el.textContent);
-  ok(/Due today \(0\)/.test(nav), 'nothing is due on the day of grading', nav);
+  const nav = await page.$eval('.sd-maintab[data-tab="practice"]', el => el.getAttribute('aria-label') + ' | badge ' + (el.querySelector('.sd-maintab-badge')?.textContent || 'none'));
+  ok(/Practice, 0 due today/.test(nav) && /badge none/.test(nav), 'nothing is due on the day of grading', nav);
 
   // Next day: everything graded yesterday is due.
   await go('2026-12-02', '#revise');
