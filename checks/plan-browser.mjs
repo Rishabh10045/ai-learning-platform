@@ -57,7 +57,7 @@ try {
   }));
   ok(v.title === 'My Plan' && v.navCurrent === '#plan', 'My Plan page opens and is marked current in the main tabs', JSON.stringify([v.title, v.navCurrent]));
   ok(/Up next: Day 1 of 84/.test(v.current) && /Tue 1 Dec 2026|1 Dec/.test(v.current), 'Day 1 is up next with its suggested date', v.current.slice(0, 160));
-  ok(v.weeks === 10 && v.openWeeks.join() === 'sd-plan-week-1', 'ten week sections, the current week open', JSON.stringify(v.openWeeks));
+  ok(v.weeks === 12 && v.openWeeks.join() === 'sd-plan-week-1', 'twelve week sections, the current week open', JSON.stringify(v.openWeeks));
   ok(v.curDays.join() === 'sd-plan-day-1' && v.aria === 'sd-plan-day-1', 'today\'s plan-day is highlighted', JSON.stringify(v.curDays));
   const bad = v.hrefs.filter(h => !topicIds.has(h.slice(7)));
   ok(v.hrefs.length > 100 && bad.length === 0, 'every topic link points to a real Index topic', v.hrefs.length + ' links, bad: ' + bad.join(' '));

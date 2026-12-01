@@ -7,6 +7,7 @@ import { request } from 'node:http';
 import { createStudyServer } from '../backend/server.mjs';
 import { openStudyDatabase } from '../backend/database.mjs';
 import { topicIndexV2 } from '../topic-index-v2.js';
+import { topicPagesHld } from '../topic-pages-hld.js';
 import { topicPagesHldCases } from '../topic-pages-hld-cases.js';
 
 const puppeteer = createRequire(import.meta.url)('puppeteer-core');
@@ -89,7 +90,7 @@ try {
       await page.goto(base + '#index', { waitUntil: 'load' });
       await page.waitForFunction(() => document.body.dataset.ready === 'true', { timeout: 10000 });
       await page.$eval('.sd-filters', e => [...e.querySelectorAll('button')].find(b => b.textContent === 'HLD (System Design)').click());
-      assert.match(await page.$eval('#sd-index-count', e => e.textContent), /^51 rows match\. 0 still coming\./);
+      assert.match(await page.$eval('#sd-index-count', e => e.textContent), /^56 rows match\. 0 still coming\./);
       const cutoff = await page.$eval('a[href="#topic/hld-url-shortener"]', a => a.closest('.sd-topic').textContent);
       assert.match(cutoff, /Not studied/);
       assert.match(cutoff, /Not in the 56-day plan/);
@@ -132,7 +133,10 @@ try {
           caseDiagramCount++;
         }
         const headings = await page.$$eval('main h2', nodes => nodes.map(n => n.textContent));
-        assert.ok(headings.indexOf('Videos') >= 0 && headings.indexOf('Videos') < headings.indexOf('Sources'), entry.id);
+        // Dec 2026 cases carry no video until one is verified, so the Videos heading is required only when the page has videos.
+        const pageVideos = (topicPagesHld[parent.id] || topicPagesHldCases[parent.id] || {}).videos || [];
+        if (pageVideos.length) assert.ok(headings.indexOf('Videos') >= 0 && headings.indexOf('Videos') < headings.indexOf('Sources'), entry.id);
+        else assert.equal(headings.indexOf('Videos'), -1, entry.id);
         assert.equal(await page.$('main iframe'), null, entry.id);
         if (entry === parent) {
           const youtube = await page.$$eval('main .sd-video a[href^="https://www.youtube.com/watch?v="]', links => links.map(link => ({
@@ -161,7 +165,7 @@ try {
       }
       assert.equal(youtubeCount, 7);
       assert.equal(inheritedNotesCount, 8);
-      assert.equal(caseDiagramCount, 11);
+      assert.equal(caseDiagramCount, 16);
       await navigate(page, 'topic/' + comingFixture.id, comingFixture.title);
       assert.match(await page.$eval('main .sd-meta', el => el.textContent), /Coming/);
       const dayLinks = await page.$$eval('main a[href="#day-35"]', links => links.map(link => link.textContent));
@@ -186,7 +190,7 @@ try {
         await checkWidth(page, width, id);
       }
       assert.deepEqual(errors, [], width + 'px browser errors');
-      console.log(width + 'px: ' + entries.length + ' HLD routes, 8 inherited day and notes checks, 11 component diagrams and sequences, 7 YouTube cards, Index search and 3 LLD routes passed');
+      console.log(width + 'px: ' + entries.length + ' HLD routes, 8 inherited day and notes checks, 16 component diagrams and sequences, 7 YouTube cards, Index search and 3 LLD routes passed');
     } finally {
       await context.close();
     }

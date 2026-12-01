@@ -24,7 +24,7 @@ async function navigate(page, id, title) {
 let browser;
 try {
   const modules = readdirSync(new URL('../', import.meta.url)).filter(name => /^topic-pages-con(?:-[a-z]+)?\.js$/u.test(name));
-  assert.equal(modules.length, 8);
+  assert.equal(modules.length, 10); // + topic-pages-con-forkjoin.js and topic-pages-con-depth.js (Dec 2026)
   for (const name of modules) {
     assert.equal((await fetch(base + name, { method: 'HEAD' })).status, 200, name);
   }
@@ -46,7 +46,7 @@ try {
       await page.goto(base + '#index', { waitUntil: 'load' });
       await page.waitForFunction(() => document.body.dataset.ready === 'true');
       await page.$eval('.sd-filters', (el, name) => [...el.querySelectorAll('button')].find(b => b.textContent === name).click(), subject.title);
-      assert.equal(await page.$eval('#sd-index-count', el => el.textContent), '26 rows match. 0 still coming.');
+      assert.equal(await page.$eval('#sd-index-count', el => el.textContent), '27 rows match. 0 still coming.');
       for (const { entry, parent } of routes) {
         const { id, title } = entry;
         const indexText = await page.$eval('a[href="#topic/' + id + '"]', el => el.closest('li, article').querySelector('.sd-meta').textContent);
@@ -107,13 +107,13 @@ try {
         assert.ok(pageState.overflow <= 1, id + ' at ' + width);
         count++;
       }
-      assert.equal(count, 26);
+      assert.equal(count, 27);
       for (const [id, title] of [['lld-oop', 'OOP'], ['hld-load-balancing', 'Load balancing']]) {
         await navigate(page, id, title);
         assert.ok(await page.$('main figure.sd-diagram'), id);
       }
       assert.deepEqual(errors, [], width + 'px browser errors');
-      console.log(width + 'px: 26 concurrency routes, Index, day links, notes, media and HLD/LLD spot checks passed');
+      console.log(width + 'px: 27 concurrency routes, Index, day links, notes, media and HLD/LLD spot checks passed');
     } finally {
       await context.close();
     }
