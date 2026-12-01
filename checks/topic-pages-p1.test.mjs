@@ -22,7 +22,7 @@ export const p1 = [
   { subject: 'resilience', pages: topicPagesResilience, prefix: 'Resil', count: 5 },
   { subject: 'llm', pages: topicPagesSai, prefix: 'Sai', count: 8 },
   { subject: 'llm', pages: topicPagesLlm, prefix: 'Llm', count: 10 },
-  { subject: 'dsa', pages: topicPagesDsa, prefix: 'Dsa', count: 14 }
+  { subject: 'dsa', pages: topicPagesDsa, prefix: 'Dsa', count: 16 }
 ];
 
 test('P1 pages fill parent rows of their subject; scheduled days and the coming rule are unchanged', () => {
@@ -71,7 +71,8 @@ test('DSA practice lists match the saved LeetCode GraphQL response: Medium, free
   assert.deepEqual(Object.keys(dsaProblems), dsa.topics.map(t => t.id));
   assert.deepEqual(Object.keys(fixture.patterns), dsa.topics.map(t => t.id));
   const all = Object.values(dsaProblems).flat();
-  assert.ok(all.length >= 140 && all.length <= 170, 'about 150 problems, got ' + all.length);
+  // About 150 before Dec 2026 (158); tries and union-find added 10 each without removing anyone's saved problems.
+  assert.ok(all.length >= 140 && all.length <= 180, 'about 150-180 problems, got ' + all.length);
   assert.equal(new Set(all.map(p => p.slug)).size, all.length, 'no problem is listed twice');
   for (const [pattern, list] of Object.entries(dsaProblems)) {
     assert.ok(list.length >= 10, pattern + ' has at least 10 problems');

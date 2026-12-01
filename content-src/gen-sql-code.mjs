@@ -33,7 +33,8 @@ const sets = {
   'topic-pages-dsa-code.js': ['dsaCode', { 'dsa-two-pointers': 'DsaTwoPointers', 'dsa-sliding-window': 'DsaSlidingWindow', 'dsa-prefix-hash': 'DsaPrefixHash',
     'dsa-binary-search': 'DsaBinarySearch', 'dsa-monotonic-stack': 'DsaMonotonicStack', 'dsa-heap': 'DsaHeap', 'dsa-intervals': 'DsaIntervals',
     'dsa-linked-list': 'DsaLinkedList', 'dsa-trees': 'DsaTrees', 'dsa-graphs': 'DsaGraphs', 'dsa-backtracking': 'DsaBacktracking',
-    'dsa-dp-1d': 'DsaDp1d', 'dsa-dp-2d': 'DsaDp2d', 'dsa-greedy': 'DsaGreedy' }]
+    'dsa-dp-1d': 'DsaDp1d', 'dsa-dp-2d': 'DsaDp2d', 'dsa-greedy': 'DsaGreedy',
+    'dsa-trie': 'DsaTrie', 'dsa-union-find': 'DsaUnionFind' }]
 };
 const only = process.argv.slice(2);
 for (const [target, [name, files]] of Object.entries(sets)) {

@@ -3,12 +3,13 @@
 import { makePage, section, source } from './topic-pages-format-v2.js';
 import { dsaCode } from './topic-pages-dsa-code.js';
 import { dsaProblems, leetcodeUrl } from './topic-dsa-problems.js';
+import { dsaPagesB } from './topic-pages-dsa-b.js';
 
 const api = (cls) => source('Java 21 API · ' + cls, 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/' + cls + '.html');
 const lc = (id, title, slug) => source('LeetCode ' + id + ' · ' + title, leetcodeUrl(slug));
 const problems = id => dsaProblems[id].map(p => ({ id: p.id, title: p.title, url: leetcodeUrl(p.slug) }));
 
-export const topicPagesDsa = {
+const dsaPagesA = {
   'dsa-two-pointers': makePage('dsa-two-pointers', {
     title: 'Two pointers',
     why: 'Two pointers turns many O(n²) pair and triple searches into O(n) scans, and it appears in almost every Java backend coding round: pair sums, 3Sum, container with most water, partitioning and in-place deduplication. Interviewers watch whether you can explain why moving one pointer never skips the answer.',
@@ -1143,3 +1144,6 @@ export const topicPagesDsa = {
     docs: [api('Arrays'), lc(55, 'Jump Game', 'jump-game'), lc(134, 'Gas Station', 'gas-station')]
   })
 };
+
+// Tries and Union-Find were added in Dec 2026 (gaps audit) in topic-pages-dsa-b.js.
+export const topicPagesDsa = { ...dsaPagesA, ...dsaPagesB };
