@@ -1,0 +1,37 @@
+[
+  {
+    "id": "mTGdtC9f4EU",
+    "title": "Java Concurrency and Multithreading - Introduction",
+    "author_name": "Jakob Jenkov"
+  },
+  {
+    "id": "RMR75VzYoos",
+    "title": "Race Conditions in Java Multithreading",
+    "author_name": "Jakob Jenkov"
+  },
+  {
+    "id": "LCSqZyjBwWA",
+    "title": "The Java Memory Model - The Basics",
+    "author_name": "Jakob Jenkov"
+  },
+  {
+    "id": "nhYIEqt-jvY",
+    "title": "Java Volatile",
+    "author_name": "Jakob Jenkov"
+  },
+  {
+    "id": "MWlqrLiscjQ",
+    "title": "Java Lock",
+    "author_name": "Jakob Jenkov"
+  },
+  {
+    "id": "d3xb1Nj88pw",
+    "title": "Java BlockingQueue",
+    "author_name": "Jakob Jenkov"
+  },
+  {
+    "id": "d_XmNicqC2I",
+    "title": "Java 21: Focus on Virtual Threads and Pattern Matching",
+    "author_name": "IntelliJ IDEA, a JetBrains IDE"
+  }
+]

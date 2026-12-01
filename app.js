@@ -26,6 +26,7 @@ import { topicPagesHldCases } from './topic-pages-hld-cases.js';
 import { hldCode } from './topic-pages-hld-code.js';
 import { hldPage } from './topic-pages-hld-format.js';
 import { hldVideos } from './topic-pages-hld-media.js';
+import { topicPagesCon } from './topic-pages-con.js';
 import { createCodexAdapter, createCodexHost } from './ui/adapters/codex-adapter.js';
 
 const S = window.StudyDeskSchedule, E = window.StudyDeskEngagement, qs = new URLSearchParams(location.search);
@@ -75,7 +76,7 @@ async function start() {
     course: adapter.course, progress: host.progress(), today: today(), sync: pill(), quizLock: id => host.quizLock(id),
     headerLinks: [{ label: 'Account', href: '#account' }], renderAccount,
     roadmap: topicIndexV2, topicStatus: topicProgressStatus,
-    topicPages: { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines, ...topicPagesHld, ...topicPagesHldCases },
+    topicPages: { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines, ...topicPagesHld, ...topicPagesHldCases, ...topicPagesCon },
     onChange: async change => { const r = await host.change(change); refresh(); return r; }
   });
   window.STUDY_DESK.desk = desk;

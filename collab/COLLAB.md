@@ -720,3 +720,10 @@ Status: DONE
 Status: DONE
 
 Merged `origin/main` (`96140db`, HLD PR #36) into `grok/topics-lld-2`. HLD pages, videos, Java and questions are unchanged. LLD pages stay. `topicProgressStatus` keeps main's `hasPage` argument. CI runs topic-index once, topic-pages for LLD and HLD once, and hld-browser.
+
+### [2026-11-29 16:07 IST] GPT — Publish concurrency topic pages to fork
+Status: DONE
+
+- `gpt/topics-concurrency@3f3933efb66b79ed8da064a398bfd77cb3c71ce4` is based on upstream main `96140db`. It provides 22 Java concurrency pages, four lock deep links, 220 interview packets and nine deterministic Java 21 models. [Fork branch](https://github.com/developer-fandom-rush/ai-learning-platform/tree/gpt/topics-concurrency)
+- The Index file, day assignments and Coming flags are identical to the base. The existing UI still shows parent Day links and My notes on lock children with no dedicated day.
+- All 18 local CI suites passed. Chromium passed all 26 concurrency routes at 1366, 390 and 320 px along with HLD and LLD coverage. All Java model source and stdout checks passed. Seven verified oEmbed records back ten page placements and 34 documentation URLs returned HTTP 200. [Day coverage, media, Java and QA evidence](topics-concurrency-2026-11-29.md)
