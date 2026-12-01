@@ -4,7 +4,15 @@ import { execFileSync } from 'node:child_process';
 const java = process.env.JAVA || 'java';
 const sets = {
   'topic-pages-sql-code.js': ['sqlCode', { 'sql-indexes': 'SqlCompositeIndex', 'sql-isolation': 'SqlMvccSnapshot', 'sql-locking': 'SqlOptimisticLock', 'sql-pagination': 'SqlKeysetPagination', 'sql-pool': 'SqlPoolExhaustion' }],
-  'topic-pages-java-code.js': ['javaCode', { 'java-collections': 'JavaHashMapInternals', 'java-equals': 'JavaEqualsHashCode', 'java-transactional': 'JavaTransactionalProxy', 'java-nplus1': 'JavaNPlusOne' }]
+  'topic-pages-java-code.js': ['javaCode', { 'java-collections': 'JavaHashMapInternals', 'java-equals': 'JavaEqualsHashCode', 'java-transactional': 'JavaTransactionalProxy', 'java-nplus1': 'JavaNPlusOne',
+    'java-oop': 'JavaOopDispatch', 'java-generics': 'JavaGenericsBounds', 'java-streams': 'JavaStreamsPipeline', 'java-records': 'JavaRecordsValue',
+    'java-sealed': 'JavaSealedPayments', 'java-exceptions': 'JavaExceptionsFlow', 'java-immutability': 'JavaImmutableSnapshot',
+    'java-jvm-memory': 'JavaJvmMemory', 'java-gc': 'JavaGcGenerations', 'java-classloading': 'JavaClassLoading', 'java-heapdump': 'JavaHeapDumpAnalysis',
+    'java-threaddump': 'JavaThreadDumpDeadlock', 'java-di': 'JavaDiContainer', 'java-lifecycle': 'JavaBeanLifecycle', 'java-scopes': 'JavaBeanScopes',
+    'java-autoconfig': 'JavaAutoConfig', 'java-aop': 'JavaAopProxy', 'java-profiles': 'JavaProfilesConfig', 'java-actuator': 'JavaActuatorHealth',
+    'java-rest': 'JavaRestSemantics', 'java-validation': 'JavaValidationRules', 'java-rfc9457': 'JavaProblemDetails', 'java-security': 'JavaSecurityFilterChain',
+    'java-jwt': 'JavaJwtHs256', 'java-oauth': 'JavaOauthPkce', 'java-dirty': 'JavaDirtyChecking', 'java-lazy': 'JavaLazyLoading',
+    'java-unit': 'JavaUnitTesting', 'java-slice': 'JavaSliceTests', 'java-testcontainers': 'JavaTestcontainersWhy' }]
 };
 for (const [target, [name, files]] of Object.entries(sets)) {
   const out = {};
