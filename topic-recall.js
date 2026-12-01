@@ -105,6 +105,9 @@ export function dueQuestions(catalog, recall, today) {
     .sort((a, b) => (map[a.id].due < map[b.id].due ? -1 : map[a.id].due > map[b.id].due ? 1 : 0) || 0);
 }
 
+// Percent with one decimal, so early progress (for example 0.6%) is visible instead of rounding to 0.
+const pct = (points, total) => (total ? Math.round(points * 1000 / total) / 10 : 0);
+
 // Readiness per subject from recall grades, not from pages opened.
 // Each question scores its latest grade (Got it 1, Partly 0.5, Missed 0, never recalled 0).
 // A Got it that is overdue by more than its own interval counts half, because memory fades.
@@ -122,7 +125,7 @@ export function recallReadiness(catalog, recall, today) {
     if (r.grade === 'got' && addDays(r.due, RECALL_INTERVALS[r.step]) < today) pts /= 2;
     row.points += pts;
   }
-  const rows = [...bySubject.values()].map(row => ({ ...row, score: row.total ? Math.round(row.points * 100 / row.total) : 0 }));
+  const rows = [...bySubject.values()].map(row => ({ ...row, score: pct(row.points, row.total) }));
   const total = rows.reduce((a, r) => a + r.total, 0), points = rows.reduce((a, r) => a + r.points, 0);
-  return { rows, overall: total ? Math.round(points * 100 / total) : 0, total, graded: rows.reduce((a, r) => a + r.graded, 0) };
+  return { rows, overall: pct(points, total), total, graded: rows.reduce((a, r) => a + r.graded, 0) };
 }

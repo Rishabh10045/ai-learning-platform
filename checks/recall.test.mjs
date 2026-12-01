@@ -105,8 +105,8 @@ test('catalog, due list and readiness use recall grades per subject', () => {
   const rd = recallReadiness(catalog, state.recall, '2026-12-02');
   const h = rd.rows.find(r => r.subject === 'hld'), c = rd.rows.find(r => r.subject === 'concurrency');
   assert.deepEqual([h.graded, h.got, h.partly, h.missed, h.due], [3, 1, 1, 1, 3]);
-  assert.equal(h.score, Math.round(1.5 * 100 / 270));
-  assert.equal(c.score, Math.round(100 / 220));
+  assert.equal(h.score, 0.6);
+  assert.equal(c.score, 0.5);
   // A Got it overdue by more than its own gap counts half.
   const late = recallReadiness(catalog, { 'con-cas:q1': { grade: 'got', step: 0, at: '2026-12-01', due: '2026-12-02', n: 1 } }, '2026-12-10');
   assert.equal(late.rows.find(r => r.subject === 'concurrency').points, 0.5);

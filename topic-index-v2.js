@@ -1143,6 +1143,140 @@ export const topicIndexV2 = {
         },
       ]
     },
+    {
+      id: "story", title: "Interview & Project Story",
+      blurb: "Self-introduction, your project, eight STAR story templates, why switch, salary and notice talk, and questions to ask.",
+      topics: [
+        {
+          id: "story-intro", title: "Self-introduction", depth: "Mid",
+          days: [], coming: true,
+          summary: "A 60-second and a 2-minute answer to Tell me about yourself: present, past proof points with numbers, future, and a hook.",
+          subtopics: []
+        },
+        {
+          id: "story-project", title: "Explain your project", depth: "Senior",
+          days: [], coming: true,
+          summary: "Business problem, one request path, your module, scale, one hard problem and what you would change.",
+          subtopics: []
+        },
+        {
+          id: "story-star-delivery", title: "STAR: delivery stories", depth: "Senior",
+          days: [], coming: true,
+          summary: "Templates for a production incident, ownership, a tight deadline and a performance fix.",
+          subtopics: [
+            {
+              id: "story-star-incident", title: "Production incident", depth: "Senior",
+              days: [], coming: true,
+              summary: "Mitigate first, find the root cause, close with a postmortem and an alert.",
+              subtopics: []
+            },
+            {
+              id: "story-star-ownership", title: "Ownership", depth: "Mid",
+              days: [], coming: true,
+              summary: "A problem nobody owned, fixed after aligning with your lead.",
+              subtopics: []
+            },
+            {
+              id: "story-star-deadline", title: "Tight deadline", depth: "Mid",
+              days: [], coming: true,
+              summary: "Scope split and early communication, not heroics.",
+              subtopics: []
+            },
+            {
+              id: "story-star-performance", title: "Performance fix", depth: "Senior",
+              days: [], coming: true,
+              summary: "Measure, find the root cause, fix and verify with before and after numbers.",
+              subtopics: []
+            },
+          ]
+        },
+        {
+          id: "story-star-people", title: "STAR: people and judgment stories", depth: "Senior",
+          days: [], coming: true,
+          summary: "Templates for a conflict, a failure, mentoring and a design decision you drove.",
+          subtopics: [
+            {
+              id: "story-star-conflict", title: "Conflict or disagreement", depth: "Senior",
+              days: [], coming: true,
+              summary: "Listen, bring data, agree a decision, keep the relationship.",
+              subtopics: []
+            },
+            {
+              id: "story-star-failure", title: "Failure or mistake", depth: "Mid",
+              days: [], coming: true,
+              summary: "Own it, contain it fast, change the process.",
+              subtopics: []
+            },
+            {
+              id: "story-star-mentoring", title: "Mentoring", depth: "Mid",
+              days: [], coming: true,
+              summary: "Structure, pairing on real work and measurable progress.",
+              subtopics: []
+            },
+            {
+              id: "story-star-design", title: "Design decision", depth: "Senior",
+              days: [], coming: true,
+              summary: "Options, criteria, evidence, a decision record and a revisit signal.",
+              subtopics: []
+            },
+          ]
+        },
+        {
+          id: "story-why-switch", title: "Why switch, why this company", depth: "Mid",
+          days: [], coming: true,
+          summary: "Pull, not push: the growth you want next and two specific facts about the company.",
+          subtopics: []
+        },
+        {
+          id: "story-salary", title: "Salary and notice period", depth: "Mid",
+          days: [], coming: true,
+          summary: "Current and expected CTC, notice period, counter-offers and polite negotiation.",
+          subtopics: []
+        },
+        {
+          id: "story-questions", title: "Questions to ask the interviewer", depth: "Basic",
+          days: [], coming: true,
+          summary: "Questions about success, team, engineering practice and stability, and closing the round.",
+          subtopics: []
+        },
+      ]
+    },
+    {
+      id: "sql", title: "SQL & Databases",
+      blurb: "Indexes, isolation and MVCC, locking, pagination and connection pools, with PostgreSQL as the reference.",
+      topics: [
+        {
+          id: "sql-indexes", title: "B-tree, composite and covering indexes", depth: "Senior",
+          days: [], coming: true,
+          summary: "How a B-tree seeks, the leftmost-prefix rule, covering indexes and when an index is ignored.",
+          subtopics: []
+        },
+        {
+          id: "sql-isolation", title: "Isolation levels and MVCC", depth: "Senior",
+          days: [], coming: true,
+          summary: "Anomalies, snapshots per statement or transaction, lost updates and write skew.",
+          subtopics: []
+        },
+        {
+          id: "sql-locking", title: "Row locks, optimistic locking and deadlocks", depth: "Senior",
+          days: [], coming: true,
+          summary: "FOR UPDATE, SKIP LOCKED, version columns, lock order and retries.",
+          subtopics: []
+        },
+        {
+          id: "sql-pagination", title: "OFFSET versus keyset pagination", depth: "Mid",
+          days: [], coming: true,
+          summary: "Why deep OFFSET is slow and inconsistent, and how cursors fix it.",
+          subtopics: []
+        },
+        {
+          id: "sql-pool", title: "Connection pools and transaction scope", depth: "Senior",
+          days: [], coming: true,
+          summary: "HikariCP settings, pool sizing, and why remote calls inside transactions exhaust the pool.",
+          subtopics: []
+        },
+      ]
+    },
   ]
 };
 

@@ -6,6 +6,9 @@ import { once } from 'node:events';
 import { mkdirSync } from 'node:fs';
 import { createStudyServer } from '../backend/server.mjs';
 import { openStudyDatabase } from '../backend/database.mjs';
+import { topicIndexV2 } from '../topic-index-v2.js';
+import { topicPagesStory } from '../topic-pages-story.js';
+import { topicPagesSql } from '../topic-pages-sql.js';
 
 const puppeteer = createRequire(import.meta.url)('puppeteer-core');
 const KEY = 'ai-learning-platform.study-desk.v1';
@@ -100,7 +103,7 @@ try {
   ok(due.length === 4 && due.includes('hld-caching:q3'), 'Due today lists yesterday’s questions', JSON.stringify(due));
   const row = await page.$eval('.sd-ready-table tr[data-subject="hld"]', tr => [...tr.children].map(td => td.textContent.trim()));
   ok(row[2] === '4/270' && row[3] === '2' && row[4] === '1' && row[5] === '1', 'readiness counts grades per subject', JSON.stringify(row));
-  const overallBefore = await page.$eval('.sd-ready-overall', el => el.textContent);
+  const overallBefore = await page.$eval('.sd-ready-table tr[data-subject="hld"] .sd-ready-pct', el => el.textContent);
   await snap(page, '05-due-today-readiness');
   await page.$eval('.sd-recall[data-qid="hld-caching:q3"] .sd-reveal-btn', el => el.click());
   await page.$eval('.sd-recall[data-qid="hld-caching:q3"] button[data-grade="got"]', el => el.click());
@@ -108,8 +111,8 @@ try {
   ok(true, 'grading a due question removes it from Due today');
   const after = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).recall['hld-caching:q3'], KEY);
   ok(after.grade === 'got' && after.step === 1 && after.due === '2026-12-05', 'Missed (+1) then Got it advances to +3 days', JSON.stringify(after));
-  const overallAfter = await page.$eval('.sd-ready-overall', el => el.textContent);
-  ok(overallBefore !== overallAfter || overallAfter !== '0%', 'readiness changes with grades', overallBefore + ' → ' + overallAfter);
+  const overallAfter = await page.$eval('.sd-ready-table tr[data-subject="hld"] .sd-ready-pct', el => el.textContent);
+  ok(overallBefore !== overallAfter && parseFloat(overallAfter) > parseFloat(overallBefore), 'HLD readiness rises after a Missed becomes Got it', overallBefore + ' → ' + overallAfter);
 
   // Streak: 30 Nov session start, 1 and 2 Dec recall grades.
   await go('2026-12-02', '#today');
@@ -130,6 +133,32 @@ try {
   await snap(page, '06-ai-tutor-prompts');
   await go('2026-12-02', '#topic/con-cas');
   ok((await page.$eval('#sd-tutor-prompt', el => el.value)).includes('ONE topic: '), 'topic page has a filled tutor prompt');
+
+  // New subjects (Dec 2026): every row has a page, none shows Coming, pages render with 10 questions.
+  for (const [sid, pages] of [['story', topicPagesStory], ['sql', topicPagesSql]]) {
+    const subj = topicIndexV2.subjects.find(s => s.id === sid);
+    const rows = subj.topics.flatMap(t => [t, ...t.subtopics]);
+    await go('2026-12-02', '#index');
+    await page.$eval('.sd-index-tools .sd-filters', (el, name) => [...el.querySelectorAll('button')].find(b => b.textContent === name).click(), subj.title);
+    const count = await page.$eval('#sd-index-count', el => el.textContent);
+    ok(count === rows.length + ' rows match. 0 still coming.', subj.title + ' Index rows all have pages', count);
+    await page.setViewport({ width: 320, height: 800, isMobile: true, hasTouch: true });
+    for (const entry of rows) {
+      await go('2026-12-02', '#topic/' + entry.id);
+      const st = await page.evaluate(() => ({ h1: document.querySelector('main h1')?.textContent, qa: document.querySelectorAll('details.sd-qa').length, coming: /A full topic page is coming/.test(document.querySelector('main').textContent), over: document.documentElement.scrollWidth - innerWidth, code: !!document.querySelector('main pre.sd-code'), status: document.querySelector('header .sd-meta')?.textContent || '' }));
+      assert.ok(st.h1 === entry.title && st.qa === 10 && !st.coming && st.over <= 1 && /Not studied/.test(st.status), entry.id + ' ' + JSON.stringify(st));
+      const parent = subj.topics.find(t => t.id === entry.id || t.subtopics.includes(entry));
+      if (pages[parent.id].code) assert.ok(st.code, entry.id + ' shows its Java model');
+    }
+    ok(true, rows.length + ' ' + subj.title + ' routes render at 320 px with 10 questions and no Coming text');
+    await page.setViewport({ width: 1366, height: 900 });
+  }
+  await go('2026-12-02', '#topic/story-star-delivery');
+  await page.$eval('#story-star-incident', el => el.scrollIntoView());
+  await snap(page, '08-story-star-page');
+  await go('2026-12-02', '#topic/sql-locking');
+  await page.$eval('main pre.sd-code', el => el.scrollIntoView());
+  await snap(page, '09-sql-locking-java');
 
   // Narrow screens.
   for (const hash of ['#today', '#revise', '#prompts', '#topic/hld-caching']) {
