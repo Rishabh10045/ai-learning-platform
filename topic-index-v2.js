@@ -1,6 +1,7 @@
 // Roadmap for the Index page. Days point at the existing 56-session plan.
-// coming: true means there is no lesson yet. Depth on a coming row is the interview bar, not a claim that notes exist.
-// Status (Not studied / Studied / Revised) is computed from saved progress by topicProgressStatus.
+// coming is true exactly when days is empty. It is not the on-screen "Coming" pill.
+// The pill is "Coming" only when no topic page has been written. Depth on a row with no page is the interview bar.
+// Studied and Revised come from saved day progress via topicProgressStatus. A fourth argument, hasPage, opts into the pill rule. Omitting it keeps the old result.
 
 export const topicIndexV2 = {
   version: 1,
@@ -23,19 +24,19 @@ export const topicIndexV2 = {
             {
               id: "lld-oop-inheritance", title: "Inheritance", depth: "Senior",
               days: [], coming: true,
-              summary: "No inheritance lesson. Day 1 uses one concrete Seat class.",
+              summary: "A child type may be used as the parent only when it keeps every parent promise. Day 1 does not use extends.",
               subtopics: []
             },
             {
               id: "lld-oop-polymorphism", title: "Polymorphism", depth: "Senior",
               days: [], coming: true,
-              summary: "Not a scheduled lesson.",
+              summary: "One call, book(), can run a Seat or a VipSeat. The variable type does not pick the body.",
               subtopics: []
             },
             {
               id: "lld-oop-abstraction", title: "Abstraction", depth: "Senior",
               days: [], coming: true,
-              summary: "Not a scheduled lesson.",
+              summary: "Bookable hides how a seat stores its owner. Callers see book(), not the field.",
               subtopics: []
             },
           ]
@@ -54,25 +55,25 @@ export const topicIndexV2 = {
             {
               id: "lld-ocp", title: "Open/Closed", depth: "Mid",
               days: [8], coming: false,
-              summary: "Named on day 8, not practiced as an extension point.",
+              summary: "New behaviour should arrive as a new type. Day 8 names the rule. The pattern pages are where an extension point is actually coded.",
               subtopics: []
             },
             {
               id: "lld-lsp", title: "Liskov Substitution", depth: "Mid",
               days: [8], coming: false,
-              summary: "Named on day 8, not practiced with a subtype.",
+              summary: "A subtype must keep the parent contract, including a blank user being rejected. Day 8 names the rule.",
               subtopics: []
             },
             {
               id: "lld-isp", title: "Interface Segregation", depth: "Mid",
               days: [8], coming: false,
-              summary: "Named on day 8, not practiced with a fat interface.",
+              summary: "A caller should not depend on methods it does not use. Day 8 names the rule.",
               subtopics: []
             },
             {
               id: "lld-dip", title: "Dependency Inversion", depth: "Mid",
               days: [8], coming: false,
-              summary: "Day 9 constructor injection is the later concrete form.",
+              summary: "Depend on a notifier interface, not on a mail class. Day 9 constructor injection is the later concrete form.",
               subtopics: []
             },
           ]
@@ -99,30 +100,30 @@ export const topicIndexV2 = {
         {
           id: "lld-creational", title: "Creational patterns", depth: "Senior",
           days: [], coming: true,
-          summary: "None of these have a lesson.",
+          summary: "How an object is created: one shared instance, a method that picks the class, a step-by-step builder, or a copy. None of these is a 56-day lesson.",
           subtopics: [
             {
               id: "lld-singleton", title: "Singleton", depth: "Senior",
               days: [], coming: true,
-              summary: "",
+              summary: "One instance per class loader, created eagerly, in a holder class, as an enum, or with volatile double-checked locking.",
               subtopics: []
             },
             {
               id: "lld-factory", title: "Factory", depth: "Senior",
               days: [], coming: true,
-              summary: "",
+              summary: "A simple factory switches on a string. A factory method lets a subclass choose. Abstract Factory is only a comparison, not its own row.",
               subtopics: []
             },
             {
               id: "lld-builder", title: "Builder", depth: "Senior",
               days: [], coming: true,
-              summary: "",
+              summary: "Build a booking request one field at a time and reject a bad one in build(). A record is enough when every field is required and small.",
               subtopics: []
             },
             {
               id: "lld-prototype", title: "Prototype", depth: "Senior",
               days: [], coming: true,
-              summary: "",
+              summary: "Copy a seat layout. A shallow copy shares the list. A deep copy does not. Object.clone is not used.",
               subtopics: []
             },
           ]
@@ -130,36 +131,36 @@ export const topicIndexV2 = {
         {
           id: "lld-structural", title: "Structural patterns", depth: "Basic",
           days: [8], coming: false,
-          summary: "Day 8 names Adapter in one interview answer. The other four are not taught.",
+          summary: "Day 8 names Adapter as a way to hide two notification APIs. The page codes Adapter, Decorator, a GoF proxy, Facade and Composite.",
           subtopics: [
             {
               id: "lld-adapter", title: "Adapter", depth: "Basic",
               days: [8], coming: false,
-              summary: "Named as a way to hide two notification APIs. Not a coded Adapter.",
+              summary: "Day 8 only names Adapter. The page wraps EmailApi and SmsApi behind one Notifier.",
               subtopics: []
             },
             {
               id: "lld-decorator", title: "Decorator", depth: "Senior",
               days: [], coming: true,
-              summary: "",
+              summary: "Add logging around a notifier without a new subclass for every combination.",
               subtopics: []
             },
             {
               id: "lld-proxy", title: "Proxy", depth: "Senior",
               days: [], coming: true,
-              summary: "Day 47 is Spring's transactional proxy, not the GoF Proxy pattern.",
+              summary: "A protection proxy can refuse to open a door. Day 47 is Spring's transactional proxy, not this pattern.",
               subtopics: []
             },
             {
               id: "lld-facade", title: "Facade", depth: "Senior",
               days: [], coming: true,
-              summary: "",
+              summary: "One book() method is the front door. It is not a class that owns every seat rule.",
               subtopics: []
             },
             {
               id: "lld-composite", title: "Composite", depth: "Senior",
               days: [], coming: true,
-              summary: "",
+              summary: "A row and a single seat both answer how many are free. Treating them the same is the point and the usual mistake.",
               subtopics: []
             },
           ]
@@ -167,48 +168,48 @@ export const topicIndexV2 = {
         {
           id: "lld-behavioral", title: "Behavioral patterns", depth: "Basic",
           days: [8], coming: false,
-          summary: "Day 8 names Strategy and State in one answer. The rest are not taught.",
+          summary: "Day 8 names Strategy for a hold duration and State for the seat lifecycle. The page codes those, plus Observer, Command, Chain, Template Method and a cursor.",
           subtopics: [
             {
               id: "lld-strategy", title: "Strategy", depth: "Basic",
               days: [8], coming: false,
-              summary: "Named for a swappable hold-duration policy.",
+              summary: "Day 8 names a swappable hold duration. The page's HoldService asks a policy instead of storing the number.",
               subtopics: []
             },
             {
               id: "lld-observer", title: "Observer", depth: "Senior",
               days: [], coming: true,
-              summary: "",
+              summary: "In-process listeners hear that a seat was booked. This is not a message queue.",
               subtopics: []
             },
             {
               id: "lld-command", title: "Command", depth: "Senior",
               days: [], coming: true,
-              summary: "",
+              summary: "A book command remembers the previous owner so undo can put it back.",
               subtopics: []
             },
             {
               id: "lld-state", title: "State", depth: "Basic",
               days: [8], coming: false,
-              summary: "Named when allowed actions depend on the seat lifecycle.",
+              summary: "Day 8 names the seat lifecycle. Empty, held and booked decide which call is legal.",
               subtopics: []
             },
             {
               id: "lld-chain", title: "Chain of Responsibility", depth: "Senior",
               days: [], coming: true,
-              summary: "",
+              summary: "Checks run in order and the first failure stops the rest.",
               subtopics: []
             },
             {
               id: "lld-template", title: "Template Method", depth: "Senior",
               days: [], coming: true,
-              summary: "",
+              summary: "The report always prints a header and then a body. The subclass fills the two parts and cannot reorder them.",
               subtopics: []
             },
             {
               id: "lld-iterator", title: "Iterator", depth: "Senior",
               days: [], coming: true,
-              summary: "Streams on day 6 are not the Iterator pattern.",
+              summary: "A cursor with hasNext and next. Day 6 Streams are not this pattern.",
               subtopics: []
             },
           ]
@@ -216,73 +217,73 @@ export const topicIndexV2 = {
         {
           id: "lld-parking", title: "Parking Lot", depth: "Senior",
           days: [], coming: true,
-          summary: "No scheduled machine-coding lesson.",
+          summary: "A spot accepts a vehicle only when the size allows it. There is no parking-lot session in the 56 days.",
           subtopics: []
         },
         {
           id: "lld-elevator", title: "Elevator", depth: "Senior",
           days: [], coming: true,
-          summary: "No scheduled machine-coding lesson.",
+          summary: "One car finishes the current direction, then reverses. There is no elevator session in the 56 days.",
           subtopics: []
         },
         {
           id: "lld-vending", title: "Vending Machine", depth: "Senior",
           days: [], coming: true,
-          summary: "No scheduled machine-coding lesson.",
+          summary: "Insert coins, then select. Short credit is kept. An empty slot refunds. There is no vending session in the 56 days.",
           subtopics: []
         },
         {
           id: "lld-lru", title: "LRU Cache", depth: "Senior",
           days: [29], coming: false,
-          summary: "Day 29 implements a fixed-capacity LRU with a map and a doubly linked list, and tests hit, update, and eviction.",
+          summary: "Day 29 already has LruCache.java, a map plus a doubly linked list. This page is that design and the follow-ups, in a separate file.",
           subtopics: []
         },
         {
           id: "lld-splitwise", title: "Splitwise", depth: "Senior",
           days: [], coming: true,
-          summary: "notes/java-examples/ExpenseSplit.java exists. It is not a scheduled lesson.",
+          summary: "Equal, exact and percent splits, then the payments that settle the nets. ExpenseSplit.java is not this ledger and it is not a scheduled lesson.",
           subtopics: []
         },
         {
           id: "lld-bookmyshow", title: "BookMyShow", depth: "Senior",
           days: [], coming: true,
-          summary: "Days 1, 19 and 44 are a single-seat booking lab, not a BookMyShow design (shows, seats, holds, payments).",
+          summary: "One show, with hold, confirm, expire and a payment interface. Days 1, 19 and 44 are a single-seat lab, not this design, and this is not the HLD.",
           subtopics: []
         },
         {
           id: "lld-rate-limiter", title: "Rate Limiter", depth: "Mid",
           days: [42], coming: false,
-          summary: "The day 42 DSA lane is a sliding-window limiter backed by a queue. It is not a full class design with policies.",
+          summary: "Fixed window, sliding window and token bucket as classes. Day 42 is a DSA sliding-window queue, not this design, and this is not the distributed HLD.",
           subtopics: []
         },
         {
           id: "lld-chess", title: "Chess", depth: "Senior",
           days: [], coming: true,
-          summary: "No scheduled machine-coding lesson.",
+          summary: "King, rook and pawn moves on an otherwise empty board. Illegal moves do not change the board. There is no chess session in the 56 days.",
           subtopics: []
         },
         {
           id: "lld-snake", title: "Snake and Ladder", depth: "Senior",
           days: [], coming: true,
-          summary: "No scheduled machine-coding lesson.",
+          summary: "Players share a board of 10 cells and an injected dice. A ladder goes up, a snake goes down, and a roll past the last cell stays put. There is no session in the 56 days.",
           subtopics: []
         },
         {
           id: "lld-library", title: "Library Management", depth: "Senior",
           days: [], coming: true,
-          summary: "No scheduled machine-coding lesson.",
+          summary: "One copy is borrowed by one member, and a late return has a fine in days. There is no library session in the 56 days.",
           subtopics: []
         },
         {
           id: "lld-logger", title: "Logger", depth: "Senior",
           days: [], coming: true,
-          summary: "No scheduled machine-coding lesson.",
+          summary: "A level gate drops DEBUG, then INFO and ERROR go through a memory appender and a console appender.",
           subtopics: []
         },
         {
           id: "lld-notification", title: "Notification system", depth: "Senior",
           days: [], coming: true,
-          summary: "Day 8 says the seat should not know how mail is sent. That is not a notification-system design.",
+          summary: "Email, SMS and push share one channel interface, with one retry. Day 8 only said the seat should not know how mail is sent.",
           subtopics: []
         },
       ]

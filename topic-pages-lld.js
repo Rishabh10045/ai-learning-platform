@@ -297,6 +297,17 @@ export const topicPagesLld = {
       "Tests assert the return value and the owner, including the failure cases."
     ],
     "prompt": "Teach me OOP for a Java seat-booking class, from a private field up to a senior LLD answer. Use one Seat with book(user) that rejects a blank user by throwing and rejects a second user by returning false. Then show why a VIP seat with capacity 2 should implement an interface instead of extending Seat. Include a failing Liskov example, the test list, and the reason private is not thread-safe. Do not write a public setter. Cite the Java Language Specification section on classes rather than a blog.",
+    "videos": [
+      {
+        "kind": "video",
+        "source": "YouTube",
+        "channel": "Kunal Kushwaha",
+        "title": "OOP 1 | Introduction & Concepts - Classes, Objects, Constructors, Keywords",
+        "url": "https://www.youtube.com/watch?v=BSVKUk58K6U",
+        "minutes": 10,
+        "focus": "Watch the class, object and constructor idea. This page's Seat contract, VipSeat, and the interview answers are not in that video."
+      }
+    ],
     "docs": [
       {
         "title": "Java Language Specification 21, chapter 8, classes",
@@ -618,6 +629,43 @@ export const topicPagesLld = {
       "Never import a mail SDK from Seat."
     ],
     "prompt": "Quiz me on SOLID using a Java BookingService, a Seat, and a Notifier interface. Ask me to add Slack without editing book(). Then ask what happens if confirm throws after the seat is taken. Make me say whether I would return false. Correct me if I recite the five acronyms without naming a class I refuse to edit. Keep the example small enough to compile as one file.",
+    "videos": [
+      {
+        "kind": "video",
+        "source": "YouTube",
+        "channel": "SingleThread",
+        "title": "Single Responsibility Principle Java Example 🚀",
+        "url": "https://www.youtube.com/watch?v=lvFGsh2tRq0",
+        "minutes": 3,
+        "focus": "A short Java example of one reason to change. This page's BookingService and seat invariant are the longer case."
+      },
+      {
+        "kind": "video",
+        "source": "YouTube",
+        "channel": "SingleThread",
+        "title": "Open Closed Principle With Example In Software Engineering",
+        "url": "https://www.youtube.com/watch?v=oUHdLrbxZiA",
+        "minutes": 3,
+        "focus": "Watch the extension idea. This page applies it to a new notifier that does not edit book()."
+      },
+      {
+        "kind": "video",
+        "source": "YouTube",
+        "channel": "SingleThread",
+        "title": "Dependency Inversion Principle",
+        "url": "https://www.youtube.com/watch?v=2QWdr8t1Bm4",
+        "minutes": 4,
+        "focus": "Watch depending on an abstraction. This page's Notifier is that abstraction, and day 9 is the later Spring form."
+      },
+      {
+        "kind": "video",
+        "source": "Udemy",
+        "channel": "Dmitri Nesteruk",
+        "title": "Design Patterns in Java",
+        "url": "https://www.udemy.com/course/design-patterns-java/",
+        "focus": "Paid course. Course landing page only. It does not sign you in and it has no numbered lecture. The listing covers SOLID and the pattern catalogue. Compare it with this page's booking example."
+      }
+    ],
     "docs": [
       {
         "title": "Java Language Specification 21, interfaces",

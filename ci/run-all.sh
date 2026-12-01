@@ -2,6 +2,7 @@
 # Runs every Study Desk test suite. Used by .github/workflows/ci.yml and locally:
 #   (cd ci && npm install) && CHROME=/usr/bin/google-chrome bash ci/run-all.sh [outDir]
 # Needs Node 22.13+ (node:sqlite), Java 21 on PATH (or JAVA=...), and Chrome (CHROME=...).
+# topic-pages uses the same JAVA variable as the java suite. If JAVA is unset, both call `java`.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 OUT="${1:-${RUNNER_TEMP:-/tmp}/study-desk-ci}"

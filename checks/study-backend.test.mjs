@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
+import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -80,6 +81,16 @@ test('the account server serves every module app.js imports, including topic pag
   assert.equal(blocked.status, 404);
   const missing = await fetch(api.base + '/topic-pages-not-written.js');
   assert.equal(missing.status, 404);
+  const port = new URL(api.base).port;
+  const climbed = await new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: '/../package.json', method: 'GET' }, response => {
+      response.resume();
+      response.on('end', () => resolve(response.statusCode));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+  assert.equal(climbed, 404);
 });
 
 test('all sessions have a subject, multiple interview questions, boundary tests and exact study budgets', () => {

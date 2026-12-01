@@ -1073,7 +1073,7 @@
         if (!shown) list.appendChild(h("p", { class: "sd-emptynote", text: "No topic matches that search." }));
       }
       add(main, [h("header", { class: "sd-hero" }, h("p", { class: "sd-eyebrow", text: "Roadmap" }), h("h1", { text: "Index" }),
-        h("p", { class: "sd-muted", text: "Coming means the full topic page still needs to be written. Day links show where a topic appears in the 56-day plan. Studied and Revised use your saved progress. Basic, Mid, and Senior describe the interview level." })),
+        h("p", { class: "sd-muted", text: "Coming means the full page is not written yet. Day links show where a topic appears in the 56-day plan. \"Not in the 56-day plan\" means none of the 56 sessions teaches it. Studied and Revised use your saved progress. Basic, Mid, and Senior describe the interview level." })),
         tools, count, list]);
       paint();
     }
@@ -1216,15 +1216,20 @@
       var packed = topicPageFor(found);
       if (packed) return renderTopicPage(found, packed);
       var e = found.entry, st = entryStatus(e, found.topic);
+      var days = (e.days && e.days.length) ? e.days : [];
+      var notes = days.length ? h("p", null, days.map(function (n, i) {
+        return h("span", null, i ? " " : "", h("a", { href: "#day-" + n, text: "Day " + n + " notes are on the session page" }), ".");
+      })) : null;
       add(main, [h("header", { class: "sd-hero" },
         h("p", { class: "sd-eyebrow", text: found.subject.title + (found.entry !== found.topic ? " · " + found.topic.title : "") }),
         h("h1", { text: e.title }),
-        h("div", { class: "sd-meta" }, depthPill(e.depth), statusPill(st))),
+        h("div", { class: "sd-meta" }, depthPill(e.depth), statusPill(st), dayLinks(e.days))),
         h("section", { class: "sd-card" },
           h("p", { text: e.summary || "No summary yet." }),
+          notes,
           h("p", null, dayLinks(e.days)),
           h("p", null, "A full topic page is coming.",
-            e.days && e.days.length ? [" In the meantime, ", h("a", { href: "#day-" + e.days[0], text: "open the Day " + e.days[0] + " session" }), "."] : null),
+            days.length ? [" In the meantime, ", h("a", { href: "#day-" + days[0], text: "open the Day " + days[0] + " session" }), "."] : null),
           h("p", null, h("a", { href: "#index", text: "Back to the index" })))]);
     }
 
