@@ -9,6 +9,7 @@ import { openStudyDatabase } from '../backend/database.mjs';
 import { topicIndexV2 } from '../topic-index-v2.js';
 import { topicPagesStory } from '../topic-pages-story.js';
 import { topicPagesSql } from '../topic-pages-sql.js';
+import { topicPagesJava } from '../topic-pages-java.js';
 
 const puppeteer = createRequire(import.meta.url)('puppeteer-core');
 const KEY = 'ai-learning-platform.study-desk.v1';
@@ -159,6 +160,23 @@ try {
   await go('2026-12-02', '#topic/sql-locking');
   await page.$eval('main pre.sd-code', el => el.scrollIntoView());
   await snap(page, '09-sql-locking-java');
+
+  // Java + Spring pages on existing Index rows (days unchanged, so day links still show).
+  {
+    const javaSubject = topicIndexV2.subjects.find(s => s.id === 'java');
+    const javaRows = javaSubject.topics.filter(t => topicPagesJava[t.id]).flatMap(t => [t, ...t.subtopics]);
+    await page.setViewport({ width: 320, height: 800, isMobile: true, hasTouch: true });
+    for (const entry of javaRows) {
+      await go('2026-12-02', '#topic/' + entry.id);
+      const st = await page.evaluate(() => ({ h1: document.querySelector('main h1')?.textContent, qa: document.querySelectorAll('details.sd-qa').length, coming: /A full topic page is coming/.test(document.querySelector('main').textContent), over: document.documentElement.scrollWidth - innerWidth, code: !!document.querySelector('main pre.sd-code'), status: document.querySelector('header .sd-meta')?.textContent || '' }));
+      assert.ok(st.h1 === entry.title && st.qa === 10 && !st.coming && st.over <= 1 && st.code && /Not studied/.test(st.status), entry.id + ' ' + JSON.stringify(st));
+    }
+    ok(true, javaRows.length + ' Java + Spring routes render at 320 px with 10 questions, Java model and no Coming text');
+    await page.setViewport({ width: 1366, height: 900 });
+    await go('2026-12-02', '#topic/java-transactional');
+    await page.$eval('main pre.sd-code', el => el.scrollIntoView());
+    await snap(page, '10-java-transactional');
+  }
 
   // Narrow screens.
   for (const hash of ['#today', '#revise', '#prompts', '#topic/hld-caching']) {
