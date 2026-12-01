@@ -5,6 +5,8 @@ import { collectionsPages } from './topic-pages-con-collections.js';
 import { problemsPages } from './topic-pages-con-problems.js';
 import { conCode } from './topic-pages-con-code.js';
 import { conVideos } from './topic-pages-con-media.js';
+import { conDepthSections } from './topic-pages-con-depth.js';
+import { forkJoinPages } from './topic-pages-con-forkjoin.js';
 
 const java = 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/';
 const tutorial = 'https://docs.oracle.com/javase/tutorial/essential/concurrency/';
@@ -36,7 +38,8 @@ const references = {
   'con-threadlocal': [api('ThreadLocal', 'lang/'), api('InheritableThreadLocal', 'lang/')],
   'con-buffer': [locks('Condition'), locks('ReentrantLock'), api('ArrayBlockingQueue')],
   'con-philosophers': [doc('Oracle Concurrency Tutorial · Deadlock', tutorial + 'deadlock.html'), locks('ReentrantLock'), api('Semaphore')],
-  'con-oddeven': [jls, api('Object', 'lang/')]
+  'con-oddeven': [jls, api('Object', 'lang/')],
+  'con-forkjoin': [api('ForkJoinPool'), api('RecursiveTask'), api('ForkJoinTask'), doc('Oracle Java Tutorial · Fork/Join', tutorial + 'forkjoin.html')]
 };
 
 const examples = {
@@ -51,11 +54,22 @@ const examples = {
   'con-semaphore': 'ConVirtualPermits',
   'con-buffer': 'ConBoundedBuffer',
   'con-philosophers': 'ConDiningPhilosophers',
-  'con-oddeven': 'ConOddEven'
+  'con-oddeven': 'ConOddEven',
+  'con-threads': 'ConThreadLifecycle',
+  'con-volatile': 'ConVolatileFlag',
+  'con-synchronized': 'ConSynchronizedCounter',
+  'con-locks': 'ConLocksDemo',
+  'con-deadlock': 'ConDeadlockDetect',
+  'con-livelock': 'ConLivelockBackoff',
+  'con-starvation': 'ConStarvationPool',
+  'con-chm': 'ConChmAtomicOps',
+  'con-barrier': 'ConBarrierPhases',
+  'con-threadlocal': 'ConThreadLocalLeak',
+  'con-forkjoin': 'ConForkJoinSum'
 };
 
 const authoredPages = {
-  ...foundationsPages, ...progressPages, ...collectionsPages, ...coordinationPages, ...problemsPages
+  ...foundationsPages, ...progressPages, ...collectionsPages, ...coordinationPages, ...problemsPages, ...forkJoinPages
 };
 
 export const topicPagesCon = Object.fromEntries(Object.entries(authoredPages).map(([id, data]) => {
@@ -63,6 +77,7 @@ export const topicPagesCon = Object.fromEntries(Object.entries(authoredPages).ma
   const code = conCode[examples[id]];
   return [id, {
     id, ...page,
+    sections: [...page.sections, ...(conDepthSections[id] || [])],
     diagram: { kind: 'sequence', title: 'Thread and resource timeline', steps },
     ...(code && { code }),
     docs: references[id],
