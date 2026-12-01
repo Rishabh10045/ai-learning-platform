@@ -1456,7 +1456,7 @@
       function topicLink(id, recall, label) {
         return h("a", { href: "#topic/" + id, onclick: recall ? function () { state.topicMode = "recall"; } : null, text: label || planTopicTitle(id) });
       }
-      var soon = function (id) { return P[id] ? null : h("small", { class: "sd-muted", text: " (page coming soon: read the Index row)" }); };
+      var soon = function (id) { return P[id] ? null : h("small", { class: "sd-muted", text: " (full page coming: the link shows its summary and session)" }); };
       switch (it.kind) {
         case "revise": return h("li", { class: "sd-pi sd-pi-revise" }, h("strong", { text: "Revise: " }), h("a", { href: "#revise", text: "Due today" }), " · " + it.text.replace(/^1[05] min Due today: /, ""));
         case "topic": return h("li", { class: "sd-pi sd-pi-topic" }, h("strong", { text: "Learn: " }), topicLink(it.topic), soon(it.topic));

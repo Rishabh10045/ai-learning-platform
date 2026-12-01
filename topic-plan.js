@@ -124,7 +124,7 @@ export const planDays = DAYS.map((row, i) => {
   const items = [{ kind: 'revise', text: weekend ? '15 min Due today: answer out loud, reveal, grade.' : '10 min Due today: answer out loud, reveal, grade.' }];
   for (const id of row.topics) items.push({ kind: row.revise ? 'recall' : 'topic', topic: id });
   if (row.dsa) items.push({ kind: 'dsa', topic: row.dsa, text: 'Read the pattern, type its template from memory, then solve 3 of its Practice problems.' });
-  items.push({ kind: 'code', text: row.code || (row.revise ? 'Re-run the Java examples of these pages and change one input each.' : 'Run the Java 21 example on each page and change one input; predict the output first.') });
+  items.push({ kind: 'code', text: row.code || (row.revise ? 'Re-run the Java examples of these pages and change one input each.' : 'Run each page’s Java 21 example and change one input, predicting the output first. No example on a page: draw its diagram from memory.') });
   if (row.project) items.push({ kind: 'project', text: row.project });
   items.push({ kind: 'speak', topic: row.topics[0], text: 'Speak ' + (weekend ? 4 : 3) + '–4 questions in Recall mode and grade yourself honestly.' });
   if (row.mock) items.push({ kind: 'mock', text: row.mock });
