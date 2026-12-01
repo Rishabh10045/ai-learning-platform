@@ -1148,6 +1148,14 @@
           h("h3", { text: "Expected output" }),
           h("pre", { class: "sd-code", tabindex: "0", "aria-label": "Expected output" }, h("code", { text: code.expected }))));
       }
+      if (page.problems && page.problems.length) {
+        main.appendChild(h("section", { class: "sd-card sd-problems", "aria-labelledby": "sd-prob-h" },
+          h("div", { class: "sd-card-h" }, h("h2", { id: "sd-prob-h", text: "Practice problems" }), h("span", { class: "sd-muted", text: page.problems.length + " · Medium" })),
+          h("p", { class: "sd-muted", text: "Free LeetCode problems for this pattern. Try each one with the template above before reading any solution." }),
+          h("ol", { class: "sd-problist" }, page.problems.map(function (p) {
+            return h("li", null, h("a", { href: p.url, target: "_blank", rel: "noopener", text: p.title + " ↗" }), h("span", { class: "sd-muted", text: " #" + p.id }));
+          }))));
+      }
       main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Common mistakes" }), h("ul", null, (page.mistakes || []).map(function (t) { return h("li", { text: t }); }))));
       main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Production failures" }), h("ul", null, (page.failures || []).map(function (t) { return h("li", { text: t }); }))));
       var trades = h("section", { class: "sd-card" }, h("h2", { text: "Trade-offs" }));

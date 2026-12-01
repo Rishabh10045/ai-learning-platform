@@ -21,7 +21,11 @@ const sets = {
     'res-tracing': 'ResilTraceContext', 'res-slo': 'ResilSloBurnRate' }],
   'topic-pages-sai-code.js': ['saiCode', { 'llm-spring-ai': 'SaiAdvisorChain', 'llm-rag': 'SaiRagPipeline', 'llm-embeddings': 'SaiEmbeddings',
     'llm-vectordb': 'SaiVectorIndex', 'llm-tools': 'SaiToolLoop', 'llm-structured': 'SaiStructuredOutput', 'llm-eval': 'SaiEvalHarness',
-    'llm-guardrails': 'SaiGuardrails' }]
+    'llm-guardrails': 'SaiGuardrails' }],
+  'topic-pages-dsa-code.js': ['dsaCode', { 'dsa-two-pointers': 'DsaTwoPointers', 'dsa-sliding-window': 'DsaSlidingWindow', 'dsa-prefix-hash': 'DsaPrefixHash',
+    'dsa-binary-search': 'DsaBinarySearch', 'dsa-monotonic-stack': 'DsaMonotonicStack', 'dsa-heap': 'DsaHeap', 'dsa-intervals': 'DsaIntervals',
+    'dsa-linked-list': 'DsaLinkedList', 'dsa-trees': 'DsaTrees', 'dsa-graphs': 'DsaGraphs', 'dsa-backtracking': 'DsaBacktracking',
+    'dsa-dp-1d': 'DsaDp1d', 'dsa-dp-2d': 'DsaDp2d', 'dsa-greedy': 'DsaGreedy' }]
 };
 const only = process.argv.slice(2);
 for (const [target, [name, files]] of Object.entries(sets)) {

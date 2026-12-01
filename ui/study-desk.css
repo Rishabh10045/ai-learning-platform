@@ -494,3 +494,8 @@
   .sd-mock-row { grid-template-columns: minmax(0, 1fr); }
   .sd-mock-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Practice problems (DSA pattern pages): a plain numbered list with large tap targets. */
+.sd-root .sd-problist { padding-left: 1.6em; margin: 8px 0 0; columns: 2 18rem; column-gap: 24px; }
+.sd-root .sd-problist li { break-inside: avoid; padding: 6px 0; }
+.sd-root .sd-problist a { overflow-wrap: anywhere; }
