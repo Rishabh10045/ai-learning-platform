@@ -228,7 +228,7 @@ const cases = {
         ["What detects a stalled projection?", "Measure event age and compare source and index versions."]
       ],
       [
-        "How do you choose a shard key?",
+        "Which shard key keeps a seat hold on one shard?",
         "Place a show’s seats together so a hold is local.",
         "I start with show ID so a group of seats is co-located for one transaction. If a single release is too hot, I use admission control first and only split seat ownership after agreeing on cross-bucket behavior.",
         "Shard each seat randomly and preserve easy multi-seat commits.",
@@ -1261,7 +1261,7 @@ const cases = {
         ["Can a lease cross a strict quota window?", "Only under a protocol that preserves that window's bound."]
       ],
       [
-        "How do you handle a hot key?",
+        "How do you handle a hot counter key in the limiter?",
         "Start by measuring its owner and reduce cross-node calls if needed.",
         "I would first measure whether one identity dominates and whether its cap can be enforced with reserved local credits. An exact shared ceiling requires a coordination point, so I avoid sharding one counter unless the allowed semantics support an allocation protocol.",
         "Rehash the same key across a dozen independent owners.",

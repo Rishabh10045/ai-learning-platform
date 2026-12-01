@@ -123,7 +123,7 @@ export const topicPagesRedis = {
       ['Local cache in front of Redis', 'Very hot keys and lowest latency.', 'Data needing fast cross-instance invalidation.', 'Redis only, with short TTLs.']
     ],
     questions: [
-      ['What is cache-aside?', 'The application reads the cache, loads from the database on a miss, and fills the cache with a TTL.', 'Writes update the database and delete the cache key. The cache holds only data that is read. If Redis fails, reads fall back to the database.', 'Do not describe it as writing everything to the cache first.',
+      ['How does cache-aside work with Redis and a TTL?', 'The application reads the cache, loads from the database on a miss, and fills the cache with a TTL.', 'Writes update the database and delete the cache key. The cache holds only data that is read. If Redis fails, reads fall back to the database.', 'Do not describe it as writing everything to the cache first.',
         ['Who owns the caching logic?', 'The application code. It reads the cache, on a miss loads from the database and writes the cache, and evicts or updates on writes.'],
         ['What happens on a cache outage?', 'Reads hit the database, so protect it with timeouts and limits.']],
       ['Why give every cache entry a TTL?', 'It bounds staleness and recovers from missed invalidations.', 'The TTL reflects how stale data may be. It cleans up keys nobody reads. It is a safety net for bugs.', 'Do not cache forever "because we invalidate".',
@@ -138,7 +138,7 @@ export const topicPagesRedis = {
       ['What is cache penetration?', 'Requests for keys that do not exist always miss and hit the database.', 'Attackers or bugs can generate endless misses. Cache null results with a short TTL, validate ids, or use a Bloom filter. Rate limits help too.', 'Do not confuse it with a stampede.',
         ['How long should null results be cached?', 'Briefly, such as 30 to 60 seconds.'],
         ['What does a Bloom filter answer?', 'Definitely not present, or possibly present.']],
-      ['How do you handle a hot key?', 'Add a local in-process cache, read replicas, or split the key into copies.', 'One Redis node can be saturated by a single key. A short-lived Caffeine cache absorbs most reads. Key copies spread load across slots and nodes.', 'Do not shard by adding nodes alone, since one key stays on one node.',
+      ['How do you handle one hot key in Redis?', 'Add a local in-process cache, read replicas, or split the key into copies.', 'One Redis node can be saturated by a single key. A short-lived Caffeine cache absorbs most reads. Key copies spread load across slots and nodes.', 'Do not shard by adding nodes alone, since one key stays on one node.',
         ['How do you find hot keys?', 'redis-cli --hotkeys with an LFU policy, or client-side metrics.'],
         ['What is the cost of a local cache?', 'Slower invalidation across instances.']],
       ['Compare write-through and write-behind.', 'Write-through writes cache and database synchronously; write-behind acknowledges in cache and flushes later.', 'Write-through keeps them aligned but adds write latency. Write-behind is fast but can lose data if the cache fails. Use write-behind only for loss-tolerant data.', 'Do not use write-behind for payments.',

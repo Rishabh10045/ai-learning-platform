@@ -26,7 +26,7 @@ run late-depth   node --test ui/checks/late-depth.test.mjs
 run engagement   node --test ui/checks/engagement-real.test.mjs
 run content      node --test checks/content-options.test.mjs
 run topic-index  node --test checks/topic-index-v2.test.mjs
-run topic-pages  node --test checks/topic-pages-{lld,hld,con,story,sql,java,p1,devops}.test.mjs
+run topic-pages  node --test checks/topic-pages-{lld,hld,con,story,sql,java,p1,devops}.test.mjs checks/question-dedupe.test.mjs
 run hld-browser  node checks/topic-pages-hld-browser.mjs
 run con-browser  node checks/topic-pages-con-browser.mjs
 run recall       node --test checks/recall.test.mjs

@@ -284,7 +284,7 @@ export const topicPagesKafka = {
       ['Inbox/processed table', 'Side effects in the consumer\'s own database.', 'External systems without transactions.', 'Provider idempotency keys.']
     ],
     questions: [
-      ['What is the dual-write problem?', 'Writing to a database and publishing to Kafka separately can leave them inconsistent after a failure.', 'There is no shared transaction, so a crash between the two either loses the event or publishes an event for a rolled-back change. Ordering the calls differently only changes which failure you get. The outbox removes the second write from the request path.', 'Do not claim try-catch around send() fixes it.',
+      ['Which dual-write problem does the Kafka outbox solve?', 'Writing to a database and publishing to Kafka separately can leave them inconsistent after a failure.', 'There is no shared transaction, so a crash between the two either loses the event or publishes an event for a rolled-back change. Ordering the calls differently only changes which failure you get. The outbox removes the second write from the request path.', 'Do not claim try-catch around send() fixes it.',
         ['Why not use XA transactions?', 'Kafka does not support them practically, and they couple availability.'],
         ['Does publishing first help?', 'No, the transaction may still roll back after the event is out.']],
       ['How does the transactional outbox work?', 'The business row and an outbox event row are committed in one local transaction, and a relay publishes outbox rows later.', 'Atomicity comes from the database. The relay sends rows to Kafka and marks them published after the acknowledgement. Delivery is at-least-once.', 'Do not mark rows before the broker acks.',

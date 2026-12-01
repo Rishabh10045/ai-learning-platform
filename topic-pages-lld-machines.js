@@ -641,7 +641,7 @@ export const topicPagesLldMachines = {
       },
       {
         "level": "senior",
-        "q": "What did you leave out, on purpose?",
+        "q": "Which elevator features did you leave out on purpose?",
         "short": "Weight, a full car, and a door timer. Also every intermediate floor.",
         "senior": "The move jumps to the next stop so the trace shows the schedule. If the interviewer wants each floor, step changes and the stops do not.",
         "followups": [
@@ -997,7 +997,7 @@ export const topicPagesLldMachines = {
       },
       {
         "level": "senior",
-        "q": "What does the lock cover?",
+        "q": "Which vending operations does the machine lock cover?",
         "short": "insert, select and returnCoins. The check of stock and the decrement cannot split.",
         "senior": "The demo is one thread. Two buttons in production use this lock. The expected output is not one of several races.",
         "followups": [
@@ -2090,7 +2090,7 @@ export const topicPagesLldMachines = {
       },
       {
         "level": "senior",
-        "q": "What does the lock cover?",
+        "q": "Which booking steps share the show lock?",
         "short": "hold, confirm, expire, and the charge inside confirm.",
         "senior": "The demo is one thread. Two real requests use this lock so they cannot both pass the held check.",
         "followups": [
@@ -3202,7 +3202,7 @@ export const topicPagesLldMachines = {
       },
       {
         "level": "senior",
-        "q": "What does the lock cover?",
+        "q": "Why does one lock cover a whole Snake and Ladder turn?",
         "short": "The roll, the position write, the jump, and the winner flag. That is one turn.",
         "senior": "The demo is one thread. Two clients must not both execute that block. The expected lines are one game, not a race.",
         "followups": [
@@ -3553,7 +3553,7 @@ export const topicPagesLldMachines = {
       },
       {
         "level": "senior",
-        "q": "What does the lock cover?",
+        "q": "What does the library lock cover for borrow and return?",
         "short": "The check that the copy is free and the insert of the loan, and the same for return.",
         "senior": "The demo is one thread. Two desks need this lock or a unique constraint. A HashMap does not provide it.",
         "followups": [
@@ -4319,7 +4319,7 @@ export const topicPagesLldMachines = {
       },
       {
         "level": "senior",
-        "q": "What did you leave out on purpose?",
+        "q": "Which delivery guarantees did the notification slice leave out on purpose?",
         "short": "Backoff, a dead letter, a queue, and idempotency for a lost success.",
         "senior": "One immediate retry is the policy you can read in send. A provider timeout that might have succeeded is not EmailChannel's scripted first failure. You say you would not blindly retry that one.",
         "followups": [
