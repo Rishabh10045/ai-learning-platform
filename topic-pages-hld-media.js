@@ -68,6 +68,8 @@ const youtubeByTopic = {
 };
 
 export function hldVideos(id) {
+  // Dec 2026 cases have no verified course or video yet, so they show none rather than an invented link.
+  if (!recommendations[id]) return youtubeByTopic[id] || [];
   const [[channel, title, url], focus] = recommendations[id];
   const videos = [{ kind: 'video', source: 'Udemy', channel, title: title + ' (paid course)', url, focus, minutes: null }];
   if (id === 'hld-queues') videos.push({

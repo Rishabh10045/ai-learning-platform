@@ -1,5 +1,7 @@
 import { hldPage, section, source as doc } from './topic-pages-hld-format.js';
 import { hldVideos } from './topic-pages-hld-media.js';
+import { casesB } from './topic-pages-hld-cases-b.js';
+import { casesC } from './topic-pages-hld-cases-c.js';
 
 const outline = [
   ['requirements', '0–5 min · Clarify scope and requirements'],
@@ -1438,5 +1440,5 @@ const cases = {
 };
 
 export const topicPagesHldCases = Object.fromEntries(
-  Object.entries(cases).map(([id, data]) => [id, designCase(id, data)])
+  Object.entries({ ...cases, ...casesB, ...casesC }).map(([id, data]) => [id, designCase(id, data)])
 );

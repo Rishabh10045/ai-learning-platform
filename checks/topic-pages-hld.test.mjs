@@ -10,12 +10,12 @@ const parents = topicIndexV2.subjects.find(subject => subject.id === 'hld').topi
 const pages = { ...topicPagesHld, ...topicPagesHldCases };
 const repo = new URL('../', import.meta.url);
 
-test('all 27 HLD parent pages and 24 sections use the unchanged Index entries', () => {
+test('all 32 HLD parent pages (27 + five Dec 2026 cases) and 24 sections use the Index entries', () => {
   assert.equal(Object.keys(topicPagesHld).length, 16);
-  assert.equal(Object.keys(topicPagesHldCases).length, 11);
+  assert.equal(Object.keys(topicPagesHldCases).length, 16);
   assert.deepEqual(Object.keys(pages), parents.map(parent => parent.id));
   const entries = parents.flatMap(parent => [parent, ...(parent.subtopics || [])]);
-  assert.equal(entries.length, 51);
+  assert.equal(entries.length, 56);
   for (const parent of parents) {
     const page = pages[parent.id];
     assert.equal(page.id, parent.id);
@@ -58,8 +58,9 @@ test('HLD notes, authored interviews, diagrams and media match the topic rendere
     assert.ok(page.revision.length >= 5 && page.revision.length <= 8, page.id);
     assert.ok(page.prompt && !/api[_ -]?key|call an api/i.test(page.prompt), page.id);
     assert.ok(page.docs.length && page.docs.every(d => d.title && new URL(d.url).protocol === 'https:'), page.id);
-    assert.ok(Array.isArray(page.videos) && page.videos.length <= 3, page.id);
-    for (const v of page.videos) {
+    // Dec 2026 cases carry no video until one is verified, so videos may be absent.
+    assert.ok((page.videos || []).length <= 3, page.id);
+    for (const v of page.videos || []) {
       assert.equal(v.kind, 'video');
       assert.ok(v.source && v.channel && v.title && v.focus && (v.minutes === null || v.minutes > 0), page.id);
       assert.equal(new URL(v.url).protocol, 'https:');
@@ -79,7 +80,7 @@ test('all HLD YouTube URLs and card metadata match the five oEmbed records', () 
   assert.equal(byId.size, 5);
   const seen = new Set();
   for (const page of Object.values(pages)) {
-    for (const video of page.videos) {
+    for (const video of page.videos || []) {
       const url = new URL(video.url);
       if (video.source !== 'YouTube' && url.hostname !== 'www.youtube.com') continue;
       const id = url.searchParams.get('v');
@@ -93,7 +94,7 @@ test('all HLD YouTube URLs and card metadata match the five oEmbed records', () 
   assert.deepEqual(seen, new Set(byId.keys()));
 });
 
-test('all eleven design cases have named component boxes and a separate request sequence', () => {
+test('all sixteen design cases have named component boxes and a separate request sequence', () => {
   for (const page of Object.values(topicPagesHldCases)) {
     assert.equal(page.diagram.kind, 'class', page.id);
     const names = new Set(page.diagram.boxes.map(box => box.name));
