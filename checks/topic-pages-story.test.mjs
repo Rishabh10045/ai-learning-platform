@@ -6,6 +6,7 @@ import { topicPagesStory } from '../topic-pages-story.js';
 import { topicPagesLld } from '../topic-pages-lld.js';
 import { topicPagesLldPatterns } from '../topic-pages-lld-patterns.js';
 import { topicPagesLldMachines } from '../topic-pages-lld-machines.js';
+import { topicPagesLldCases } from '../topic-pages-lld-cases.js';
 import { topicPagesHld } from '../topic-pages-hld.js';
 import { topicPagesHldCases } from '../topic-pages-hld-cases.js';
 import { topicPagesCon } from '../topic-pages-con.js';
@@ -17,7 +18,7 @@ const subject = topicIndexV2.subjects.find(s => s.id === 'story');
 test('story subject: every Index row has a written page, no invented days, coming means no day', () => {
   assert.equal(subject.title, 'Interview & Project Story');
   assert.deepEqual(Object.keys(topicPagesStory).sort(), subject.topics.map(t => t.id).sort());
-  const others = { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines, ...topicPagesHld, ...topicPagesHldCases, ...topicPagesCon, ...topicPagesSql };
+  const others = { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines, ...topicPagesLldCases, ...topicPagesHld, ...topicPagesHldCases, ...topicPagesCon, ...topicPagesSql };
   for (const parent of subject.topics) {
     assert.ok(!Object.hasOwn(others, parent.id), parent.id);
     for (const entry of [parent, ...parent.subtopics]) {

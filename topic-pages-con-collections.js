@@ -70,7 +70,7 @@ export const collectionsPages = {
         "followups": [
           {
             "q": "Does a null computed result store a mapping?",
-            "a": "No."
+            "a": "No. If the mapping function returns null, computeIfAbsent stores nothing and returns null, so the key stays absent."
           },
           {
             "q": "What if the function throws?",
@@ -270,7 +270,7 @@ export const collectionsPages = {
         "followups": [
           {
             "q": "What does timed offer return on expiry?",
-            "a": "False."
+            "a": "False. A timed offer returns false if no space became free before the timeout, instead of throwing an exception."
           },
           {
             "q": "Which operation throws on a full bounded queue?",

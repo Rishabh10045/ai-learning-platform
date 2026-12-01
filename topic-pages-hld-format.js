@@ -5,6 +5,11 @@ export const section = (id, title, ...paragraphs) => ({ id, title, paragraphs })
 export const source = (title, url) => ({ title, url });
 
 const visuals = {
+  'hld-video-streaming': 'Draw a narrow upload pipe feeding a row of transcoding workers, and a very wide fan of CDN edges serving short immutable segments to players that step their bitrate up and down.',
+  'hld-id-generator': 'Draw one 64-bit long split into a 41-bit clock field, a 10-bit worker field and a 12-bit counter. Each server owns a leased worker number, and the clock only moves forward.',
+  'hld-web-crawler': 'Draw priority queues on the left feeding one small queue per host, each with a clock showing when that host may be fetched again, and a seen-set filtering links on the way back.',
+  'hld-google-docs': 'Draw several editors around one document owner. Each sends an edit stamped with the revision it saw; the owner shifts it past newer edits, numbers it, logs it and broadcasts it.',
+  'hld-flash-sale': 'Draw a huge crowd at a CDN, a turnstile letting a steady line through, and a single counter of 10,000 that only ever moves down by one atomic step, with expired holds flowing back.',
   'hld-requirements': 'Picture two columns: product promises on the left and traffic, storage and latency assumptions on the right. Change one number on the right and see which promise becomes harder to keep.',
   'hld-scaling': 'Picture two independent JVMs and one seat row. Additional JVMs add processing capacity, but both claims must still cross the same ownership boundary at A1.',
   'hld-load-balancing': 'Follow one encrypted connection to the first component that can read its HTTP path. Draw a health indicator over each target and remove the one that fails readiness.',

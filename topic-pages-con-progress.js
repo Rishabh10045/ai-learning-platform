@@ -520,7 +520,7 @@ export const progressPages = {
         "followups": [
           {
             "q": "Which ReentrantLock method may barge?",
-            "a": "Untimed tryLock."
+            "a": "Untimed tryLock(). It ignores the fairness setting and grabs the lock if it is free at that moment, even when other threads are waiting."
           },
           {
             "q": "Can a holder create long waits anyway?",
@@ -1059,7 +1059,7 @@ export const progressPages = {
           },
           {
             "q": "Which method handles success and failure in one transform?",
-            "a": "handle."
+            "a": "handle. It receives both the result and the exception, so one function can map success and recover from failure in the same step."
           }
         ],
         "red": "Catch everything and return a fake successful receipt."

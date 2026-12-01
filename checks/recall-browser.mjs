@@ -104,7 +104,7 @@ try {
   const due = await page.$$eval('#sd-due-list .sd-recall', els => els.map(e => e.dataset.qid));
   ok(due.length === 4 && due.includes('hld-caching:q3'), 'Due today lists yesterday’s questions', JSON.stringify(due));
   const row = await page.$eval('.sd-ready-table tr[data-subject="hld"]', tr => [...tr.children].map(td => td.textContent.trim()));
-  ok(row[2] === '4/270' && row[3] === '2' && row[4] === '1' && row[5] === '1', 'readiness counts grades per subject', JSON.stringify(row));
+  ok(row[2] === '4/320' && row[3] === '2' && row[4] === '1' && row[5] === '1', 'readiness counts grades per subject', JSON.stringify(row));
   const overallBefore = await page.$eval('.sd-ready-table tr[data-subject="hld"] .sd-ready-pct', el => el.textContent);
   await snap(page, '05-due-today-readiness');
   await page.$eval('.sd-recall[data-qid="hld-caching:q3"] .sd-reveal-btn', el => el.click());

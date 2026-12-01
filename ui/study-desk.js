@@ -1221,6 +1221,22 @@
           h("h3", { text: "Expected output" }),
           h("pre", { class: "sd-code", tabindex: "0", "aria-label": "Expected output" }, h("code", { text: code.expected }))));
       }
+      if (page.sqlLab) {
+        var lab = page.sqlLab;
+        var labCard = h("section", { class: "sd-card", id: "sd-sql" }, h("h2", { text: "Runnable SQL" }),
+          h("p", { text: "Run the setup once, then each query, in PostgreSQL (psql) or SQLite (sqlite3). The expected output is checked by CI." }),
+          h("h3", { text: "Setup" }),
+          h("pre", { class: "sd-code", tabindex: "0", "aria-label": "SQL setup" }, h("code", { text: lab.setup })));
+        lab.queries.forEach(function (qr) {
+          var widths = qr.columns.map(function (c, i) { return Math.max(String(c).length, Math.max.apply(null, qr.rows.map(function (r) { return String(r[i] === null ? "NULL" : r[i]).length; }).concat([0]))); });
+          var line = function (cells) { return cells.map(function (c, i) { c = c === null ? "NULL" : String(c); return c + Array(widths[i] - c.length + 1).join(" "); }).join(" | ").replace(/\s+$/, ""); };
+          var table = [line(qr.columns), widths.map(function (w) { return Array(w + 1).join("-"); }).join("-+-")].concat(qr.rows.map(line)).join("\n");
+          labCard.appendChild(h("h3", { text: qr.title }));
+          labCard.appendChild(h("pre", { class: "sd-code", tabindex: "0", "aria-label": "SQL query" }, h("code", { text: qr.sql })));
+          labCard.appendChild(h("pre", { class: "sd-code", tabindex: "0", "aria-label": "Expected output" }, h("code", { text: table + "\n(" + qr.rows.length + " row" + (qr.rows.length === 1 ? "" : "s") + ")" })));
+        });
+        main.appendChild(labCard);
+      }
       if (page.problems && page.problems.length) {
         main.appendChild(h("section", { class: "sd-card sd-problems", "aria-labelledby": "sd-prob-h" },
           h("div", { class: "sd-card-h" }, h("h2", { id: "sd-prob-h", text: "Practice problems" }), h("span", { class: "sd-muted", text: page.problems.length + " · Medium" })),
@@ -1511,7 +1527,7 @@
       }
       main.appendChild(hist);
     }
-    /* ---------- My Plan: the 70-day plan from topic-plan.js. Present only when the host passes opts.myPlan. ----------
+    /* ---------- My Plan: the 84-day plan from topic-plan.js. Present only when the host passes opts.myPlan. ----------
        The current plan-day is the first day not ticked; it never moves with the calendar alone. */
     function planTopicTitle(id) {
       var subs = opts.roadmap.subjects || [];
@@ -1522,7 +1538,7 @@
     function myPlanLink() {
       if (!opts.myPlan) return null;
       var cur = opts.myPlan.current(data.progress.myPlan);
-      if (!cur) return h("p", { class: "sd-plan-link" }, h("strong", { text: "My Plan: " }), "all 70 days done. ", h("a", { href: "#plan", id: "sd-start-plan", text: "Open My Plan" }), ".");
+      if (!cur) return h("p", { class: "sd-plan-link" }, h("strong", { text: "My Plan: " }), "all " + opts.myPlan.days.length + " days done. ", h("a", { href: "#plan", id: "sd-start-plan", text: "Open My Plan" }), ".");
       return h("p", { class: "sd-plan-link" }, h("strong", { text: "My Plan: " }), h("a", { href: "#plan", id: "sd-start-plan", text: "Day " + cur.n + " · " + cur.topics.slice(0, 3).map(planTopicTitle).join(", ") + (cur.topics.length > 3 ? " +" + (cur.topics.length - 3) : "") }), ". Tick it in My Plan when you finish.");
     }
     function planItem(it) {
@@ -1555,7 +1571,7 @@
     function viewMyPlan() {
       var M = opts.myPlan, days = M.days, done = planDone(), cur = M.current(data.progress.myPlan);
       var count = days.filter(function (d) { return done[String(d.n)]; }).length;
-      add(main, [h("header", { class: "sd-hero" }, h("p", { class: "sd-eyebrow", text: "10 weeks · weekdays 9–11 PM IST · weekends about 6.5 h" }), h("h1", { text: "My Plan" }),
+      add(main, [h("header", { class: "sd-hero" }, h("p", { class: "sd-eyebrow", text: opts.myPlan.weeks.length + " weeks · weekdays 9–11 PM IST · weekends about 6.5 h" }), h("h1", { text: "My Plan" }),
         h("p", { class: "sd-muted", text: "One plan-day at a time. Tick a day when you finish it. The plan moves only when you tick, never by the calendar, so a missed evening simply waits for you." }),
         h("div", { class: "sd-plan-overall" }, h("span", { text: count + " of " + days.length + " days done" }), meter(Math.round(count * 100 / days.length), "My Plan progress")))]);
       if (cur) {
@@ -1780,7 +1796,7 @@
     }
 
     /* ---------- simple layout: Home, Library, lesson chrome (opts.layout === "simple") ---------- */
-    var SUBJECT_ICONS = { java: "☕", story: "🎤", concurrency: "🧵", sql: "🗄️", kafka: "📨", redis: "⚡", resilience: "🛡️", lld: "🧩", hld: "🏗️", llm: "🤖", dsa: "🧮" };
+    var SUBJECT_ICONS = { java: "☕", story: "🎤", concurrency: "🧵", sql: "🗄️", kafka: "📨", redis: "⚡", resilience: "🛡️", devops: "🐳", lld: "🧩", hld: "🏗️", llm: "🤖", dsa: "🧮" };
     function subjectIcon(id) { return SUBJECT_ICONS[id] || "📘"; }
     function motivationLine() {
       var seed = 0;
@@ -1937,11 +1953,11 @@
       var stepsDef = [
         ["read", "Read", "#" + firstSec, jump(firstSec, "read"), state.topicMode === "read" && !g.started ? "is-now" : ""],
         ["recall", "Recall", "#sd-qa", jump("sd-qa", "recall"), (state.topicMode === "recall" ? "is-now" : "") + (g.started ? " is-part" : "")],
-        ["code", "Code", page.code ? "#sd-code" : null, page.code ? jump("sd-code") : null, ""],
+        ["code", "Code", page.code ? "#sd-code" : page.sqlLab ? "#sd-sql" : null, page.code ? jump("sd-code") : page.sqlLab ? jump("sd-sql") : null, ""],
         ["done", "Done", "#sd-lesson-end", jump("sd-lesson-end"), g.done ? "is-done" : ""]];
       var bar = h("ol", { class: "sd-steps", id: "sd-steps", "aria-label": "Lesson steps" });
       stepsDef.forEach(function (d, k) {
-        var sub = d[0] === "recall" ? g.graded + "/" + g.total : d[0] === "done" && g.done ? "✓" : d[0] === "code" && !page.code ? "—" : "";
+        var sub = d[0] === "recall" ? g.graded + "/" + g.total : d[0] === "done" && g.done ? "✓" : d[0] === "code" && !page.code && !page.sqlLab ? "—" : "";
         var inner = [h("span", { class: "sd-steps-n", "aria-hidden": "true", text: d[0] === "done" && g.done ? "✓" : String(k + 1) }), h("span", { class: "sd-steps-t", text: d[1] }), sub && d[0] !== "done" ? h("small", { text: sub }) : null];
         bar.appendChild(h("li", { class: "sd-steps-i " + d[4], "data-step": d[0] }, d[2] ? h("a", { href: d[2], onclick: d[3] }, inner) : h("span", { class: "sd-steps-off" }, inner)));
       });

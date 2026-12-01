@@ -89,8 +89,8 @@ test('catalog, due list and readiness use recall grades per subject', () => {
   const pages = { ...topicPagesHld, ...topicPagesHldCases, ...topicPagesCon };
   const catalog = questionCatalog(topicIndexV2, pages);
   const hld = catalog.filter(q => q.subject === 'hld'), con = catalog.filter(q => q.subject === 'concurrency');
-  assert.equal(hld.length, 270);
-  assert.equal(con.length, 220);
+  assert.equal(hld.length, 320); // 32 HLD pages after the Dec 2026 cases
+  assert.equal(con.length, 230); // 23 concurrency pages after Fork/Join
   assert.equal(new Set(catalog.map(q => q.id)).size, catalog.length);
   assert.equal(recallId('hld-caching', 0), 'hld-caching:q1');
   const state = {};
@@ -105,8 +105,8 @@ test('catalog, due list and readiness use recall grades per subject', () => {
   const rd = recallReadiness(catalog, state.recall, '2026-12-02');
   const h = rd.rows.find(r => r.subject === 'hld'), c = rd.rows.find(r => r.subject === 'concurrency');
   assert.deepEqual([h.graded, h.got, h.partly, h.missed, h.due], [3, 1, 1, 1, 3]);
-  assert.equal(h.score, 0.6);
-  assert.equal(c.score, 0.5);
+  assert.equal(h.score, 0.5); // 1.5 points over 320 HLD questions
+  assert.equal(c.score, 0.4); // 1 point over 230 concurrency questions
   // A Got it overdue by more than its own gap counts half.
   const late = recallReadiness(catalog, { 'con-cas:q1': { grade: 'got', step: 0, at: '2026-12-01', due: '2026-12-02', n: 1 } }, '2026-12-10');
   assert.equal(late.rows.find(r => r.subject === 'concurrency').points, 0.5);

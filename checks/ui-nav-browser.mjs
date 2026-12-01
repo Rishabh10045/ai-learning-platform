@@ -122,12 +122,12 @@ try {
     meta: c.querySelector('.sd-libmeta')?.textContent, meter: !!c.querySelector('.sd-meter'), cont: c.querySelector('.sd-libcont')?.getAttribute('href'), contText: c.querySelector('.sd-libcont')?.textContent })));
   ok(cards.length === topicIndexV2.subjects.length && cards.every(c => c.icon && c.title && /^\d+ pages · \d+ questions$/.test(c.meta) && c.meter), 'one card per subject with icon, name, pages, questions and progress', cards.length + ' cards');
   ok(cards.every(c => /^#topic\//.test(c.cont) && allIds.has(c.cont.slice(7)) && /^(Start|Continue)$/.test(c.contText)), 'every card has a Start/Continue button to a real topic page', JSON.stringify(cards.map(c => c.cont)));
-  ok(cards.find(c => c.id === 'java').meta === '34 pages · 340 questions', 'Java + Spring Boot card: 34 pages · 340 questions');
+  ok(cards.find(c => c.id === 'java').meta === '45 pages · 450 questions', 'Java + Spring Boot card: 45 pages · 450 questions');
   await snap(page, 'nav-03-library');
   await page.click('.sd-libcard[data-subject="java"] .sd-libcard-main');
   await page.waitForFunction(() => location.hash === '#library/java' && document.querySelector('.sd-toplist'));
   const list = await page.evaluate(() => ({ crumbs: [...document.querySelectorAll('.sd-crumbs li')].map(li => li.textContent.trim()), rows: [...document.querySelectorAll('.sd-toprow .sd-toprow-t')].map(a => a.getAttribute('href')), cont: document.getElementById('sd-subj-continue')?.getAttribute('href') }));
-  ok(JSON.stringify(list.crumbs) === '["Library","Java + Spring Boot"]' && list.rows.length === 34 && list.rows.every(h => allIds.has(h.slice(7))) && list.cont, 'subject list: breadcrumb, 34 topic rows, Continue button', JSON.stringify(list.crumbs) + ' ' + list.rows.length);
+  ok(JSON.stringify(list.crumbs) === '["Library","Java + Spring Boot"]' && list.rows.length === 45 && list.rows.every(h => allIds.has(h.slice(7))) && list.cont, 'subject list: breadcrumb, 45 topic rows, Continue button', JSON.stringify(list.crumbs) + ' ' + list.rows.length);
 
   // 7. Topic page as a lesson.
   await go('#topic/java-hashmap');
@@ -139,7 +139,7 @@ try {
   }));
   ok(lesson.crumbs[0] === 'Library' && lesson.crumbs[1] === 'Java + Spring Boot' && lesson.crumbs.at(-1) === 'HashMap' && lesson.crumbLinks.includes('#library/java'), 'breadcrumb Library › Java + Spring Boot › … › HashMap', JSON.stringify(lesson.crumbs));
   ok(JSON.stringify(lesson.steps) === '["read","recall","code","done"]' && lesson.sticky === 'sticky', 'sticky step bar Read → Recall → Code → Done');
-  ok(/Page \d+ of 34 in Java \+ Spring Boot · 0\/10 questions graded/.test(lesson.prog), 'lesson progress line', lesson.prog);
+  ok(/Page \d+ of 45 in Java \+ Spring Boot · 0\/10 questions graded/.test(lesson.prog), 'lesson progress line', lesson.prog);
   ok(allIds.has(lesson.prev?.slice(7)) && allIds.has(lesson.next?.slice(7)), 'Prev and Next topic buttons at the bottom', lesson.prev + ' ' + lesson.next);
   ok(lesson.mode === 'read' && lesson.qa === 10, 'Read mode by default with 10 questions');
   await snap(page, 'nav-04-topic-read');
@@ -166,7 +166,7 @@ try {
   await page.waitForFunction(h => location.hash === h, {}, lesson.next);
   ok(true, 'Next opens the next topic');
   await go('#library');
-  ok(/1\/34 done/.test(await page.$eval('.sd-libcard[data-subject="java"] .sd-libprog', e => e.textContent)) && await page.$eval('.sd-libcard[data-subject="java"] .sd-libcont', e => e.textContent) === 'Continue', 'Library card shows 1/34 done and Continue');
+  ok(/1\/45 done/.test(await page.$eval('.sd-libcard[data-subject="java"] .sd-libprog', e => e.textContent)) && await page.$eval('.sd-libcard[data-subject="java"] .sd-libcont', e => e.textContent) === 'Continue', 'Library card shows 1/45 done and Continue');
 
   // 8. Light theme by default, even when the OS prefers dark; readable contrast.
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);

@@ -16,13 +16,13 @@ const expectedDays = {
   'con-cas': [], 'con-deadlock': [46], 'con-livelock': [], 'con-starvation': [], 'con-executors': [7],
   'con-cf': [37], 'con-virtual': [46], 'con-chm': [], 'con-bq': [], 'con-pc': [],
   'con-latch': [2], 'con-barrier': [17], 'con-semaphore': [46], 'con-threadlocal': [46],
-  'con-buffer': [], 'con-philosophers': [], 'con-oddeven': []
+  'con-buffer': [], 'con-philosophers': [], 'con-oddeven': [], 'con-forkjoin': []
 };
 
-test('22 concurrency pages cover all 26 pre-existing Index routes and keep assignments', () => {
+test('23 concurrency pages (22 + Fork/Join, Dec 2026) cover all 27 Index routes and keep assignments', () => {
   const parents = concurrency.topics;
   assert.equal(concurrency.title, 'Concurrency + Multithreading');
-  assert.equal(parents.length, 22);
+  assert.equal(parents.length, 23);
   assert.deepEqual(new Set(Object.keys(topicPagesCon)), new Set(parents.map(p => p.id)));
   const otherPages = { ...topicPagesLld, ...topicPagesHld, ...topicPagesHldCases };
   const ids = [];
@@ -118,7 +118,7 @@ test('all Con Java models match their displayed source and deterministic JDK 21 
   const samples = new Map(code.map(model => [model.file, model]));
   const filenames = readdirSync(new URL('notes/java-examples/', repo)).filter(file => /^Con[A-Z]\w*\.java$/u.test(file));
   assert.deepEqual(new Set(samples.keys()), new Set(filenames.map(file => 'notes/java-examples/' + file)));
-  assert.equal(samples.size, 9);
+  assert.equal(samples.size, 20);
   for (const model of samples.values()) {
     assert.equal(model.run, 'java ' + model.file);
     assert.equal(model.text, readFileSync(new URL(model.file, repo), 'utf8'));

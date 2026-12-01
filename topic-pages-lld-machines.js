@@ -641,7 +641,7 @@ export const topicPagesLldMachines = {
       },
       {
         "level": "senior",
-        "q": "What did you leave out, on purpose?",
+        "q": "Which elevator features did you leave out on purpose?",
         "short": "Weight, a full car, and a door timer. Also every intermediate floor.",
         "senior": "The move jumps to the next stop so the trace shows the schedule. If the interviewer wants each floor, step changes and the stops do not.",
         "followups": [
@@ -997,7 +997,7 @@ export const topicPagesLldMachines = {
       },
       {
         "level": "senior",
-        "q": "What does the lock cover?",
+        "q": "Which vending operations does the machine lock cover?",
         "short": "insert, select and returnCoins. The check of stock and the decrement cannot split.",
         "senior": "The demo is one thread. Two buttons in production use this lock. The expected output is not one of several races.",
         "followups": [
@@ -1041,7 +1041,7 @@ export const topicPagesLldMachines = {
           },
           {
             "q": "Does the page print that journal?",
-            "a": "No."
+            "a": "No. The program only prints the vend trace. The journal is the design I describe out loud: record 'item dropped, change owed' before paying out, so a crash in between can be repaired by a refund job."
           }
         ],
         "red": "Do not catch the exception and leave the coins in place after the item moved."
@@ -1054,7 +1054,7 @@ export const topicPagesLldMachines = {
         "followups": [
           {
             "q": "Where is the rule?",
-            "a": "In HasCredit.select."
+            "a": "In HasCredit.select. That one state method decides whether the inserted money can buy the item, so the exact-change rule is a change to that check, not a new branch somewhere else."
           },
           {
             "q": "What does returnCoins still do?",
@@ -1647,7 +1647,7 @@ export const topicPagesLldMachines = {
         "followups": [
           {
             "q": "Who throws?",
-            "a": "Split.percent, before add."
+            "a": "Split.percent throws, before add is ever called. Bad percentages are rejected at construction, so the ledger nets never see a half-applied expense."
           },
           {
             "q": "Is 25 and 75 exact?",
@@ -1732,7 +1732,7 @@ export const topicPagesLldMachines = {
         "followups": [
           {
             "q": "Do the day ids change?",
-            "a": "No."
+            "a": "No. The day ids in the plan stay exactly the same; only the class design on this page differs from ExpenseSplit.java."
           },
           {
             "q": "Which file do you open in the interview?",
@@ -1787,7 +1787,7 @@ export const topicPagesLldMachines = {
           },
           {
             "q": "Is that in this file?",
-            "a": "No. Say so."
+            "a": "No, this file has one ledger per group. I say that clearly to the interviewer and then explain that cross-group balances would need a per-person view built on top of the group ledgers."
           }
         ],
         "red": "Do not put every user in one net array."
@@ -1994,7 +1994,7 @@ export const topicPagesLldMachines = {
         "followups": [
           {
             "q": "Does booked expire?",
-            "a": "No."
+            "a": "No. In this file a booked seat stays booked; nothing expires it. Undoing a booking would be a cancellation or refund flow, which is a separate feature."
           },
           {
             "q": "How long is a hold?",
@@ -2015,7 +2015,7 @@ export const topicPagesLldMachines = {
           },
           {
             "q": "What if the seat is missing?",
-            "a": "confirm returns missing."
+            "a": "confirm returns 'missing' instead of throwing. The caller gets a clear result and no payment is attempted for a seat that does not exist."
           }
         ],
         "red": "Do not let the seat know the gateway."
@@ -2090,7 +2090,7 @@ export const topicPagesLldMachines = {
       },
       {
         "level": "senior",
-        "q": "What does the lock cover?",
+        "q": "Which booking steps share the show lock?",
         "short": "hold, confirm, expire, and the charge inside confirm.",
         "senior": "The demo is one thread. Two real requests use this lock so they cannot both pass the held check.",
         "followups": [
@@ -2389,7 +2389,7 @@ export const topicPagesLldMachines = {
           },
           {
             "q": "Is this Redis?",
-            "a": "No."
+            "a": "No. It is an in-memory deque inside one JVM. A Redis version would move the timestamps into a sorted set so several instances share one limit."
           }
         ],
         "red": "Do not say every limiter is a queue."
@@ -2504,7 +2504,7 @@ export const topicPagesLldMachines = {
         "followups": [
           {
             "q": "Does this file have keys?",
-            "a": "No."
+            "a": "No. The file limits a single caller, so there is no per-key map. Supporting retries per client would need a key, such as a client id or idempotency key, in front of the window."
           },
           {
             "q": "Where would the check go?",
@@ -2521,7 +2521,7 @@ export const topicPagesLldMachines = {
         "followups": [
           {
             "q": "Is a backwards step in the output?",
-            "a": "No."
+            "a": "No. The output never shows the clock going backwards. I explain what each policy would do on paper, and in real code I would use a monotonic clock such as System.nanoTime to avoid the problem."
           },
           {
             "q": "What should the caller do?",
@@ -2797,7 +2797,7 @@ export const topicPagesLldMachines = {
         "followups": [
           {
             "q": "What sat on e1 at the start?",
-            "a": "The white king."
+            "a": "The white king. It stood on the rook's path along the first rank, so the first attempt was blocked; once e1 was empty the same move became legal."
           },
           {
             "q": "What if the king had stayed?",
@@ -2869,7 +2869,7 @@ export const topicPagesLldMachines = {
           },
           {
             "q": "Does the mover move one square toward the blocker?",
-            "a": "No."
+            "a": "No. The move is rejected as a whole; the piece does not slide part of the way toward the blocker. A blocked path means the board stays unchanged."
           }
         ],
         "red": "Do not slide as far as you can unless the prompt asked for that."
@@ -3202,7 +3202,7 @@ export const topicPagesLldMachines = {
       },
       {
         "level": "senior",
-        "q": "What does the lock cover?",
+        "q": "Why does one lock cover a whole Snake and Ladder turn?",
         "short": "The roll, the position write, the jump, and the winner flag. That is one turn.",
         "senior": "The demo is one thread. Two clients must not both execute that block. The expected lines are one game, not a race.",
         "followups": [
@@ -3229,7 +3229,7 @@ export const topicPagesLldMachines = {
           },
           {
             "q": "Do the overlap rules change?",
-            "a": "No."
+            "a": "No. The overlap rules stay the same on a board of 100; only the size and the list of snakes and ladders change, which is why the design scales without new classes."
           }
         ],
         "red": "Do not hard-code 10 inside takeTurn. It is not hard-coded. The board holds it."
@@ -3242,7 +3242,7 @@ export const topicPagesLldMachines = {
         "followups": [
           {
             "q": "Does addJump change?",
-            "a": "No."
+            "a": "No. addJump stays as it is because snakes and ladders do not change. Only the move rule changes, so the bounce goes into the code that computes the landing square."
           },
           {
             "q": "What must the test do?",
@@ -3553,7 +3553,7 @@ export const topicPagesLldMachines = {
       },
       {
         "level": "senior",
-        "q": "What does the lock cover?",
+        "q": "What does the library lock cover for borrow and return?",
         "short": "The check that the copy is free and the insert of the loan, and the same for return.",
         "senior": "The demo is one thread. Two desks need this lock or a unique constraint. A HashMap does not provide it.",
         "followups": [
@@ -3593,7 +3593,7 @@ export const topicPagesLldMachines = {
         "followups": [
           {
             "q": "Does the fine change?",
-            "a": "No."
+            "a": "No. The fine rule is untouched by a new copy or a borrow limit; only the borrowing checks are affected."
           },
           {
             "q": "What about two copies returned the same day?",
@@ -3614,7 +3614,7 @@ export const topicPagesLldMachines = {
           },
           {
             "q": "Is that in the output?",
-            "a": "No."
+            "a": "No. Damage handling is not in the output. I would name it as an extension: a condition on the copy plus a charge, handled when the copy is returned."
           }
         ],
         "red": "Do not overload the late fine."
@@ -3864,7 +3864,7 @@ export const topicPagesLldMachines = {
         "followups": [
           {
             "q": "Does the console miss INFO?",
-            "a": "No."
+            "a": "No. The console appender accepts INFO and above, so it prints booked. Only the error-only appender filters it out because its threshold is ERROR."
           },
           {
             "q": "Where is the check?",
@@ -3898,7 +3898,7 @@ export const topicPagesLldMachines = {
         "followups": [
           {
             "q": "Does this file call System.getLogger?",
-            "a": "No."
+            "a": "No. This file builds its own small logger to show the design. In real code you would use System.getLogger, SLF4J or Log4j instead of writing your own."
           },
           {
             "q": "What would a binding do?",
@@ -4319,7 +4319,7 @@ export const topicPagesLldMachines = {
       },
       {
         "level": "senior",
-        "q": "What did you leave out on purpose?",
+        "q": "Which delivery guarantees did the notification slice leave out on purpose?",
         "short": "Backoff, a dead letter, a queue, and idempotency for a lost success.",
         "senior": "One immediate retry is the policy you can read in send. A provider timeout that might have succeeded is not EmailChannel's scripted first failure. You say you would not blindly retry that one.",
         "followups": [

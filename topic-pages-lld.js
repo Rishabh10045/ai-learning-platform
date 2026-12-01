@@ -1,4 +1,5 @@
 /** LLD topic pages, batch 1 (OOP, SOLID, UML). Subtopics are sections of these pages. */
+import { depthSections } from './topic-pages-depth.js';
 export const topicPagesLld = {
   "lld-oop": {
     "id": "lld-oop",
@@ -45,7 +46,7 @@ export const topicPagesLld = {
       "title": "Bookable, Seat and VipSeat. The dashed lines are 'implements', not 'extends'.",
       "boxes": [
         {
-          "name": "\u00abinterface\u00bb Bookable",
+          "name": "«interface» Bookable",
           "fields": [],
           "methods": [
             "+ book(user): boolean"
@@ -219,6 +220,23 @@ export const topicPagesLld = {
         "red": "Do not say 'private or volatile is enough for check-then-act'."
       },
       {
+        "level": "senior",
+        "q": "What is an anaemic domain model, and why do interviewers dislike it?",
+        "short": "The class is a struct of public fields, and the rules live in controllers. The class no longer protects anything.",
+        "senior": "You can still draw a UML box, and the code still compiles. The second booking check sits in one controller and is missing in the admin import. That is how double bookings ship. A rich model puts the transition in the type that owns the data. It does not mean every line of SQL or email belongs in Seat. Seat should not know about HTTP or SMTP. It should know who may become the owner. The service around it finds the seat and calls book().",
+        "followups": [
+          {
+            "q": "Where do emails go?",
+            "a": "Outside Seat. A notifier is called by the service after a true result, and a failed email must not be confused with a failed booking."
+          },
+          {
+            "q": "Is a record anaemic?",
+            "a": "A record is fine for a value that does not change, such as an id. It is the wrong tool for a seat whose owner changes under a rule."
+          }
+        ],
+        "red": "Do not say 'getters and setters are OOP, so the model is rich'."
+      },
+      {
         "level": "scenario",
         "q": "A product manager wants VIP seats to hold two people. What do you change?",
         "short": "I do not weaken Seat. I add a Bookable whose capacity is 2, and I keep the blank-user rejection.",
@@ -251,23 +269,6 @@ export const topicPagesLld = {
           }
         ],
         "red": "Do not say 'the database will catch it' when this method is also called from a job that has no database constraint."
-      },
-      {
-        "level": "senior",
-        "q": "What is an anaemic domain model, and why do interviewers dislike it?",
-        "short": "The class is a struct of public fields, and the rules live in controllers. The class no longer protects anything.",
-        "senior": "You can still draw a UML box, and the code still compiles. The second booking check sits in one controller and is missing in the admin import. That is how double bookings ship. A rich model puts the transition in the type that owns the data. It does not mean every line of SQL or email belongs in Seat. Seat should not know about HTTP or SMTP. It should know who may become the owner. The service around it finds the seat and calls book().",
-        "followups": [
-          {
-            "q": "Where do emails go?",
-            "a": "Outside Seat. A notifier is called by the service after a true result, and a failed email must not be confused with a failed booking."
-          },
-          {
-            "q": "Is a record anaemic?",
-            "a": "A record is fine for a value that does not change, such as an id. It is the wrong tool for a seat whose owner changes under a rule."
-          }
-        ],
-        "red": "Do not say 'getters and setters are OOP, so the model is rich'."
       },
       {
         "level": "scenario",
@@ -390,7 +391,7 @@ export const topicPagesLld = {
           ]
         },
         {
-          "name": "\u00abinterface\u00bb Notifier",
+          "name": "«interface» Notifier",
           "fields": [],
           "methods": [
             "+ confirm(seatId, user): void"
@@ -550,6 +551,23 @@ export const topicPagesLld = {
         "red": "Do not recite the five expansions and stop."
       },
       {
+        "level": "senior",
+        "q": "How do you test the service without sending mail?",
+        "short": "Pass a Notifier that records the arguments. Assert it was called once on success and not called on the second book().",
+        "senior": "The fake is a real class or a lambda behind the interface, in the same process. You do not need Mockito for one method, though a mock is fine if the team uses it. Assert the seat owner as well as the recorded call. A test that only verifies the mock was invoked will pass even if the seat was not updated. The failing notifier is a second test: expect the exception type and expect the owner to be the user, so nobody 'fixes' the test by wiping the owner.",
+        "followups": [
+          {
+            "q": "Do you boot Spring for this?",
+            "a": "Not for the domain test. A Spring test is for the wiring, later, with the real configuration."
+          },
+          {
+            "q": "What is a bad fake?",
+            "a": "One that returns success and never records the seat id, so the assertion cannot see a swapped id."
+          }
+        ],
+        "red": "Do not say 'mark the test ignored until the mail server is up'."
+      },
+      {
         "level": "scenario",
         "q": "Product asks for SMS beside the log, this week. What do you edit?",
         "short": "A new SmsNotifier. The constructor call that chooses it. Not Seat, and not the inside of book() if it already calls Notifier.",
@@ -582,23 +600,6 @@ export const topicPagesLld = {
           }
         ],
         "red": "Do not say 'return false so the user tries again'."
-      },
-      {
-        "level": "senior",
-        "q": "How do you test the service without sending mail?",
-        "short": "Pass a Notifier that records the arguments. Assert it was called once on success and not called on the second book().",
-        "senior": "The fake is a real class or a lambda behind the interface, in the same process. You do not need Mockito for one method, though a mock is fine if the team uses it. Assert the seat owner as well as the recorded call. A test that only verifies the mock was invoked will pass even if the seat was not updated. The failing notifier is a second test: expect the exception type and expect the owner to be the user, so nobody 'fixes' the test by wiping the owner.",
-        "followups": [
-          {
-            "q": "Do you boot Spring for this?",
-            "a": "Not for the domain test. A Spring test is for the wiring, later, with the real configuration."
-          },
-          {
-            "q": "What is a bad fake?",
-            "a": "One that returns success and never records the seat id, so the assertion cannot see a swapped id."
-          }
-        ],
-        "red": "Do not say 'mark the test ignored until the mail server is up'."
       },
       {
         "level": "scenario",
@@ -859,6 +860,23 @@ export const topicPagesLld = {
         "red": "Do not start by drawing the database vendor's logo."
       },
       {
+        "level": "senior",
+        "q": "What does UML not specify for your Java types?",
+        "short": "It does not specify memory visibility, transactions, or HTTP status codes. You add those as notes or you do not claim them.",
+        "senior": "The OMG specification defines the pictures. It does not define the Java memory model, Spring's proxy, or status code 409. Those are your notes on the diagram. A plus sign is not a Java keyword in the spec, it is a convention you should state. Keeping that line clear stops you from arguing that 'the UML says it is thread-safe'. It does not.",
+        "followups": [
+          {
+            "q": "Which document is the authority for the picture?",
+            "a": "OMG UML 2.5.1. For the Java, the Java Language Specification. Do not cite one for the other's job."
+          },
+          {
+            "q": "Is a whiteboard box 'real UML'?",
+            "a": "It is a sketch in that vocabulary. Say you are using the class and sequence ideas, not a tool-perfect model."
+          }
+        ],
+        "red": "Do not cite UML as the source of happens-before or of HTTP."
+      },
+      {
         "level": "scenario",
         "q": "You inherited a diagram where BookingService extends Seat. What do you say?",
         "short": "A service is not a kind of seat. The hollow triangle is the wrong relationship. Replace it with a line labelled 'uses'.",
@@ -891,23 +909,6 @@ export const topicPagesLld = {
           }
         ],
         "red": "Do not change production code just to match a stale diagram."
-      },
-      {
-        "level": "senior",
-        "q": "What does UML not specify for your Java types?",
-        "short": "It does not specify memory visibility, transactions, or HTTP status codes. You add those as notes or you do not claim them.",
-        "senior": "The OMG specification defines the pictures. It does not define the Java memory model, Spring's proxy, or status code 409. Those are your notes on the diagram. A plus sign is not a Java keyword in the spec, it is a convention you should state. Keeping that line clear stops you from arguing that 'the UML says it is thread-safe'. It does not.",
-        "followups": [
-          {
-            "q": "Which document is the authority for the picture?",
-            "a": "OMG UML 2.5.1. For the Java, the Java Language Specification. Do not cite one for the other's job."
-          },
-          {
-            "q": "Is a whiteboard box 'real UML'?",
-            "a": "It is a sketch in that vocabulary. Say you are using the class and sequence ideas, not a tool-perfect model."
-          }
-        ],
-        "red": "Do not cite UML as the source of happens-before or of HTTP."
       },
       {
         "level": "scenario",
@@ -950,3 +951,6 @@ export const topicPagesLld = {
     ]
   }
 };
+
+// Depth pass (Dec 2026): append extra sections authored in topic-pages-depth.js.
+for (const [id, extra] of Object.entries(depthSections)) if (topicPagesLld[id]) topicPagesLld[id].sections.push(...extra);

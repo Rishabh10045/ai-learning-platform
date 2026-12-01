@@ -375,7 +375,7 @@ export function createCodexAdapter({ S, E, codex }) {
       case 'mock': // {session: {subjects, level, count, seconds, got, partly, missed, weak}}: one finished mock interview, under `mocks`
         if (!change.session || typeof change.session !== 'object') return fail('No mock interview to save');
         return { actions: [{ kind: 'mock', session: change.session }], side };
-      case 'myPlan': // {day: 1-70, done}: tick or untick one My Plan day, under `myPlan.done`
+      case 'myPlan': // {day: 1-84, done}: tick or untick one My Plan day, under `myPlan.done`
         if (!Number.isInteger(change.day) || change.day < 1) return fail('Unknown plan day ' + change.day);
         return { actions: [{ kind: 'myPlan', day: change.day, done: change.done !== false }], side };
       case 'challenge':

@@ -53,7 +53,7 @@ export const problemsPages = {
         "followups": [
           {
             "q": "Which condition becomes true after a take?",
-            "a": "notFull."
+            "a": "notFull. After a take there is at least one free slot, so the consumer signals notFull to wake a waiting producer."
           },
           {
             "q": "Who signals notEmpty?",
@@ -70,7 +70,7 @@ export const problemsPages = {
         "followups": [
           {
             "q": "Does a fair lock eliminate spurious wake-ups?",
-            "a": "No."
+            "a": "No. Spurious wake-ups can happen with any lock, fair or not, so you must always re-check the condition in a while loop after waking up."
           },
           {
             "q": "What happens when the condition is still false?",
@@ -506,7 +506,7 @@ export const problemsPages = {
         "followups": [
           {
             "q": "Which parity begins at one?",
-            "a": "Odd."
+            "a": "Odd. The counter starts at one, so the odd-printing thread goes first and then hands the turn to the even thread."
           },
           {
             "q": "What if even starts first?",
@@ -544,7 +544,7 @@ export const problemsPages = {
           },
           {
             "q": "What happens when the limit has been reached?",
-            "a": "Exit the loop."
+            "a": "Exit the loop. Each thread checks the limit after waking up, stops printing and still notifies the other thread so it can exit too."
           }
         ],
         "red": "Use if and append immediately after every wakeup."
@@ -625,7 +625,7 @@ export const problemsPages = {
         "followups": [
           {
             "q": "Which small test commonly exposes it?",
-            "a": "N=1."
+            "a": "N=1. With a limit of one the even thread never gets a number to print, so it shows quickly whether it can still notice the end and exit."
           },
           {
             "q": "What state should the waiting predicate include?",

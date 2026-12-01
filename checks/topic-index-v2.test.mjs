@@ -13,7 +13,8 @@ const required = {
   kafka: ['Topics, partitions and consumer groups', 'Delivery guarantees and idempotent producers', 'Ordering, retries and dead-letter topics', 'Transactional outbox and idempotent consumers', 'Spring for Apache Kafka in production'],
   redis: ['Data structures and the single-threaded model', 'Cache-aside, TTLs and stampedes', 'Spring Cache and Spring Data Redis', 'Distributed locks and counters', 'Persistence, eviction, replication and Cluster'],
   resilience: ['Timeouts and retries with backoff', 'Circuit breakers, bulkheads and fallbacks', 'Metrics and logs with Micrometer', 'Distributed tracing', 'SLOs, alerting and incident response'],
-  dsa: ['Two pointers', 'Sliding window', 'Prefix sums and hashing', 'Binary search', 'Stacks and monotonic stacks', 'Heaps and top K', 'Intervals', 'Linked lists', 'Trees and BST', 'Graphs', 'Backtracking', 'Dynamic programming: 1D', 'Dynamic programming: 2D and strings', 'Greedy']
+  dsa: ['Two pointers', 'Sliding window', 'Prefix sums and hashing', 'Binary search', 'Stacks and monotonic stacks', 'Heaps and top K', 'Intervals', 'Linked lists', 'Trees and BST', 'Graphs', 'Backtracking', 'Dynamic programming: 1D', 'Dynamic programming: 2D and strings', 'Greedy'],
+  devops: ['Docker for Java services', 'Kubernetes for backend developers', 'AWS core services for backend developers', 'CI/CD pipelines', 'Git workflow and interview questions']
 };
 
 function rowsOf(subject) {
@@ -21,7 +22,7 @@ function rowsOf(subject) {
 }
 
 test('subjects stay in the interview order', () => {
-  assert.deepEqual(topicIndexV2.subjects.map(s => s.id), ['lld', 'hld', 'concurrency', 'llm', 'java', 'story', 'sql', 'kafka', 'redis', 'resilience', 'dsa']);
+  assert.deepEqual(topicIndexV2.subjects.map(s => s.id), ['lld', 'hld', 'concurrency', 'llm', 'java', 'story', 'sql', 'kafka', 'redis', 'resilience', 'dsa', 'devops']);
 });
 
 test('every required roadmap title is present once in its subject', () => {
@@ -42,7 +43,8 @@ test('ids are unique, days are real, and coming means no day', () => {
     assert.equal(row.coming, row.days.length === 0, row.id);
     for (const day of row.days) assert.ok(day >= 1 && day <= 56, row.id);
   }
-  assert.equal(ids.size, 230);   // 181 before Dec 2026, plus 15 story rows and 5 SQL rows, then (P1) 5 Kafka, 5 Redis, 5 resilience and 14 DSA rows (new ids approved by Deepak)
+  assert.equal(ids.size, 267);   // 181 before Dec 2026, plus 15 story rows and 5 SQL rows, then (P1) 5 Kafka, 5 Redis, 5 resilience and 14 DSA rows (new ids approved by Deepak);
+  // gaps fill (Dec 2026): +6 LLD, +5 HLD, +1 concurrency (Fork/Join), +1 LLM (MCP), +11 Java/Spring, +6 SQL, +2 DSA, +5 DevOps = 37 new rows, 267 in total
 });
 
 test('studied and revised come only from saved lesson and revision progress', () => {

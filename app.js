@@ -21,6 +21,7 @@ import { topicIndexV2, topicProgressStatus } from './topic-index-v2.js';
 import { topicPagesLld } from './topic-pages-lld.js';
 import { topicPagesLldPatterns } from './topic-pages-lld-patterns.js';
 import { topicPagesLldMachines } from './topic-pages-lld-machines.js';
+import { topicPagesLldCases } from './topic-pages-lld-cases.js';
 import { topicPagesHld } from './topic-pages-hld.js';
 import { topicPagesHldCases } from './topic-pages-hld-cases.js';
 import { hldCode } from './topic-pages-hld-code.js';
@@ -36,6 +37,7 @@ import { topicPagesResilience } from './topic-pages-resilience.js';
 import { topicPagesSai } from './topic-pages-sai.js';
 import { topicPagesLlm } from './topic-pages-llm.js';
 import { topicPagesDsa } from './topic-pages-dsa.js';
+import { topicPagesDevops } from './topic-pages-devops.js';
 import { questionCatalog, dueQuestions, recallReadiness, recallId, studyStreak, RECALL_LABELS } from './topic-recall.js';
 import { planDays, PLAN_WEEKS, currentPlanDay, planDaysBehind } from './topic-plan.js';
 import { pickMockQuestions, mockSummary, MOCK_LEVELS, MOCK_LEVEL_LABELS, MOCK_COUNTS, MOCK_SECONDS } from './topic-mock.js';
@@ -89,7 +91,7 @@ async function start() {
     course: adapter.course, progress: host.progress(), today: today(), sync: pill(), quizLock: id => host.quizLock(id),
     layout: 'simple', headerLinks: [{ label: 'Account', href: '#account' }], renderAccount,
     roadmap: topicIndexV2, topicStatus: topicProgressStatus,
-    topicPages: { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines, ...topicPagesHld, ...topicPagesHldCases, ...topicPagesCon, ...topicPagesStory, ...topicPagesSql, ...topicPagesJava, ...topicPagesKafka, ...topicPagesRedis, ...topicPagesResilience, ...topicPagesSai, ...topicPagesLlm, ...topicPagesDsa },
+    topicPages: { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines, ...topicPagesLldCases, ...topicPagesHld, ...topicPagesHldCases, ...topicPagesCon, ...topicPagesStory, ...topicPagesSql, ...topicPagesJava, ...topicPagesKafka, ...topicPagesRedis, ...topicPagesResilience, ...topicPagesSai, ...topicPagesLlm, ...topicPagesDsa, ...topicPagesDevops },
     recall: { questionCatalog, dueQuestions, recallReadiness, recallId, studyStreak, labels: RECALL_LABELS },
     myPlan: { days: planDays, weeks: PLAN_WEEKS, current: currentPlanDay, behind: planDaysBehind },
     mock: { pick: pickMockQuestions, summary: mockSummary, levels: MOCK_LEVELS, levelLabels: MOCK_LEVEL_LABELS, counts: MOCK_COUNTS, seconds: MOCK_SECONDS },

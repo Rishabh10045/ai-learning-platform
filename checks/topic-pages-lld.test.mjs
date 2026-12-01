@@ -6,14 +6,15 @@ import { topicIndexV2 } from '../topic-index-v2.js';
 import { topicPagesLld } from '../topic-pages-lld.js';
 import { topicPagesLldPatterns } from '../topic-pages-lld-patterns.js';
 import { topicPagesLldMachines } from '../topic-pages-lld-machines.js';
+import { topicPagesLldCases } from '../topic-pages-lld-cases.js';
 
-const pages = { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines };
+const pages = { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines, ...topicPagesLldCases };
 const lld = topicIndexV2.subjects.find(s => s.id === 'lld');
 const parents = lld.topics.map(t => t.id);
 const oembed = JSON.parse(readFileSync(new URL('./lld-video-oembed.json', import.meta.url), 'utf8'));
 
 test('every LLD parent has a full page and every subtopic is a section', () => {
-  assert.equal(parents.length, 18);
+  assert.equal(parents.length, 24); // 18 + six machine-coding cases added Dec 2026
   for (const id of parents) {
     const topic = lld.topics.find(t => t.id === id);
     const page = pages[id];
@@ -89,7 +90,8 @@ test('every LLD row resolves to a written page, so the unwritten placeholder is 
   const snakeJava = readFileSync(new URL('../notes/java-examples/LldSnake.java', import.meta.url), 'utf8');
   assert.doesNotMatch(snakeJava, /food/);
   assert.match(snakeJava, /ladder/);
-  const machines = ['lld-parking','lld-elevator','lld-vending','lld-lru','lld-splitwise','lld-bookmyshow','lld-rate-limiter','lld-chess','lld-snake','lld-library','lld-logger','lld-notification'];
+  const machines = ['lld-parking','lld-elevator','lld-vending','lld-lru','lld-splitwise','lld-bookmyshow','lld-rate-limiter','lld-chess','lld-snake','lld-library','lld-logger','lld-notification',
+    'lld-tictactoe','lld-atm','lld-food-delivery','lld-cab','lld-pubsub','lld-kv-ttl'];
   for (const id of machines) {
     const page = pages[id];
     const ids = new Set(page.sections.map(s => s.id));

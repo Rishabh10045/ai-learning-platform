@@ -4,6 +4,12 @@ Live site: https://rishabh10045.github.io/ai-learning-platform/ (GitHub Pages, `
 Newest release first. Times are IST. Every release keeps the progress key `ai-learning-platform.study-desk.v1` and existing lesson IDs, unless an entry says otherwise.
 
 ## Unreleased
+- 2026-12-01, PR #40 `study-desk/gaps-fill`: every gap from the 1 Dec topic audit is filled.
+  - 37 new Index rows (all `days: []`, so no 56-day session was invented) and 38 new topic pages: 196 pages, 1,960 questions, 12 subjects. `llm-basics` now has a page, so no row shows Coming.
+  - New pages: SQL query writing (6), core Java (6), Spring (5, incl. WebFlux and HTTP clients/Spring Cloud), MCP, Fork/Join, LLD machine coding (6), HLD cases (5), Tries, Union-Find, and the new DevOps & Cloud subject (5).
+  - Depth: Java models on 10 more concurrency pages, longer explanations on thin concurrency/Java/HLD/LLD pages, lld-oop/solid/uml questions in basic/mid/senior/scenario order, 139 short follow-ups rewritten, duplicate questions reworded.
+  - My Plan grows from 70 to 84 days. Days 1–70 keep their numbers and dates (new pages were appended to days of the matching week), so saved ticks keep pointing at the same days; weeks 11–12 were added at the end.
+  - Checks: SQL, Java, DevOps, question-dedupe, oEmbed fixtures for 3 legacy course videos, runnable HLD demos; storage key `ai-learning-platform.study-desk.v1` and the server allowlist are unchanged.
 - 2026-12-01, branch `study-desk/simple-ui` (draft, not live): simpler layout for the root app.
   - Only 4 main tabs: Home, My Plan, Practice (Due today + Mock interview as sub-tabs) and Library (subject cards). On phones they are a bottom tab bar.
   - Every secondary page moved into a More menu: Index & search, AI Tutor Prompts, Course (56-day sessions), Today's course session (`#course-today`, the older session-based Today), Calendar, Activity & XP, Reminders, Account, and the lesson search drawer. All old hash routes still open.

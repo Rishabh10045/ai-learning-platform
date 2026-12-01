@@ -186,6 +186,30 @@ export const dsaProblems = {
     { id: 53, title: "Maximum Subarray", slug: 'maximum-subarray' },
     { id: 122, title: "Best Time to Buy and Sell Stock II", slug: 'best-time-to-buy-and-sell-stock-ii' },
     { id: 991, title: "Broken Calculator", slug: 'broken-calculator' }
+  ],
+  'dsa-trie': [
+    { id: 211, title: "Design Add and Search Words Data Structure", slug: 'design-add-and-search-words-data-structure' },
+    { id: 648, title: "Replace Words", slug: 'replace-words' },
+    { id: 1268, title: "Search Suggestions System", slug: 'search-suggestions-system' },
+    { id: 421, title: "Maximum XOR of Two Numbers in an Array", slug: 'maximum-xor-of-two-numbers-in-an-array' },
+    { id: 677, title: "Map Sum Pairs", slug: 'map-sum-pairs' },
+    { id: 820, title: "Short Encoding of Words", slug: 'short-encoding-of-words' },
+    { id: 1233, title: "Remove Sub-Folders from the Filesystem", slug: 'remove-sub-folders-from-the-filesystem' },
+    { id: 720, title: "Longest Word in Dictionary", slug: 'longest-word-in-dictionary' },
+    { id: 3043, title: "Find the Length of the Longest Common Prefix", slug: 'find-the-length-of-the-longest-common-prefix' },
+    { id: 2452, title: "Words Within Two Edits of Dictionary", slug: 'words-within-two-edits-of-dictionary' }
+  ],
+  'dsa-union-find': [
+    { id: 1319, title: "Number of Operations to Make Network Connected", slug: 'number-of-operations-to-make-network-connected' },
+    { id: 990, title: "Satisfiability of Equality Equations", slug: 'satisfiability-of-equality-equations' },
+    { id: 947, title: "Most Stones Removed with Same Row or Column", slug: 'most-stones-removed-with-same-row-or-column' },
+    { id: 2316, title: "Count Unreachable Pairs of Nodes in an Undirected Graph", slug: 'count-unreachable-pairs-of-nodes-in-an-undirected-graph' },
+    { id: 721, title: "Accounts Merge", slug: 'accounts-merge' },
+    { id: 1202, title: "Smallest String With Swaps", slug: 'smallest-string-with-swaps' },
+    { id: 399, title: "Evaluate Division", slug: 'evaluate-division' },
+    { id: 1061, title: "Lexicographically Smallest Equivalent String", slug: 'lexicographically-smallest-equivalent-string' },
+    { id: 1584, title: "Min Cost to Connect All Points", slug: 'min-cost-to-connect-all-points' },
+    { id: 2492, title: "Minimum Score of a Path Between Two Cities", slug: 'minimum-score-of-a-path-between-two-cities' }
   ]
 };
 

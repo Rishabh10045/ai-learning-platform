@@ -1,6 +1,7 @@
 import { hldPage, section as s, source as doc } from './topic-pages-hld-format.js';
 import { hldCode } from './topic-pages-hld-code.js';
 import { hldVideos } from './topic-pages-hld-media.js';
+import { depthSections } from './topic-pages-depth.js';
 
 const concepts = {
   'hld-requirements': {
@@ -594,7 +595,7 @@ const concepts = {
         "Allow a majority-backed leader to make an authoritative commit.",
         "I put the claim in a consensus-backed ownership path with a majority commit. Quorum intersection alone is insufficient if an old leader accepts writes, so I enforce the current term and correct read protocol.",
         "W plus R is enough for any system.",
-        ["How many nodes must acknowledge in a three-node majority?", "Two."],
+        ["How many nodes must acknowledge in a three-node majority?", "Two. A majority of three nodes is two, so any two acknowledged writes overlap with any two-node read and the latest value is always seen."],
         ["What happens after an old leader loses its quorum?", "It must stop confirming writes and be rejected wherever fencing is enforced."]
       ],
       [
@@ -914,7 +915,7 @@ const concepts = {
         "I can transactionally commit Kafka output records and consumed offsets, with downstream readers using read-committed isolation. An external payment call remains outside, so I give the provider an idempotency key and reconcile its outcome.",
         "Enable Kafka transactions and email can never duplicate.",
         ["What happens to aborted output?", "Read-committed consumers do not expose it."],
-        ["What prevents a replaced producer from committing?", "Transactional producer fencing."]
+        ["What prevents a replaced producer from committing?", "Transactional producer fencing. The broker bumps the producer epoch for the same transactional.id, so an old zombie producer can no longer commit."]
       ],
       [
         "When should you DLQ an event?",
@@ -945,7 +946,7 @@ const concepts = {
         "Some in-flight work may be reprocessed by a new owner.",
         "I would bound work per poll and make the handler safe to replay. Revocation can move a partition before a long batch finishes, so I commit only completed positions still owned and rely on idempotent writes for overlap.",
         "Rebalance guarantees that offsets and effects match.",
-        ["What setting relates to time between polls?", "max.poll.interval.ms."],
+        ["What setting relates to time between polls?", "max.poll.interval.ms. If processing between two poll calls takes longer than this, the consumer is removed from the group and a rebalance starts."],
         ["Can a late result safely be ignored?", "Only if any external effect also has idempotency or fencing."]
       ]
     ],
@@ -983,7 +984,7 @@ const concepts = {
         "I start with a bucket capped at its burst capacity, add elapsed-time refill, and consume the request cost in one operation. A read-modify-write race can overspend, so the owning process or store must update atomically.",
         "It delays every request to an even interval.",
         ["What happens after a long idle period?", "Tokens refill only up to capacity."],
-        ["Which clock is useful for elapsed time in one process?", "A monotonic clock."]
+        ["Which clock is useful for elapsed time in one process?", "A monotonic clock, such as System.nanoTime in Java. It only moves forward, so wall-clock corrections cannot add or remove tokens by mistake."]
       ],
       [
         "Why can fixed windows burst?",
@@ -1623,7 +1624,7 @@ const concepts = {
         "Multiply eligible requests by one minus the objective fraction.",
         "I calculate allowed bad events as eligible requests times one minus the target success fraction. I keep the window and taxonomy consistent, because excluding a changed error class after a release can conceal budget consumption.",
         "The error budget is always measured in downtime minutes.",
-        ["How many failures are budgeted for 99.9% of 100,000 eligible events?", "100."],
+        ["How many failures are budgeted for 99.9% of 100,000 eligible events?", "100. A 99.9 percent target allows 0.1 percent failures, and 0.1 percent of 100,000 eligible events is 100 failed events in the window."],
         ["Does a budget imply incidents are acceptable without review?", "No. It quantifies tolerable total impact over the chosen window."]
       ],
       [
@@ -1693,7 +1694,7 @@ export const topicPagesHld = Object.fromEntries(
     const [code, explanation] = models[id] || [];
     return [id, hldPage(id, {
       ...data,
-      sections: code ? [...data.sections, s(id + '-local-model', code.file.split('/').pop(), explanation)] : data.sections,
+      sections: [...(code ? [...data.sections, s(id + '-local-model', code.file.split('/').pop(), explanation)] : data.sections), ...(depthSections[id] || [])],
       code,
       videos: hldVideos(id)
     })];

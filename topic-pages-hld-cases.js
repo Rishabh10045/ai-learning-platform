@@ -1,5 +1,8 @@
 import { hldPage, section, source as doc } from './topic-pages-hld-format.js';
 import { hldVideos } from './topic-pages-hld-media.js';
+import { casesB } from './topic-pages-hld-cases-b.js';
+import { casesC } from './topic-pages-hld-cases-c.js';
+import { hldCasesCode } from './topic-pages-hld-cases-code.js';
 
 const outline = [
   ['requirements', '0–5 min · Clarify scope and requirements'],
@@ -18,6 +21,7 @@ function designCase(id, data) {
   return hldPage(id, {
     ...data,
     sections: outline.map(([key, title]) => section(id + '-' + key, title, ...data[key])),
+    code: hldCasesCode[id],
     videos: hldVideos(id)
   });
 }
@@ -226,7 +230,7 @@ const cases = {
         ["What detects a stalled projection?", "Measure event age and compare source and index versions."]
       ],
       [
-        "How do you choose a shard key?",
+        "Which shard key keeps a seat hold on one shard?",
         "Place a show’s seats together so a hold is local.",
         "I start with show ID so a group of seats is co-located for one transaction. If a single release is too hot, I use admission control first and only split seat ownership after agreeing on cross-bucket behavior.",
         "Shard each seat randomly and preserve easy multi-seat commits.",
@@ -383,7 +387,7 @@ const cases = {
         "Replay its committed sequence instead of appending a new message.",
         "I would look up the stable client-generated ID scoped to sender and conversation. The response can have been lost after commit, so I return its original sequence rather than appending a second copy.",
         "Generate a fresh server message on every reconnect.",
-        ["What if the ID is reused with different content?", "Reject the mismatch."],
+        ["What if the ID is reused with different content?", "Reject the mismatch. The same message ID with different content is a client bug or an attack, so the server keeps the first message and returns an error instead of overwriting it."],
         ["Does the server need the sender's clock?", "No. The authoritative sequence determines conversation order."]
       ],
       [
@@ -1259,7 +1263,7 @@ const cases = {
         ["Can a lease cross a strict quota window?", "Only under a protocol that preserves that window's bound."]
       ],
       [
-        "How do you handle a hot key?",
+        "How do you handle a hot counter key in the limiter?",
         "Start by measuring its owner and reduce cross-node calls if needed.",
         "I would first measure whether one identity dominates and whether its cap can be enforced with reserved local credits. An exact shared ceiling requires a coordination point, so I avoid sharding one counter unless the allowed semantics support an allocation protocol.",
         "Rehash the same key across a dozen independent owners.",
@@ -1438,5 +1442,5 @@ const cases = {
 };
 
 export const topicPagesHldCases = Object.fromEntries(
-  Object.entries(cases).map(([id, data]) => [id, designCase(id, data)])
+  Object.entries({ ...cases, ...casesB, ...casesC }).map(([id, data]) => [id, designCase(id, data)])
 );
