@@ -27,6 +27,8 @@ import { hldCode } from './topic-pages-hld-code.js';
 import { hldPage } from './topic-pages-hld-format.js';
 import { hldVideos } from './topic-pages-hld-media.js';
 import { topicPagesCon } from './topic-pages-con.js';
+import { questionCatalog, dueQuestions, recallReadiness, recallId, studyStreak, RECALL_LABELS } from './topic-recall.js';
+import { aiPrompts, masterTutorPrompt, fillPrompt } from './topic-ai-prompts.js';
 import { createCodexAdapter, createCodexHost } from './ui/adapters/codex-adapter.js';
 
 const S = window.StudyDeskSchedule, E = window.StudyDeskEngagement, qs = new URLSearchParams(location.search);
@@ -51,7 +53,7 @@ function refresh() {
   renderAccount();
 }
 function localHasProgress() {
-  try { const s = readProgress(localStorage); return Boolean(Object.keys(s.sessions).length || Object.keys(s.personalNotes).length || Object.keys(s.topicTakeaways).length); } catch { return false; }
+  try { const s = readProgress(localStorage); return Boolean(Object.keys(s.sessions).length || Object.keys(s.personalNotes).length || Object.keys(s.topicTakeaways).length || Object.keys(s.recall || {}).length); } catch { return false; }
 }
 let accountSlot = null;
 function renderAccount(slot) {
@@ -77,6 +79,8 @@ async function start() {
     headerLinks: [{ label: 'Account', href: '#account' }], renderAccount,
     roadmap: topicIndexV2, topicStatus: topicProgressStatus,
     topicPages: { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines, ...topicPagesHld, ...topicPagesHldCases, ...topicPagesCon },
+    recall: { questionCatalog, dueQuestions, recallReadiness, recallId, studyStreak, labels: RECALL_LABELS },
+    aiPrompts: { list: aiPrompts, master: masterTutorPrompt, fill: fillPrompt },
     onChange: async change => { const r = await host.change(change); refresh(); return r; }
   });
   window.STUDY_DESK.desk = desk;
