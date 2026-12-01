@@ -3,5 +3,6 @@ import { javaPagesA } from './topic-pages-java-a.js';
 import { javaPagesB } from './topic-pages-java-b.js';
 import { javaPagesC } from './topic-pages-java-c.js';
 import { javaPagesD } from './topic-pages-java-d.js';
+import { javaPagesE } from './topic-pages-java-e.js';
 
-export const topicPagesJava = { ...javaPagesA, ...javaPagesB, ...javaPagesC, ...javaPagesD };
+export const topicPagesJava = { ...javaPagesA, ...javaPagesB, ...javaPagesC, ...javaPagesD, ...javaPagesE };
