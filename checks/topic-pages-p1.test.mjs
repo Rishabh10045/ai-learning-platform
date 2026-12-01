@@ -8,10 +8,12 @@ import test from 'node:test';
 import { topicIndexV2, topicProgressStatus } from '../topic-index-v2.js';
 import { assertPage } from './page-rules.mjs';
 import { topicPagesKafka } from '../topic-pages-kafka.js';
+import { topicPagesRedis } from '../topic-pages-redis.js';
 
 const repo = new URL('../', import.meta.url);
 export const p1 = [
-  { subject: 'kafka', pages: topicPagesKafka, prefix: 'Kafka', count: 5 }
+  { subject: 'kafka', pages: topicPagesKafka, prefix: 'Kafka', count: 5 },
+  { subject: 'redis', pages: topicPagesRedis, prefix: 'Redis', count: 5 }
 ];
 
 test('P1 pages fill parent rows of their subject; new rows keep days empty and coming true', () => {
