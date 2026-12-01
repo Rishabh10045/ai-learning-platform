@@ -644,6 +644,6 @@ export const topicPagesSai = {
       'Layers: input screen + mask → model → output checks → handoff.',
       '2.1: GuardrailRefusal, ContentFilteredException, FILTERED.'
     ],
-    docs: [source('OWASP Top 10 for LLM Applications', 'https://genai.owasp.org/llm-top-10/'), ref('Tool Calling', 'api/tools.html'), ref('Evaluation Testing', 'api/testing.html')]
+    docs: [source('OWASP Top 10 for Large Language Model Applications', 'https://owasp.org/www-project-top-10-for-large-language-model-applications/'), ref('Tool Calling', 'api/tools.html'), ref('Evaluation Testing', 'api/testing.html')]
   })
 };
