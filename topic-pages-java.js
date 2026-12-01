@@ -1,4 +1,6 @@
 // Java + Spring Boot topic pages. Each id is an existing Index row; days and coming flags stay as they were.
 import { javaPagesA } from './topic-pages-java-a.js';
+import { javaPagesB } from './topic-pages-java-b.js';
+import { javaPagesC } from './topic-pages-java-c.js';
 
-export const topicPagesJava = { ...javaPagesA };
+export const topicPagesJava = { ...javaPagesA, ...javaPagesB, ...javaPagesC };
