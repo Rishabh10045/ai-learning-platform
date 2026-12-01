@@ -899,3 +899,247 @@ export const topicPagesDsa = {
     ],
     docs: [api('ArrayList'), lc(78, 'Subsets', 'subsets'), lc(40, 'Combination Sum II', 'combination-sum-ii')]
   }),
+
+  'dsa-dp-1d': makePage('dsa-dp-1d', {
+    title: 'Dynamic programming: 1D',
+    why: 'Dynamic programming separates strong candidates in senior rounds. House Robber, Coin Change, Word Break, Decode Ways and Longest Increasing Subsequence are the classic 1D problems. Interviewers want a clear state definition, a recurrence you can justify, correct base cases, and the step from recursion with memoisation to a bottom-up table with reduced space.',
+    visual: 'Climbing stairs while writing on each step the best score you could have when standing there. To fill in a new step you only look at the numbers already written on the one or two steps below it, never recomputing how you got there.',
+    sections: [
+      section('dsa-dp-1d-method', 'A four-step method',
+        'Step one: define the state in one sentence, for example "dp[i] is the maximum money robbing houses 0..i". Step two: write the recurrence from smaller states: dp[i] = max(dp[i - 1], dp[i - 2] + nums[i]). Step three: set base cases. Step four: choose the iteration order so dependencies are computed first. Saying these steps aloud is what interviewers grade.',
+        'Start from plain recursion if that is easier to see, then add memoisation (a HashMap or array of computed results). Top-down with memo and bottom-up tables have the same complexity; bottom-up avoids recursion depth limits and makes space optimisation obvious.',
+        'If dp[i] depends only on the previous one or two states, replace the array with variables. House Robber (LeetCode 198) uses two variables and returns 12 for [2,7,9,3,1] in the example. House Robber II runs the same routine twice, excluding either the first or last house, because they are adjacent in a circle.'),
+      section('dsa-dp-1d-unbounded', 'Choices per state: coins, words and decodings',
+        'Coin Change (LeetCode 322): dp[a] is the fewest coins for amount a; dp[a] = min over coins c of dp[a - c] + 1, with dp[0] = 0 and "infinity" as amount + 1 so it cannot overflow. The example returns 3 for 11 with coins [1,2,5] and -1 for 3 with coin 2. Perfect Squares is the same with squares as coins.',
+        'Word Break (LeetCode 139): dp[i] is true if the first i characters can be split into dictionary words; dp[i] = any j < i with dp[j] and s[j..i) in the dictionary. Limiting j to the maximum word length speeds it up. Decode Ways (LeetCode 91) adds one-digit and two-digit steps with validity checks, returning 3 for "226" and 0 for "06".',
+        'Counting versus optimising changes the combine step (sum versus min or max) but not the method. Combination Sum IV counts ordered sequences, so the amount is the outer loop; Coin Change II (a 2D problem) counts unordered combinations, so coins are the outer loop. The loop order encodes whether order matters.'),
+      section('dsa-dp-1d-lis', 'Subsequences and smarter states',
+        'Longest Increasing Subsequence (LeetCode 300) has an O(n²) DP: dp[i] is the longest increasing subsequence ending at i. The O(n log n) version keeps tails[k], the smallest possible tail of an increasing subsequence of length k + 1, and binary searches where each new value goes. The example returns 4 for [10,9,2,5,3,7,101,18].',
+        'Maximum Product Subarray tracks both the maximum and minimum product ending at i, because a negative number swaps them. Partition Equal Subset Sum is a 0/1 knapsack over the half-sum, iterated backwards over a boolean array so each number is used once. Delete and Earn reduces to House Robber over value buckets.',
+        'Longest Palindromic Substring expands around each centre in O(n²) with O(1) space; it is listed here because the expand idea is simpler than a 2D table. Recognising which reduction applies is the senior skill: many "new" problems are House Robber, knapsack or LIS in disguise.')
+    ],
+    steps: ['Define dp[i] in one sentence', 'Write the recurrence from smaller states', 'Set base cases (dp[0], dp[1])', 'Iterate in dependency order', 'Compress space if only recent states are needed'],
+    code: dsaCode['dsa-dp-1d'],
+    problems: problems('dsa-dp-1d'),
+    mistakes: [
+      'Starting to code before defining the state precisely.',
+      'Using Integer.MAX_VALUE as infinity and overflowing on + 1.',
+      'Wrong loop order for counting combinations versus permutations.',
+      'Forgetting the circular constraint in House Robber II.',
+      'Iterating 0/1 knapsack forwards and reusing items.'
+    ],
+    failures: [
+      'A coin change solution used Integer.MAX_VALUE as infinity; dp[a - c] + 1 overflowed to a negative number and became the minimum.',
+      'Partition Equal Subset Sum iterated the sum forwards and allowed each number twice, returning true for [1, 2, 5].',
+      'A recursive Word Break without memoisation took minutes on "aaaa…ab" with a dictionary of a, aa, aaa.'
+    ],
+    tradeoffs: [
+      ['Top-down memoisation', 'Easier to derive; only reachable states computed.', 'Deep recursion on large n.', 'Bottom-up table.'],
+      ['Bottom-up table', 'Predictable performance, easy space reduction.', 'State space mostly unreachable.', 'Memoised recursion.'],
+      ['O(n log n) LIS', 'Large inputs.', 'You must reconstruct with simple code.', 'O(n²) DP with parent pointers.']
+    ],
+    questions: [
+      ['What makes a problem suitable for dynamic programming?', 'Optimal substructure and overlapping subproblems.', 'The answer builds from answers to smaller versions, and the same smaller versions repeat. Storing them avoids recomputation.', 'Do not use DP when subproblems never repeat.',
+        ['What if subproblems do not overlap?', 'Plain divide and conquer is enough.'],
+        ['How do you spot overlap?', 'The same arguments appear in different recursion branches.']],
+      ['Top-down or bottom-up?', 'Same complexity; choose by clarity and recursion depth.', 'Memoisation follows the recursion directly. Bottom-up avoids stack limits and simplifies space reduction.', 'Do not claim one is asymptotically faster.',
+        ['When is top-down better?', 'When only a few states are reachable.'],
+        ['When is bottom-up better?', 'When n is large and recursion would overflow the stack.']],
+      ['Walk through House Robber.', 'dp[i] = max(dp[i − 1], dp[i − 2] + nums[i]) with two rolling variables.', 'Either skip house i or rob it and add the best up to i − 2. Only the last two values matter. O(n) time, O(1) space.', 'Do not try all subsets of houses.',
+        ['What changes in House Robber II?', 'Run it twice, excluding the first or the last house.'],
+        ['What does the example return?', '12 for [2,7,9,3,1].']],
+      ['How do you solve Coin Change?', 'dp[a] = min over coins of dp[a − c] + 1, with amount + 1 as infinity.', 'Base case dp[0] = 0. Unreachable amounts keep infinity and return −1. O(amount × coins).', 'Do not use greedy largest-coin-first.',
+        ['Why not greedy?', 'Coins like [1, 3, 4] for 6 make greedy use three coins instead of two.'],
+        ['Why amount + 1 as infinity?', 'It exceeds any real answer and cannot overflow.']],
+      ['Explain the O(n log n) Longest Increasing Subsequence.', 'Keep the smallest tail for each length and binary search each value\'s position.', 'A smaller tail leaves more room to extend. Replacing tails keeps the array sorted. Its length is the answer, though not the sequence itself.', 'Do not claim tails holds an actual subsequence.',
+        ['How do you reconstruct the sequence?', 'Store indices and parent pointers while updating tails.'],
+        ['What is the O(n²) version?', 'dp[i] = 1 + max dp[j] over j < i with smaller values.']],
+      ['Why does loop order matter in counting problems?', 'Amount outer counts ordered sequences; item outer counts unordered combinations.', 'With coins in the outer loop, each combination is built in one coin order. With amounts outer, every order is counted separately. Combination Sum IV and Coin Change II differ exactly here.', 'Do not swap loops without thinking.',
+        ['Which order does Coin Change II need?', 'Coins in the outer loop.'],
+        ['Which order does Combination Sum IV need?', 'Target in the outer loop.']],
+      ['How does Maximum Product Subarray handle negatives?', 'Track both the maximum and minimum product ending at each index.', 'A negative number turns the minimum into the maximum. At each step compute candidates from the number, max × number and min × number. Zeros reset both.', 'Do not track only the maximum.',
+        ['What is the complexity?', 'O(n) time and O(1) space.'],
+        ['Why include the number alone?', 'Starting fresh can beat extending a product.']],
+      ['Scenario: choose non-adjacent ad slots to maximise revenue in a feed. Approach?', 'House Robber DP over the slots.', 'Adjacent slots cannot both show ads. dp tracks the best revenue up to each slot. Two variables are enough.', 'Do not try every subset of slots.',
+        ['What if the feed is circular?', 'Use the House Robber II trick.'],
+        ['How do you return chosen slots?', 'Backtrack through the decisions or store them.']],
+      ['Scenario: find the minimum number of ticket bundles to buy exactly N tickets. Approach?', 'Coin Change DP with bundle sizes as coins.', 'dp[n] is the fewest bundles for n tickets. Unreachable counts return −1. O(N × bundle types).', 'Do not buy the largest bundle greedily.',
+        ['What if bundles have prices?', 'Minimise price instead of count with the same DP.'],
+        ['What if buying more than N is allowed?', 'Compute up to N plus the largest bundle and take the minimum.']],
+      ['Scenario: a recursive solution times out on long inputs. How do you fix it?', 'Add memoisation keyed by the changing arguments, then convert to bottom-up if needed.', 'Identify parameters that define a subproblem. Cache results in an array or map. Bottom-up removes recursion depth issues.', 'Do not just increase the time limit.',
+        ['How do you choose the memo key?', 'Use exactly the arguments that change between calls.'],
+        ['How do you check the speed-up?', 'Count states times work per state.']]
+    ],
+    revision: [
+      'State → recurrence → base cases → order.',
+      'Rolling variables when only recent states matter.',
+      'Coin Change: min over coins, infinity = amount + 1.',
+      'Loop order: items outer = combinations; amount outer = permutations.',
+      'LIS in O(n log n) with tails + binary search.',
+      'Look for House Robber, knapsack or LIS in disguise.'
+    ],
+    docs: [api('Arrays'), lc(322, 'Coin Change', 'coin-change'), lc(300, 'Longest Increasing Subsequence', 'longest-increasing-subsequence')]
+  }),
+
+  'dsa-dp-2d': makePage('dsa-dp-2d', {
+    title: 'Dynamic programming: 2D and strings',
+    why: 'Grid paths, longest common subsequence, edit distance, coin change counting and interleaving strings are the 2D DP problems interviewers return to. They test whether you can define dp[i][j] over two indices, fill the table in a safe order, handle the empty-prefix row and column, and compress to one row. Edit distance and LCS also explain real features such as diffs and fuzzy search.',
+    visual: 'A spreadsheet where each cell\'s formula only uses the cell above, the cell to the left and the cell diagonally up-left. Fill it row by row and the bottom-right cell holds the answer, like a running tally that every earlier cell contributed to.',
+    sections: [
+      section('dsa-dp-2d-grids', 'Grid DP',
+        'Unique Paths (LeetCode 62): dp[i][j] = dp[i - 1][j] + dp[i][j - 1], with the first row and column set to 1. Because each row only needs the row above, one array of length n suffices: dp[j] += dp[j - 1]. The example returns 28 for a 3 × 7 grid. Unique Paths II sets dp to 0 on obstacles; Minimum Path Sum takes the minimum instead of the sum.',
+        'Maximal Square (LeetCode 221) defines dp[i][j] as the side of the largest all-ones square ending at (i, j): 1 + min(top, left, diagonal). The example finds a 2 × 2 square, area 4. Triangle works bottom-up from the last row so each cell takes the smaller of its two children.',
+        'Pad the table with an extra row and column of zeros (size (m + 1) × (n + 1)) to avoid bounds checks, mapping dp[i][j] to cell (i - 1, j - 1). State this convention before writing the loops.'),
+      section('dsa-dp-2d-strings', 'Two-string DP: LCS and edit distance',
+        'For two strings, dp[i][j] usually describes prefixes a[0..i) and b[0..j). Longest Common Subsequence (LeetCode 1143): if the last characters match, dp[i][j] = dp[i - 1][j - 1] + 1, otherwise max(dp[i - 1][j], dp[i][j - 1]). The example returns 3 for "abcde" and "ace".',
+        'Edit Distance (LeetCode 72) adds base cases dp[i][0] = i and dp[0][j] = j (delete or insert everything). On a mismatch, take 1 + min of replace (diagonal), delete (top) and insert (left). The example returns 3 for "horse" → "ros". The same table, traced back, produces the actual edit script used by diff tools.',
+        'Interleaving String asks whether s3 interleaves s1 and s2: dp[i][j] is true if s3[0..i + j) can be formed from the prefixes. Longest Palindromic Subsequence is LCS of a string with its reverse, or an interval DP over dp[i][j] for substring i..j filled by increasing length.'),
+      section('dsa-dp-2d-knapsack', 'Knapsack-style tables and state machines',
+        'Coin Change II (LeetCode 518) counts combinations: conceptually dp[coin][amount], compressed to one array with coins in the outer loop so each combination is counted once. The example returns 4 ways to make 5 from [1,2,5]. Target Sum converts plus and minus signs into a subset-sum count with an offset or the (sum + target) / 2 trick.',
+        'Best Time to Buy and Sell Stock with Cooldown is a DP over days with states (holding, sold today, resting). Each day\'s states depend on yesterday\'s. Thinking in explicit states turns a confusing problem into three short recurrences.',
+        'Space optimisation: when a row depends only on the previous row, keep two rows or one row updated in the right direction. For 0/1 choices iterate capacity backwards; for unbounded choices iterate forwards. Mention this before the interviewer asks.')
+    ],
+    steps: ['Define dp[i][j] over prefixes or cells', 'Set the empty row/column base cases', 'Write the match/mismatch or neighbour recurrence', 'Fill row by row (or by length for intervals)', 'Compress to one row when only the previous row is used'],
+    code: dsaCode['dsa-dp-2d'],
+    problems: problems('dsa-dp-2d'),
+    mistakes: [
+      'Off-by-one between prefix lengths and character indices.',
+      'Missing base cases for empty prefixes in edit distance.',
+      'Overwriting values needed later when compressing to one row.',
+      'Iterating 0/1 knapsack capacity forwards.',
+      'Using substring logic for subsequence problems.'
+    ],
+    failures: [
+      'An edit distance implementation left dp[i][0] at zero and reported 0 edits between "abc" and "".',
+      'A one-row LCS overwrote the diagonal value before using it; keeping a saved previous diagonal fixed it.',
+      'Target Sum with an offset array went out of bounds when the target exceeded the total sum; an early check was missing.'
+    ],
+    tradeoffs: [
+      ['Full 2D table', 'You need to reconstruct the path or edit script.', 'Memory is tight and only the value is needed.', 'Rolling one or two rows.'],
+      ['Interval DP by length', 'Palindromes and substring ranges.', 'Simple prefix relations.', 'Prefix DP.'],
+      ['Explicit state machine', 'Stock problems with cooldowns or fees.', 'Single-transaction variants.', 'One-pass min-price scan.']
+    ],
+    questions: [
+      ['How do you count unique paths in a grid?', 'dp[i][j] = top + left, with the first row and column equal to 1.', 'Each cell can only be reached from above or the left. One rolling row gives O(n) space.', 'Do not enumerate paths recursively.',
+        ['What does the example return for 3 × 7?', '28 paths, the LeetCode sample answer.'],
+        ['How do obstacles change it?', 'Set dp to 0 at obstacle cells.']],
+      ['What is dp[i][j] in two-string problems?', 'The answer for prefixes a[0..i) and b[0..j).', 'Using prefix lengths makes row 0 and column 0 the empty-string base cases. Characters are a[i − 1] and b[j − 1].', 'Do not mix prefix lengths with indices.',
+        ['What is the table size?', '(len(a) + 1) × (len(b) + 1).'],
+        ['Why include empty prefixes?', 'They give natural base cases without special code.']],
+      ['Walk through Longest Common Subsequence.', 'Match: diagonal + 1; mismatch: max of top and left.', 'The table holds LCS lengths of prefixes. The bottom-right cell is the answer. O(m × n) time.', 'Do not confuse subsequence with substring.',
+        ['How do you recover the sequence?', 'Trace back from the bottom-right following matches.'],
+        ['What does the example return?', '3, for "ace".']],
+      ['Walk through Edit Distance.', 'Base cases i and j; mismatch is 1 + min(replace, delete, insert).', 'Diagonal is replace, top is delete and left is insert. A match copies the diagonal. "horse" to "ros" needs 3 edits.', 'Do not forget the empty-prefix base cases.',
+        ['Where is edit distance used?', 'Spell correction, fuzzy search and diff tools.'],
+        ['Can it be done in one row?', 'Yes, with a saved diagonal value.']],
+      ['How do you compress a 2D DP to one row safely?', 'Keep the previous row\'s needed values, especially the diagonal, before overwriting.', 'For top and left dependencies a single row updated left to right works. The diagonal needs a temporary variable. Choose the iteration direction to match 0/1 or unbounded choices.', 'Do not compress before the 2D version is correct.',
+        ['Which direction for 0/1 knapsack?', 'Capacity from high to low.'],
+        ['Which direction for unbounded?', 'Capacity from low to high.']],
+      ['How does Coin Change II avoid counting permutations?', 'Iterate coins in the outer loop and amounts inside.', 'Each combination is then built in a fixed coin order. Swapping the loops counts orders separately. The example gets 4 ways for 5.', 'Do not reuse the Combination Sum IV loop order.',
+        ['What is dp[0]?', '1, the empty combination.'],
+        ['What is the complexity?', 'O(coins × amount).']],
+      ['How do you approach stock problems with cooldown?', 'Model daily states (hold, sold, rest) and write transitions.', 'hold = max(hold, rest − price), sold = hold + price, rest = max(rest, sold from yesterday). Each day uses yesterday\'s values. O(n) time, O(1) space.', 'Do not try to pick buy and sell days by brute force.',
+        ['What does cooldown change?', 'You cannot buy the day after selling.'],
+        ['How would a fee change it?', 'Subtract the fee when selling.']],
+      ['Scenario: suggest the closest movie title to a misspelt search. Approach?', 'Edit distance to candidate titles, after a cheap filter to limit candidates.', 'Computing edit distance to every title is slow, so prefilter by prefix, length or n-grams. Rank survivors by distance and popularity. Cap the distance, for example at 2.', 'Do not compute full DP against millions of titles per keystroke.',
+        ['How do you prefilter?', 'Use a trigram index or a search engine\'s fuzzy query.'],
+        ['What distance threshold is typical?', '1 or 2 edits for short titles.']],
+      ['Scenario: show what changed between two versions of a policy document. Approach?', 'LCS over lines to find common lines; the rest are insertions and deletions.', 'Diff tools compute an LCS or a related shortest edit script. Trace back to label lines as kept, added or removed. Large files use optimised algorithms like Myers\'.', 'Do not compare line by line at the same index.',
+        ['Why lines instead of characters?', 'Fewer units and more readable output.'],
+        ['What is the complexity of plain LCS?', 'O(m × n) for m and n lines.']],
+      ['Scenario: count ways to assign + and − to ticket adjustments to reach a target total. Approach?', 'Target Sum as a subset-sum count with (sum + target) / 2.', 'Choosing the plus set P gives P − (sum − P) = target. Count subsets with sum (sum + target) / 2 using 0/1 knapsack. Check parity and bounds first.', 'Do not enumerate 2^n sign choices.',
+        ['When is the answer zero immediately?', 'When sum + target is odd or |target| exceeds the sum.'],
+        ['Which loop direction is needed?', 'Backwards over the sum for 0/1 choices.']]
+    ],
+    revision: [
+      'Grid: top + left (or min); one rolling row.',
+      'Strings: dp over prefix lengths, empty row/column base.',
+      'LCS: match diag + 1, else max(top, left).',
+      'Edit distance: 1 + min(replace, delete, insert).',
+      'Coin Change II: coins outer to count combinations.',
+      '0/1 backwards, unbounded forwards when compressing.'
+    ],
+    docs: [api('Arrays'), lc(72, 'Edit Distance', 'edit-distance'), lc(1143, 'Longest Common Subsequence', 'longest-common-subsequence')]
+  }),
+
+  'dsa-greedy': makePage('dsa-greedy', {
+    title: 'Greedy algorithms',
+    why: 'Greedy solutions are short and fast, but only correct when a local choice can be proven safe. Jump Game, Gas Station, Maximum Subarray (Kadane), Hand of Straights and Two City Scheduling are common. Interviewers want the proof idea (exchange argument or invariant), not just code that passes samples, and they like to ask when greedy fails.',
+    visual: 'Driving across India and always refuelling just enough to reach the farthest pump you can see. It works on that road because farther reach never hurts. On a road where some pumps are much cheaper than others, the same habit can cost more, which is why every greedy choice needs a reason.',
+    sections: [
+      section('dsa-greedy-proofs', 'When greedy works: exchange arguments and invariants',
+        'A greedy algorithm makes the locally best choice and never revisits it. It is correct when you can show that some optimal solution starts with that choice (an exchange argument) or that an invariant guarantees the best result. The earliest-end interval rule and Two City Scheduling by cost difference are classic exchange arguments.',
+        'Two City Scheduling (LeetCode 1029) sorts people by costA - costB and sends the first half to city A: anyone with a smaller difference saves more (or loses less) by going to A, so swapping any pair would not improve the total. The example returns 110 for the sample.',
+        'When you cannot find the argument, test the greedy against brute force on small random inputs. If they disagree, the problem likely needs DP. Coin Change with arbitrary denominations is the standard counterexample: largest-coin-first fails for [1, 3, 4] and amount 6.'),
+      section('dsa-greedy-reach', 'Reach, prefixes and Kadane',
+        'Jump Game (LeetCode 55) keeps the furthest reachable index; if the scan reaches an index beyond it, the end is unreachable. Jump Game II counts jumps with a BFS-by-levels view: the current level is [start, end], and the next level ends at the furthest reach from it. The example returns 2 for [2,3,1,1,4].',
+        'Gas Station (LeetCode 134): if total gas minus total cost is negative, no start works. Otherwise, whenever the running tank goes negative, no station from the current start to here can be a valid start, so restart after it. The example returns station 3.',
+        'Maximum Subarray (Kadane\'s algorithm, LeetCode 53) keeps the best sum ending here: either extend the previous subarray or start fresh at the current element. It returns 6 for the classic sample. Best Time to Buy and Sell Stock II adds every positive day-to-day gain.'),
+      section('dsa-greedy-structure', 'Greedy with sorting, counting and heaps',
+        'Hand of Straights sorts card values (or uses a TreeMap of counts) and always starts a group at the smallest remaining card, which must begin some group. Merge Triplets to Form Target Triplet keeps only triplets that do not exceed the target in any position and checks whether their maxima reach it.',
+        'Valid Parenthesis String tracks a range [low, high] of possible open counts, treating "*" as either bracket or empty, and fails if high drops below zero. Minimum Add to Make Parentheses Valid counts unmatched opens and closes in one pass. Broken Calculator works backwards from the target, halving when even, because reversing the operations makes the greedy choice obvious.',
+        'Many greedy solutions pair with a heap (Task Scheduler, Reorganize String) or sorting (intervals). The common thread is a provable rule for which item to take next; the data structure just makes that choice fast.')
+    ],
+    steps: ['Propose a local rule (take the best available item)', 'Argue it: exchange argument or invariant', 'Sort or use a heap to apply the rule quickly', 'Scan once, never undoing choices', 'Check against brute force on small inputs'],
+    code: dsaCode['dsa-greedy'],
+    problems: problems('dsa-greedy'),
+    mistakes: [
+      'Using greedy without any correctness argument.',
+      'Largest-coin-first for arbitrary coin systems.',
+      'Resetting Kadane\'s sum to 0 when all numbers are negative.',
+      'Forgetting the total-feasibility check in Gas Station.',
+      'Sorting by the wrong key (start vs end, cost vs difference).'
+    ],
+    failures: [
+      'A refund-bundle optimiser picked the largest bundle first and charged customers more than the optimal mix on some amounts.',
+      'A Kadane implementation initialised best to 0 and returned 0 for an all-negative array instead of the largest element.',
+      'A Two City Scheduling solution sorted by costA only and sent people with huge B savings to A.'
+    ],
+    tradeoffs: [
+      ['Greedy', 'Provable local rule, need for speed.', 'No exchange argument exists.', 'Dynamic programming.'],
+      ['Kadane', 'Maximum contiguous sum in O(n).', 'Need the subarray with constraints like length limits.', 'Prefix sums with a deque.'],
+      ['Work backwards', 'Operations easier to reverse (Broken Calculator).', 'Forward rule is already clear.', 'BFS over states.']
+    ],
+    questions: [
+      ['What is a greedy algorithm?', 'One that makes the locally best choice at each step and never revisits it.', 'It is fast and simple. It is correct only when a proof shows local choices lead to a global optimum.', 'Do not assume greedy works because samples pass.',
+        ['What proof techniques are common?', 'Exchange arguments and invariants.'],
+        ['What is the usual fallback?', 'Dynamic programming over the choices.']],
+      ['How does Jump Game decide reachability?', 'Track the furthest reachable index while scanning.', 'If the current index exceeds the furthest reach, the end is unreachable. O(n) time, O(1) space.', 'Do not run DFS over all jumps.',
+        ['What does the example print for [3,2,1,0,4]?', 'false, because index 4 cannot be reached.'],
+        ['How does Jump Game II count jumps?', 'Increase the count when the scan reaches the end of the current level.']],
+      ['Explain Kadane\'s algorithm.', 'Best sum ending here is max(current element, previous best + current element).', 'Track the global best across positions. Start both with the first element to handle all-negative arrays. O(n).', 'Do not initialise the best to zero.',
+        ['How do you return the subarray itself?', 'Record start and end indices when the best changes.'],
+        ['What does the example return?', '6 for the subarray [4, -1, 2, 1].']],
+      ['Why does the Gas Station restart rule work?', 'If the tank goes negative at i, no start between the old start and i can succeed.', 'Each of those starts would arrive at i with no more gas than the failed run had. So the next candidate is i + 1. A non-negative total guarantees the final candidate works.', 'Do not try every start in O(n²).',
+        ['When is the answer −1?', 'When total gas is less than total cost.'],
+        ['What does the example return?', 'Station 3, using zero-based indices.']],
+      ['Prove Two City Scheduling\'s sort by cost difference.', 'Exchange argument: swapping any A-person with a B-person who has a smaller difference cannot lower the total.', 'Sorting by costA − costB puts people who gain most from A first. Any assignment violating this order can be improved or kept equal by a swap. So the sorted split is optimal.', 'Do not sort by one city\'s cost only.',
+        ['What does the example return?', '110 for the LeetCode sample.'],
+        ['What is the complexity?', 'O(n log n) for sorting.']],
+      ['Give an example where greedy fails.', 'Coin Change with coins [1, 3, 4] and amount 6.', 'Largest-first takes 4 + 1 + 1, three coins. The optimum is 3 + 3, two coins. DP finds it.', 'Do not generalise from the Indian rupee coin system.',
+        ['Why does greedy work for standard currency?', 'Those coin systems are designed to be canonical.'],
+        ['How do you detect failure quickly?', 'Compare with brute force on small random inputs.']],
+      ['How does Valid Parenthesis String handle "*"?', 'Track a range [low, high] of possible open counts.', '"(" raises both, ")" lowers both, "*" lowers low and raises high. Clamp low at zero and fail if high goes negative. Valid if low is zero at the end.', 'Do not branch over all choices for each star.',
+        ['What is the complexity?', 'O(n) time and O(1) space.'],
+        ['Why clamp low at zero?', 'Open counts cannot be negative; stars can act as empty.']],
+      ['Scenario: assign 2n interviewers to two office locations minimising travel cost. Approach?', 'Two City Scheduling: sort by cost difference and split in half.', 'People who save most by going to the first office go there. The rest go to the second. O(n log n).', 'Do not assign each person to their cheaper city ignoring the 50/50 limit.',
+        ['What if locations have different capacities?', 'Sort the same way and split at the first capacity.'],
+        ['What if there are three cities?', 'Greedy no longer suffices; use DP or min-cost flow.']],
+      ['Scenario: find the best contiguous period of daily profit for a cinema. Approach?', 'Kadane\'s algorithm over daily profits.', 'Track the best sum ending each day and the global best with indices. Negative stretches are dropped automatically. O(n).', 'Do not check every start and end day.',
+        ['What if the period must be at least 7 days?', 'Use prefix sums with the minimum prefix up to i − 7.'],
+        ['What if all days are negative?', 'Return the least negative day.']],
+      ['Scenario: a colleague\'s greedy discount optimiser passes tests but customers report overcharges. What do you do?', 'Test it against brute force or DP on small cases to find counterexamples.', 'Generate random small inputs and compare results. A mismatch proves the greedy rule is unsafe. Replace it with DP or prove a restricted case where greedy holds.', 'Do not patch individual reported cases.',
+        ['How small should test cases be?', 'Small enough for brute force, such as up to 10 items.'],
+        ['What if DP is too slow?', 'Bound the input or use an approximation with documented limits.']]
+    ],
+    revision: [
+      'Greedy needs a proof: exchange argument or invariant.',
+      'Jump Game: furthest reach; Jump II: BFS levels.',
+      'Gas Station: total ≥ 0, restart after negative tank.',
+      'Kadane: max(x, cur + x); init with first element.',
+      'Two City: sort by costA − costB.',
+      'Unsure? Compare with brute force; else DP.'
+    ],
+    docs: [api('Arrays'), lc(55, 'Jump Game', 'jump-game'), lc(134, 'Gas Station', 'gas-station')]
+  })
+};
