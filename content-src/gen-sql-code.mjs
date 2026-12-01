@@ -16,7 +16,9 @@ const sets = {
   'topic-pages-kafka-code.js': ['kafkaCode', { 'kafka-core': 'KafkaPartitionLog', 'kafka-delivery': 'KafkaIdempotentProducer', 'kafka-ordering': 'KafkaRetryDlt',
     'kafka-outbox': 'KafkaOutbox', 'kafka-spring': 'KafkaListenerErrors' }],
   'topic-pages-redis-code.js': ['redisCode', { 'redis-structures': 'RedisStructures', 'redis-cache-patterns': 'RedisCacheAside', 'redis-spring': 'RedisSpringCache',
-    'redis-locks': 'RedisLockFencing', 'redis-ha': 'RedisClusterSlots' }]
+    'redis-locks': 'RedisLockFencing', 'redis-ha': 'RedisClusterSlots' }],
+  'topic-pages-resilience-code.js': ['resilienceCode', { 'res-timeouts': 'ResilTimeoutRetry', 'res-circuit': 'ResilCircuitBreaker', 'res-metrics': 'ResilMetrics',
+    'res-tracing': 'ResilTraceContext', 'res-slo': 'ResilSloBurnRate' }]
 };
 const only = process.argv.slice(2);
 for (const [target, [name, files]] of Object.entries(sets)) {
