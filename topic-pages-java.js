@@ -7,5 +7,7 @@ import { javaPagesE } from './topic-pages-java-e.js';
 import { javaPagesF } from './topic-pages-java-f.js';
 import { javaPagesG } from './topic-pages-java-g.js';
 import { javaPagesH } from './topic-pages-java-h.js';
+import { depthSections } from './topic-pages-depth.js';
 
-export const topicPagesJava = { ...javaPagesA, ...javaPagesB, ...javaPagesC, ...javaPagesD, ...javaPagesE, ...javaPagesF, ...javaPagesG, ...javaPagesH };
+const allJava = { ...javaPagesA, ...javaPagesB, ...javaPagesC, ...javaPagesD, ...javaPagesE, ...javaPagesF, ...javaPagesG, ...javaPagesH };
+export const topicPagesJava = Object.fromEntries(Object.entries(allJava).map(([id, page]) => [id, depthSections[id] ? { ...page, sections: [...page.sections, ...depthSections[id]] } : page]));

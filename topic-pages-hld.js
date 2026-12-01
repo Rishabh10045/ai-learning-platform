@@ -1,6 +1,7 @@
 import { hldPage, section as s, source as doc } from './topic-pages-hld-format.js';
 import { hldCode } from './topic-pages-hld-code.js';
 import { hldVideos } from './topic-pages-hld-media.js';
+import { depthSections } from './topic-pages-depth.js';
 
 const concepts = {
   'hld-requirements': {
@@ -1693,7 +1694,7 @@ export const topicPagesHld = Object.fromEntries(
     const [code, explanation] = models[id] || [];
     return [id, hldPage(id, {
       ...data,
-      sections: code ? [...data.sections, s(id + '-local-model', code.file.split('/').pop(), explanation)] : data.sections,
+      sections: [...(code ? [...data.sections, s(id + '-local-model', code.file.split('/').pop(), explanation)] : data.sections), ...(depthSections[id] || [])],
       code,
       videos: hldVideos(id)
     })];
