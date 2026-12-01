@@ -2,5 +2,6 @@
 import { javaPagesA } from './topic-pages-java-a.js';
 import { javaPagesB } from './topic-pages-java-b.js';
 import { javaPagesC } from './topic-pages-java-c.js';
+import { javaPagesD } from './topic-pages-java-d.js';
 
-export const topicPagesJava = { ...javaPagesA, ...javaPagesB, ...javaPagesC };
+export const topicPagesJava = { ...javaPagesA, ...javaPagesB, ...javaPagesC, ...javaPagesD };
