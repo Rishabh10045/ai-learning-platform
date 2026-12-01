@@ -121,3 +121,11 @@ Every page has the same layout as before: why interviewers ask it, 3 sections, a
 - 14 pattern pages: two pointers, sliding window, prefix sums and hashing, binary search, stacks, heaps, intervals, linked lists, trees, graphs, backtracking, DP 1D, DP 2D and greedy.
 - Each page has a **Java 21 template** that solves 3–5 real LeetCode problems on their sample inputs, and a **Practice problems** card with 11–12 free **Medium** problems (158 in total). Every problem was checked on LeetCode.
 - How to use it: read the page, type the template from memory once, then solve 2 practice problems a night from the same pattern. If you are stuck for 25 minutes, read the template again, not a solution.
+
+## 13. My Plan (sidebar link "My Plan ✓")
+A 70-day, 10-week plan made for your evenings, starting **Tue 1 Dec 2026**: weekdays 9–11 PM IST (about 2 hours), Saturday and Sunday about 6.5 hours. The **Start here** card on Today also shows a link to your current plan-day.
+- **Up next** shows one plan-day: 10 minutes of Due today, the new topic pages (each a link), a code task, and 3–4 questions to speak in Recall mode. Weekends add DSA practice, a **timed mock interview** (one every week), and from week 6 **applying** to jobs.
+- **Weeks**: 1–2 self-intro, STAR stories and core Java (plus concurrency); 3–4 Spring in depth; 5 SQL, Kafka, Redis and resilience; 6–7 LLD and HLD, and start applying; 8–10 a Spring AI RAG project, the remaining DSA patterns, revision and mocks. Every topic in the Index appears at least once.
+- **Tick** "Mark Day N done" when you finish. The plan moves forward **only when you tick**, never by the calendar. If you miss an evening, the same day waits for you, with a small note saying how many days behind the suggested date you are. That is fine.
+- You can untick a day, or tick a later day early. Ticks are saved inside the same progress (`ai-learning-platform.study-desk.v1`); older progress loads with no days ticked.
+- Some LLM rows (for example LLM basics) still have no page. Their link opens the Index row; use a free video or the docs that night.
