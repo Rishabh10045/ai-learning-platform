@@ -30,6 +30,7 @@ import { topicPagesCon } from './topic-pages-con.js';
 import { topicPagesStory } from './topic-pages-story.js';
 import { topicPagesSql } from './topic-pages-sql.js';
 import { topicPagesJava } from './topic-pages-java.js';
+import { topicPagesKafka } from './topic-pages-kafka.js';
 import { questionCatalog, dueQuestions, recallReadiness, recallId, studyStreak, RECALL_LABELS } from './topic-recall.js';
 import { pickMockQuestions, mockSummary, MOCK_LEVELS, MOCK_LEVEL_LABELS, MOCK_COUNTS, MOCK_SECONDS } from './topic-mock.js';
 import { aiPrompts, masterTutorPrompt, fillPrompt } from './topic-ai-prompts.js';
@@ -82,7 +83,7 @@ async function start() {
     course: adapter.course, progress: host.progress(), today: today(), sync: pill(), quizLock: id => host.quizLock(id),
     headerLinks: [{ label: 'Account', href: '#account' }], renderAccount,
     roadmap: topicIndexV2, topicStatus: topicProgressStatus,
-    topicPages: { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines, ...topicPagesHld, ...topicPagesHldCases, ...topicPagesCon, ...topicPagesStory, ...topicPagesSql, ...topicPagesJava },
+    topicPages: { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines, ...topicPagesHld, ...topicPagesHldCases, ...topicPagesCon, ...topicPagesStory, ...topicPagesSql, ...topicPagesJava, ...topicPagesKafka },
     recall: { questionCatalog, dueQuestions, recallReadiness, recallId, studyStreak, labels: RECALL_LABELS },
     mock: { pick: pickMockQuestions, summary: mockSummary, levels: MOCK_LEVELS, levelLabels: MOCK_LEVEL_LABELS, counts: MOCK_COUNTS, seconds: MOCK_SECONDS },
     aiPrompts: { list: aiPrompts, master: masterTutorPrompt, fill: fillPrompt },

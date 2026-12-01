@@ -1,4 +1,4 @@
-// Regenerates topic-pages-sql-code.js and topic-pages-java-code.js from notes/java-examples and their real JDK 21 output.
+// Regenerates topic-pages-*-code.js (SQL, Java, Kafka, Redis, resilience, Spring AI, DSA) from notes/java-examples and their real JDK 21 output.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const java = process.env.JAVA || 'java';
@@ -12,9 +12,13 @@ const sets = {
     'java-autoconfig': 'JavaAutoConfig', 'java-aop': 'JavaAopProxy', 'java-profiles': 'JavaProfilesConfig', 'java-actuator': 'JavaActuatorHealth',
     'java-rest': 'JavaRestSemantics', 'java-validation': 'JavaValidationRules', 'java-rfc9457': 'JavaProblemDetails', 'java-security': 'JavaSecurityFilterChain',
     'java-jwt': 'JavaJwtHs256', 'java-oauth': 'JavaOauthPkce', 'java-dirty': 'JavaDirtyChecking', 'java-lazy': 'JavaLazyLoading',
-    'java-unit': 'JavaUnitTesting', 'java-slice': 'JavaSliceTests', 'java-testcontainers': 'JavaTestcontainersWhy' }]
+    'java-unit': 'JavaUnitTesting', 'java-slice': 'JavaSliceTests', 'java-testcontainers': 'JavaTestcontainersWhy' }],
+  'topic-pages-kafka-code.js': ['kafkaCode', { 'kafka-core': 'KafkaPartitionLog', 'kafka-delivery': 'KafkaIdempotentProducer', 'kafka-ordering': 'KafkaRetryDlt',
+    'kafka-outbox': 'KafkaOutbox', 'kafka-spring': 'KafkaListenerErrors' }]
 };
+const only = process.argv.slice(2);
 for (const [target, [name, files]] of Object.entries(sets)) {
+  if (only.length && !only.includes(target)) continue;
   const out = {};
   for (const [id, cls] of Object.entries(files)) {
     const file = 'notes/java-examples/' + cls + '.java';
