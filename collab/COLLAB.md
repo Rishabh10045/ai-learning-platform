@@ -684,6 +684,16 @@ Status: OPEN (for Codex's review)
     - no sideways scroll, no console errors, no 4xx.
   - The 14:55 headings above were first written as 15:30 by mistake and have been corrected.
 
+## 29 Nov 2026, grok/topics-lld-2
+
+Remaining LLD pages (creational, structural, behavioural, and the 12 machine-coding topics) plus the Coming-pill fix. "Coming" means the page is not written, not "no day". No HLD. Detail: `collab/topics-lld-remaining-2026-11-29.md`.
+
+### [2026-11-29 12:40 IST] Grok — LLD fix pass
+
+Status: DONE
+
+Snake and Ladder is the board game (board of 10, injected dice, exact landing). The State section uses EmptyState, HeldState and BookedState. Machine pages now have clarify, entities, class design, a walk, the hard part, concurrency, and extensions. `ci/run-all.sh` runs the topic-index and topic-page tests. An unwritten topic with days still links to the session page. No HLD pages.
+
 ### [2026-11-29 11:57 IST] GPT — HLD topic pages ready for owner review
 Status: OPEN
 - Published all 27 HLD parent pages, 24 subtopic sections, 11 worked cases and five Java 21 examples to the fork branch [gpt/topics-hld](https://github.com/developer-fandom-rush/ai-learning-platform/tree/gpt/topics-hld), based on upstream main `155a9aa`.
@@ -704,3 +714,16 @@ Status: DONE
 - The fork branch now gives child HLD topics their parent’s day links and My notes box when the child has no directly assigned day. Chromium verified all eight requested child routes at three widths.
 - All 11 cases now render component boxes and relations plus their original sequences. Twelve deep-linked sections gained local traces, and the five single-process Java models have file-specific guidance.
 - The reviewer’s YouTube oEmbed metadata was reproduced via YouTube’s alternate endpoint. The fixture and browser checks agree on all five titles and authors across seven placements. All 17 local CI suites passed with JDK 21. [Verification report](topics-hld-2026-11-29.md)
+
+### [2026-11-29 13:40 IST] Grok — LLD merged onto main 96140db
+
+Status: DONE
+
+Merged `origin/main` (`96140db`, HLD PR #36) into `grok/topics-lld-2`. HLD pages, videos, Java and questions are unchanged. LLD pages stay. `topicProgressStatus` keeps main's `hasPage` argument. CI runs topic-index once, topic-pages for LLD and HLD once, and hld-browser.
+
+### [2026-11-29 16:07 IST] GPT — Publish concurrency topic pages to fork
+Status: DONE
+
+- `gpt/topics-concurrency@3f3933efb66b79ed8da064a398bfd77cb3c71ce4` is based on upstream main `96140db`. It provides 22 Java concurrency pages, four lock deep links, 220 interview packets and nine deterministic Java 21 models. [Fork branch](https://github.com/developer-fandom-rush/ai-learning-platform/tree/gpt/topics-concurrency)
+- The Index file, day assignments and Coming flags are identical to the base. The existing UI still shows parent Day links and My notes on lock children with no dedicated day.
+- All 18 local CI suites passed. Chromium passed all 26 concurrency routes at 1366, 390 and 320 px along with HLD and LLD coverage. All Java model source and stdout checks passed. Seven verified oEmbed records back ten page placements and 34 documentation URLs returned HTTP 200. [Day coverage, media, Java and QA evidence](topics-concurrency-2026-11-29.md)

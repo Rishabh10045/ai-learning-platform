@@ -19,8 +19,19 @@ import { accountCard } from './study-panels.js';
 import { warmupLessons, depthPackets, stretchPlans } from './day-depth.js';
 import { topicIndexV2, topicProgressStatus } from './topic-index-v2.js';
 import { topicPagesLld } from './topic-pages-lld.js';
+import { topicPagesLldPatterns } from './topic-pages-lld-patterns.js';
+import { topicPagesLldMachines } from './topic-pages-lld-machines.js';
 import { topicPagesHld } from './topic-pages-hld.js';
 import { topicPagesHldCases } from './topic-pages-hld-cases.js';
+import { hldCode } from './topic-pages-hld-code.js';
+import { hldPage } from './topic-pages-hld-format.js';
+import { hldVideos } from './topic-pages-hld-media.js';
+import { topicPagesCon } from './topic-pages-con.js';
+import { topicPagesStory } from './topic-pages-story.js';
+import { topicPagesSql } from './topic-pages-sql.js';
+import { topicPagesJava } from './topic-pages-java.js';
+import { questionCatalog, dueQuestions, recallReadiness, recallId, studyStreak, RECALL_LABELS } from './topic-recall.js';
+import { aiPrompts, masterTutorPrompt, fillPrompt } from './topic-ai-prompts.js';
 import { createCodexAdapter, createCodexHost } from './ui/adapters/codex-adapter.js';
 
 const S = window.StudyDeskSchedule, E = window.StudyDeskEngagement, qs = new URLSearchParams(location.search);
@@ -45,7 +56,7 @@ function refresh() {
   renderAccount();
 }
 function localHasProgress() {
-  try { const s = readProgress(localStorage); return Boolean(Object.keys(s.sessions).length || Object.keys(s.personalNotes).length || Object.keys(s.topicTakeaways).length); } catch { return false; }
+  try { const s = readProgress(localStorage); return Boolean(Object.keys(s.sessions).length || Object.keys(s.personalNotes).length || Object.keys(s.topicTakeaways).length || Object.keys(s.recall || {}).length); } catch { return false; }
 }
 let accountSlot = null;
 function renderAccount(slot) {
@@ -69,7 +80,10 @@ async function start() {
   desk = window.StudyDesk.mount(document.getElementById('app'), {
     course: adapter.course, progress: host.progress(), today: today(), sync: pill(), quizLock: id => host.quizLock(id),
     headerLinks: [{ label: 'Account', href: '#account' }], renderAccount,
-    roadmap: topicIndexV2, topicStatus: topicProgressStatus, topicPages: { ...topicPagesLld, ...topicPagesHld, ...topicPagesHldCases },
+    roadmap: topicIndexV2, topicStatus: topicProgressStatus,
+    topicPages: { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines, ...topicPagesHld, ...topicPagesHldCases, ...topicPagesCon, ...topicPagesStory, ...topicPagesSql, ...topicPagesJava },
+    recall: { questionCatalog, dueQuestions, recallReadiness, recallId, studyStreak, labels: RECALL_LABELS },
+    aiPrompts: { list: aiPrompts, master: masterTutorPrompt, fill: fillPrompt },
     onChange: async change => { const r = await host.change(change); refresh(); return r; }
   });
   window.STUDY_DESK.desk = desk;

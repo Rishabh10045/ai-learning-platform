@@ -250,7 +250,7 @@
 .sd-notetext p { margin: 4px 0; }
 .sd-emptynote { color: var(--sd-ink-3); font-style: italic; }
 .sd-testcard.is-locked { background: var(--sd-locked-bg); }
-.sd-toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1b1f2a; color: #fff; padding: 10px 16px; border-radius: 10px; max-width: min(92vw, 640px); z-index: 60; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.sd-toast { pointer-events: none; position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1b1f2a; color: #fff; padding: 10px 16px; border-radius: 10px; max-width: min(92vw, 640px); z-index: 60; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
 
 /* mobile */
 @media (max-width: 900px) {
@@ -442,4 +442,33 @@
   .sd-calrow > .sd-badge { grid-column: 2; grid-row: 1; justify-self: end; }
   .sd-calrow .sd-cal-main { grid-column: 1; grid-row: 2; overflow-wrap: break-word; }
   .sd-calrow .sd-cal-off { grid-column: 2; grid-row: 2; justify-self: end; }
+}
+
+/* Recall mode, Due today, readiness, Start here, AI prompts (Dec 2026) */
+.sd-mode { margin: 4px 0 8px; }
+.sd-recall { border-top: 1px solid var(--sd-line); padding: 12px 0; }
+.sd-recall-h { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sd-recall-q { font-size: 16px; margin: 8px 0; }
+.sd-recall-ta { min-height: 64px; }
+.sd-answer { margin-top: 8px; padding: 8px 12px; border-left: 3px solid var(--sd-accent); background: var(--sd-surface); }
+.sd-grade { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.sd-grade-got { border-color: var(--sd-complete); color: var(--sd-complete); }
+.sd-grade-partly { border-color: var(--sd-progress); color: var(--sd-progress); }
+.sd-grade-missed { border-color: #b42318; color: #b42318; }
+.sd-pill.sd-recall-got { background: var(--sd-complete-bg); color: var(--sd-complete); }
+.sd-pill.sd-recall-partly { background: var(--sd-progress-bg); color: var(--sd-progress); }
+.sd-pill.sd-recall-missed { background: #fde8e7; color: #b42318; }
+.sd-pill.is-due { outline: 2px solid currentColor; }
+.sd-ready-overall { font-size: 24px; }
+.sd-table-wrap { overflow-x: auto; max-width: 100%; }
+.sd-ready-table td, .sd-ready-table th { white-space: nowrap; }
+.sd-ready-pct { display: inline-block; min-width: 3.2em; }
+.sd-motivation { font-size: 17px; font-style: italic; margin: 6px 0 10px; }
+.sd-start-steps li, .sd-notebook li { margin: 6px 0; }
+.sd-streak { font-weight: 600; }
+.sd-prompt textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.sd-start code { overflow-wrap: anywhere; }
+@media (prefers-color-scheme: dark) {
+  .sd-pill.sd-recall-missed { background: #3a1716; color: #ff9b94; }
+  .sd-grade-missed { border-color: #ff9b94; color: #ff9b94; }
 }

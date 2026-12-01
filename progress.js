@@ -3,6 +3,7 @@ import { videosForDay } from './lesson-videos.js';
 import { assessmentVersion, gradeAssessment, passCount, sessionQA } from './session-qa.js';
 import { defaultPreferences, indiaTime, missedPlanPenalty, missedPlannedSessions } from './study-planner.js';
 import { getTopic, takeawayLimit } from './topic-index.js';
+import { cleanRecall, cleanRecallDays, saveRecall as applyRecall } from './topic-recall.js';
 
 export const storageKey = 'ai-learning-platform.study-desk.v1';
 
@@ -13,7 +14,7 @@ export function todayInIndia(now = new Date()) {
 export function emptyProgress() {
   return {
     sessions: {}, unavailable: [], videoProgress: {}, personalNotes: {}, udemyLectures: {},
-    assessments: {}, planned: {}, topicTakeaways: {}, preferences: { ...defaultPreferences }
+    assessments: {}, planned: {}, topicTakeaways: {}, recall: {}, recallDays: {}, preferences: { ...defaultPreferences }
   };
 }
 
@@ -42,6 +43,9 @@ export function readProgress(storage) {
       state.topicTakeaways[id] = text;
     }
   }
+  // Recall grades were added in Dec 2026. Progress saved before that has no `recall` and loads as {}.
+  state.recall = cleanRecall(parsed?.recall);
+  state.recallDays = cleanRecallDays(parsed?.recallDays);
   for (const [date, number] of Object.entries(parsed?.planned || {})) {
     if (validDate(date) && date >= START_DATE && Number.isInteger(number) && days[number - 1]) state.planned[date] = number;
   }
@@ -315,4 +319,10 @@ export function checkpoint(state, day, date) {
     'Pending assignment: ' + (todo.map(block => block.title).join('; ') || 'None'),
     'Next lesson: ' + (next ? 'Day ' + next.number + ' · ' + next.title : 'Roadmap complete')
   ].join('\n');
+}
+
+// One self-grade on a topic-page interview question (Recall mode). Schedules the next revision at +1/+3/+7/+21 days.
+export function saveRecallGrade(state, action, today) {
+  if (!validDate(today)) throw new Error('Choose a valid date.');
+  return applyRecall(state, action, today);
 }

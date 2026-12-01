@@ -1,0 +1,236 @@
+{
+  "v9ejT8FO-7I": {
+    "title": "Strategy Pattern \u2013 Design Patterns (ep 1)",
+    "author": "Christopher Okhravi",
+    "minutes": 35,
+    "url": "https://www.youtube.com/watch?v=v9ejT8FO-7I"
+  },
+  "_BpmfnqjgzQ": {
+    "title": "Observer Pattern \u2013 Design Patterns (ep 2)",
+    "author": "Christopher Okhravi",
+    "minutes": 50,
+    "url": "https://www.youtube.com/watch?v=_BpmfnqjgzQ"
+  },
+  "GCraGHx6gso": {
+    "title": "Decorator Pattern \u2013 Design Patterns (ep 3)",
+    "author": "Christopher Okhravi",
+    "minutes": 55,
+    "url": "https://www.youtube.com/watch?v=GCraGHx6gso"
+  },
+  "EcFVTgRHJLM": {
+    "title": "Factory Method Pattern \u2013 Design Patterns (ep 4)",
+    "author": "Christopher Okhravi",
+    "minutes": 27,
+    "url": "https://www.youtube.com/watch?v=EcFVTgRHJLM"
+  },
+  "v-GiuMmsXj4": {
+    "title": "Abstract Factory Pattern \u2013 Design Patterns (ep 5)",
+    "author": "Christopher Okhravi",
+    "minutes": 26,
+    "url": "https://www.youtube.com/watch?v=v-GiuMmsXj4"
+  },
+  "hUE_j6q0LTQ": {
+    "title": "Singleton Pattern \u2013 Design Patterns (ep 6)",
+    "author": "Christopher Okhravi",
+    "minutes": 20,
+    "url": "https://www.youtube.com/watch?v=hUE_j6q0LTQ"
+  },
+  "9qA5kw8dcSU": {
+    "title": "Command Pattern \u2013 Design Patterns (ep 7)",
+    "author": "Christopher Okhravi",
+    "minutes": 39,
+    "url": "https://www.youtube.com/watch?v=9qA5kw8dcSU"
+  },
+  "2PKQtcJjYvc": {
+    "title": "Adapter Pattern \u2013 Design Patterns (ep 8)",
+    "author": "Christopher Okhravi",
+    "minutes": 27,
+    "url": "https://www.youtube.com/watch?v=2PKQtcJjYvc"
+  },
+  "K4FkHVO5iac": {
+    "title": "Facade Pattern \u2013 Design Patterns (ep 9)",
+    "author": "Christopher Okhravi",
+    "minutes": 16,
+    "url": "https://www.youtube.com/watch?v=K4FkHVO5iac"
+  },
+  "NwaabHqPHeM": {
+    "title": "Proxy Pattern \u2013 Design Patterns (ep 10)",
+    "author": "Christopher Okhravi",
+    "minutes": 38,
+    "url": "https://www.youtube.com/watch?v=NwaabHqPHeM"
+  },
+  "7ocpwK9uesw": {
+    "title": "Template Method Pattern \u2013 Design Patterns (ep 13)",
+    "author": "Christopher Okhravi",
+    "minutes": 51,
+    "url": "https://www.youtube.com/watch?v=7ocpwK9uesw"
+  },
+  "EWDmWbJ4wRA": {
+    "title": "Composite Pattern \u2013 Design Patterns (ep 14)",
+    "author": "Christopher Okhravi",
+    "minutes": 71,
+    "url": "https://www.youtube.com/watch?v=EWDmWbJ4wRA"
+  },
+  "uNTNEfwYXhI": {
+    "title": "Iterator Pattern \u2013 Design Patterns (ep 16)",
+    "author": "Christopher Okhravi",
+    "minutes": 97,
+    "url": "https://www.youtube.com/watch?v=uNTNEfwYXhI"
+  },
+  "N12L5D78MAA": {
+    "title": "State Pattern \u2013 Design Patterns (ep 17)",
+    "author": "Christopher Okhravi",
+    "minutes": 81,
+    "url": "https://www.youtube.com/watch?v=N12L5D78MAA"
+  },
+  "6Wi2XZeAf-Q": {
+    "title": "Builder Pattern - Design Patterns |  Object Oriented Design | OOPs | Java",
+    "author": "Udit Agarwal",
+    "minutes": 14,
+    "url": "https://www.youtube.com/watch?v=6Wi2XZeAf-Q"
+  },
+  "ITSytkUBbZ8": {
+    "title": "The Prototype Design Pattern",
+    "author": "Design Patterns Lectures",
+    "minutes": 7,
+    "url": "https://www.youtube.com/watch?v=ITSytkUBbZ8"
+  },
+  "Ma6zG5C4KNk": {
+    "title": "L02: Notification System | Low Level Design",
+    "author": "CodeNCode",
+    "minutes": 49,
+    "url": "https://www.youtube.com/watch?v=Ma6zG5C4KNk"
+  },
+  "_GdGuYpZmEg": {
+    "title": "L03: Logging Framework| Low Level Design",
+    "author": "CodeNCode",
+    "minutes": 66,
+    "url": "https://www.youtube.com/watch?v=_GdGuYpZmEg"
+  },
+  "wIo7igW3sW4": {
+    "title": "L04: Parking Lot LLD | Low Level Design",
+    "author": "CodeNCode",
+    "minutes": 39,
+    "url": "https://www.youtube.com/watch?v=wIo7igW3sW4"
+  },
+  "SxWF_RKQxEc": {
+    "title": "L05: Vending Machine | Low Level Design",
+    "author": "CodeNCode",
+    "minutes": 53,
+    "url": "https://www.youtube.com/watch?v=SxWF_RKQxEc"
+  },
+  "vV_H_TDeYlU": {
+    "title": "L10: LRU Cache | Low Level Design",
+    "author": "CodeNCode",
+    "minutes": 36,
+    "url": "https://www.youtube.com/watch?v=vV_H_TDeYlU"
+  },
+  "-ajr7rBfhgQ": {
+    "title": "L13: Elevator System | Low Level Design",
+    "author": "CodeNCode",
+    "minutes": 39,
+    "url": "https://www.youtube.com/watch?v=-ajr7rBfhgQ"
+  },
+  "DtCkzn9JiFY": {
+    "title": "L15: Splitwise LLD | Low Level Design",
+    "author": "CodeNCode",
+    "minutes": 60,
+    "url": "https://www.youtube.com/watch?v=DtCkzn9JiFY"
+  },
+  "dC-lz_GGTL4": {
+    "title": "I Solved BookMyShow Seat Clash! Full LLD + Lock Expiry + Why Redis is Must",
+    "author": "Shubh Patel",
+    "minutes": 45,
+    "url": "https://www.youtube.com/watch?v=dC-lz_GGTL4"
+  },
+  "2QvlBrhLLHc": {
+    "title": "Splitwise Low Level Design (LLD) Java | Simplify Debts Algorithm, Strategy Pattern & Code",
+    "author": "Shubh Patel",
+    "minutes": 47,
+    "url": "https://www.youtube.com/watch?v=2QvlBrhLLHc"
+  },
+  "hOzH7ecc8vg": {
+    "title": "Logger System LLD in Java | UML, Concurrency & Design Patterns Explained \ud83d\udcdd",
+    "author": "Shubh Patel",
+    "minutes": 26,
+    "url": "https://www.youtube.com/watch?v=hOzH7ecc8vg"
+  },
+  "Fx6Z9Jfvk0o": {
+    "title": "Chess Game LLD in Java | UML, Move Strategies & Code Explained \u265f\ufe0f",
+    "author": "Shubh Patel",
+    "minutes": 50,
+    "url": "https://www.youtube.com/watch?v=Fx6Z9Jfvk0o"
+  },
+  "L7hvkK188Ek": {
+    "title": "Snakes and Ladders LLD in Java | UML, Extensible Design & Code Explained",
+    "author": "Shubh Patel",
+    "minutes": 43,
+    "url": "https://www.youtube.com/watch?v=L7hvkK188Ek"
+  },
+  "cK1_3DVpIGc": {
+    "title": "Low Level Design of BookMyShow",
+    "author": "SingleThread",
+    "minutes": 14,
+    "url": "https://www.youtube.com/watch?v=cK1_3DVpIGc"
+  },
+  "7rjVcUqsJWM": {
+    "title": "Rate Limiter Design (LLD) | Token, Leaky, Fixed & Sliding Window | Code Implementation | Part 2",
+    "author": "Devaraj Umapathi",
+    "minutes": 37,
+    "url": "https://www.youtube.com/watch?v=7rjVcUqsJWM"
+  },
+  "Q8xvy5mzFdc": {
+    "title": "Chain of Responsibility Pattern in Java (LLD Interview)",
+    "author": "NodePrism",
+    "minutes": 2,
+    "url": "https://www.youtube.com/watch?v=Q8xvy5mzFdc"
+  },
+  "w8IEN9Ajs84": {
+    "title": "Design Patterns for LLD Interviews, Part 1: State, Strategy, Observer, Command, Chain Responsibility",
+    "author": "HotShard",
+    "minutes": 19,
+    "url": "https://www.youtube.com/watch?v=w8IEN9Ajs84"
+  },
+  "BSVKUk58K6U": {
+    "title": "OOP 1 | Introduction & Concepts - Classes, Objects, Constructors, Keywords",
+    "author": "Kunal Kushwaha",
+    "minutes": 10,
+    "url": "https://www.youtube.com/watch?v=BSVKUk58K6U"
+  },
+  "lvFGsh2tRq0": {
+    "title": "Single Responsibility Principle Java Example \ud83d\ude80",
+    "author": "SingleThread",
+    "minutes": 3,
+    "url": "https://www.youtube.com/watch?v=lvFGsh2tRq0"
+  },
+  "oUHdLrbxZiA": {
+    "title": "Open Closed Principle With Example In Software Engineering",
+    "author": "SingleThread",
+    "minutes": 3,
+    "url": "https://www.youtube.com/watch?v=oUHdLrbxZiA"
+  },
+  "6sBBe9wTDOI": {
+    "title": "Liskov Substitution Principle Explained",
+    "author": "SingleThread",
+    "minutes": 4,
+    "url": "https://www.youtube.com/watch?v=6sBBe9wTDOI"
+  },
+  "9CxOLJ8mBlw": {
+    "title": "Interface Segregation Principle",
+    "author": "SingleThread",
+    "minutes": 3,
+    "url": "https://www.youtube.com/watch?v=9CxOLJ8mBlw"
+  },
+  "2QWdr8t1Bm4": {
+    "title": "Dependency Inversion Principle",
+    "author": "SingleThread",
+    "minutes": 4,
+    "url": "https://www.youtube.com/watch?v=2QWdr8t1Bm4"
+  },
+  "diaZDSR5N7g": {
+    "title": "Library Management System LLD | System Design Interview (Step-by-Step UML + Code)",
+    "author": "Jhabar Singh Bhati",
+    "minutes": 13,
+    "url": "https://www.youtube.com/watch?v=diaZDSR5N7g"
+  }
+}

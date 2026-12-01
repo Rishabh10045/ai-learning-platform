@@ -145,10 +145,10 @@ try {
       assert.equal(youtubeCount, 7);
       assert.equal(inheritedNotesCount, 8);
       assert.equal(caseDiagramCount, 11);
-      await navigate(page, 'topic/con-threads', 'Threads and lifecycle');
+      await navigate(page, 'topic/llm-basics', 'LLM basics');
       assert.match(await page.$eval('main .sd-meta', el => el.textContent), /Coming/);
-      const dayLinks = await page.$$eval('main a[href="#day-2"]', links => links.map(link => link.textContent));
-      assert.ok(dayLinks.includes('Day 2') && dayLinks.includes('open the Day 2 session'));
+      const dayLinks = await page.$$eval('main a[href="#day-35"]', links => links.map(link => link.textContent));
+      assert.ok(dayLinks.includes('Day 35') && dayLinks.includes('open the Day 35 session'));
       await checkWidth(page, width, 'scheduled topic without a full page');
       await navigate(page, 'topic/hld-caching', 'Caching');
       assert.ok(await page.$('main header a[href="#day-22"]'));

@@ -266,6 +266,11 @@ export function createCodexAdapter({ S, E, codex }) {
     p.interview = clone(side.interview || {});
     p.challenges = clone(side.challenges || {});
     p.spaced = clone(side.spaced || {});
+    p.recall = clone(state.recall || {});
+    // Study days for the Today streak, all from the main progress key: session starts/finishes plus recall grades.
+    const studyDays = new Set(Object.keys(state.recallDays || {}));
+    for (const s of Object.values(state.sessions || {})) { if (s?.startedOn) studyDays.add(s.startedOn); if (s?.completedOn) studyDays.add(s.completedOn); }
+    p.studyDays = [...studyDays].sort();
     p.prefs = { notifications: { ...(side.notifications || {}), email: prefs.emailReminders === true } };
     p.activity = clone(side.activity || []);
     if (side.lastActiveAt) p.lastActiveAt = side.lastActiveAt;
@@ -361,6 +366,10 @@ export function createCodexAdapter({ S, E, codex }) {
         side.spaced = side.spaced || {};
         if (change.done === false) delete side.spaced[change.id]; else side.spaced[change.id] = { doneOn: date };
         return { actions: [], side };
+      case 'recall': // {id: '<page id>:q<1-10>', grade: got|partly|missed}: stored in Codex progress under `recall`
+        if (!/^[a-z0-9][a-z0-9-]*:q(?:10|[1-9])$/.test(change.id || '')) return fail('Unknown interview question ' + change.id);
+        if (!['got', 'partly', 'missed'].includes(change.grade)) return fail('Choose Got it, Partly or Missed');
+        return { actions: [{ kind: 'recall', id: change.id, grade: change.grade }], side };
       case 'challenge':
         if (change.done === false) delete side.challenges[change.id]; else side.challenges[change.id] = { doneOn: date, kind: change.kind || null, title: change.title || null };
         return { actions: [], side };

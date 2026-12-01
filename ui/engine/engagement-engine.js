@@ -53,7 +53,7 @@
     { xp: 1750, name: "Engineer" }, { xp: 2750, name: "Senior Engineer" }, { xp: 4000, name: "Architect" }
   ];
   var NOTIFY_DEFAULTS = { email: false, address: "", intervalHours: 2.5, quietStart: "00:00", quietEnd: "06:00", timezone: "Asia/Kolkata", maxPerDay: 6 };
-  var STUDY_TYPES = { lesson: 1, practice: 1, quiz: 1, test: 1, watch: 1, note: 1, revision: 1, interview: 1, challenge: 1, spaced: 1 };   // settings changes are not "activity"
+  var STUDY_TYPES = { lesson: 1, practice: 1, quiz: 1, test: 1, watch: 1, note: 1, revision: 1, interview: 1, challenge: 1, spaced: 1, recall: 1 };   // settings changes are not "activity"
   var ACTIVITY_CAP = 1000;
 
   function isObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }

@@ -7,6 +7,8 @@ const required = {
   hld: ['Requirements and estimation', 'Scaling', 'Load balancing', 'L4 versus L7', 'Redis', 'CDN', 'HTTP caching headers', 'Cache stampede', 'SQL versus NoSQL', 'Indexes and EXPLAIN', 'Replication', 'Sharding', 'Consistent hashing', 'CAP', 'PACELC', 'Consistency models', 'Queues and Kafka', 'Rate limiting', 'Idempotency', 'Saga and outbox', 'Microservices', 'API gateway', 'Service discovery', 'Observability', 'URL shortener', 'BookMyShow', 'WhatsApp and chat', 'News feed', 'Payment system', 'Notification system', 'Distributed cache', 'Autocomplete', 'File storage', 'Rate limiter design case', 'Ride sharing'],
   concurrency: ['Threads and lifecycle', 'Java Memory Model and happens-before', 'volatile', 'synchronized', 'ReentrantLock', 'ReadWriteLock', 'StampedLock', 'Atomics and CAS', 'Deadlock', 'Livelock', 'Starvation', 'Executors and thread pools', 'CompletableFuture', 'Virtual threads', 'ConcurrentHashMap', 'BlockingQueue', 'Producer-consumer', 'CountDownLatch', 'CyclicBarrier', 'Semaphore', 'ThreadLocal', 'Bounded buffer', 'Dining philosophers', 'Print odd-even'],
   llm: ['LLM basics', 'Tokens and context window', 'Temperature', 'Embeddings', 'Vector databases', 'RAG', 'Chunking', 'Prompt engineering', 'Tool calling', 'Agents', 'Structured output', 'Evaluation', 'Hallucination and guardrails', 'Cost and latency', 'Spring AI', 'LangChain4j', 'RAG chatbot', 'Support assistant'],
+  story: ['Self-introduction', 'Explain your project', 'STAR: delivery stories', 'Production incident', 'Ownership', 'Tight deadline', 'Performance fix', 'STAR: people and judgment stories', 'Conflict or disagreement', 'Failure or mistake', 'Mentoring', 'Design decision', 'Why switch, why this company', 'Salary and notice period', 'Questions to ask the interviewer'],
+  sql: ['B-tree, composite and covering indexes', 'Isolation levels and MVCC', 'Row locks, optimistic locking and deadlocks', 'OFFSET versus keyset pagination', 'Connection pools and transaction scope'],
   java: ['OOP internals', 'equals and hashCode', 'Collections internals', 'Generics', 'Streams', 'Records', 'Sealed classes', 'Exceptions', 'Immutability', 'JVM memory', 'G1', 'ZGC', 'Class loading', 'Heap dumps', 'Thread dumps', 'Inversion of Control and dependency injection', 'Bean lifecycle', 'Bean scopes', 'Auto-configuration', 'AOP', 'Transactional pitfalls', 'Profiles', 'Actuator', 'REST design', 'Validation', 'RFC 9457', 'Spring Security', 'JWT', 'OAuth 2 and OIDC', 'N+1 queries', 'Dirty checking', 'Lazy loading', 'Unit tests', 'Slice tests', 'Testcontainers']
 };
 
@@ -15,7 +17,7 @@ function rowsOf(subject) {
 }
 
 test('subjects stay in the interview order', () => {
-  assert.deepEqual(topicIndexV2.subjects.map(s => s.id), ['lld', 'hld', 'concurrency', 'llm', 'java']);
+  assert.deepEqual(topicIndexV2.subjects.map(s => s.id), ['lld', 'hld', 'concurrency', 'llm', 'java', 'story', 'sql']);
 });
 
 test('every required roadmap title is present once in its subject', () => {
@@ -36,7 +38,7 @@ test('ids are unique, days are real, and coming means no day', () => {
     assert.equal(row.coming, row.days.length === 0, row.id);
     for (const day of row.days) assert.ok(day >= 1 && day <= 56, row.id);
   }
-  assert.equal(ids.size, 181);
+  assert.equal(ids.size, 201);   // 181 before Dec 2026, plus 15 story rows and 5 SQL rows (new ids approved by Deepak)
 });
 
 test('studied and revised come only from saved lesson and revision progress', () => {
@@ -47,6 +49,9 @@ test('studied and revised come only from saved lesson and revision progress', ()
   assert.equal(topicProgressStatus(entry, { lessons: { L4: { status: 'complete' } } }, sessions), 'studied');
   assert.equal(topicProgressStatus(entry, { lessons: { L4: { status: 'complete' } }, revisions: { S05: { doneOn: '2026-11-29' } } }, sessions), 'revised');
   assert.equal(topicProgressStatus(entry, { lessons: { L4: { status: 'complete' } }, spaced: { 'S04+1': { doneOn: '2026-11-29' } } }, sessions), 'revised');
+  assert.equal(topicProgressStatus({ coming: true, days: [] }, {}, {}, true), 'not-studied');
+  assert.equal(topicProgressStatus({ coming: true, days: [] }, {}, {}, false), 'coming');
+  assert.equal(topicProgressStatus(entry, { lessons: { L4: { status: 'complete' } } }, sessions, true), 'studied');
 });
 
 test('page presence is independent of a scheduled day', () => {
