@@ -57,7 +57,7 @@ export const coordinationPages = {
           },
           {
             "q": "What can handle dynamic registered parties?",
-            "a": "Consider Phaser."
+            "a": "Consider Phaser. It lets parties register and deregister while running and can be reused across phases, which a CountDownLatch cannot do."
           }
         ],
         "red": "Reuse an already open latch as a fresh gate."
@@ -74,7 +74,7 @@ export const coordinationPages = {
           },
           {
             "q": "Where should the gate move in a locked fix?",
-            "a": "Before monitor entry."
+            "a": "Before monitor entry. The gate should release the threads before they enter the locked section, so the test still creates a real race on the lock."
           }
         ],
         "red": "Park two workers inside the same exclusive block."
@@ -138,7 +138,7 @@ export const coordinationPages = {
         "followups": [
           {
             "q": "Does await release an arbitrary held monitor?",
-            "a": "No."
+            "a": "No. await only waits on the latch; it does not release any monitor or lock you hold. That is why waiting while holding a lock can block everyone else."
           },
           {
             "q": "Can both participants safely await outside the monitor?",
@@ -308,7 +308,7 @@ export const coordinationPages = {
           },
           {
             "q": "Which tool fits variable membership?",
-            "a": "Phaser."
+            "a": "Phaser. It supports a changing number of registered parties, while CyclicBarrier is fixed to the count given in its constructor."
           }
         ],
         "red": "Expect one latch to reset after all observers proceed."
@@ -321,7 +321,7 @@ export const coordinationPages = {
         "followups": [
           {
             "q": "What do peers commonly receive?",
-            "a": "BrokenBarrierException."
+            "a": "BrokenBarrierException. When one party times out or is interrupted, the barrier is broken and every other waiting party gets this exception."
           },
           {
             "q": "What can the timed caller receive?",
@@ -839,7 +839,7 @@ export const coordinationPages = {
         "followups": [
           {
             "q": "What if null and absence differ in your wrapper?",
-            "a": "Record presence explicitly."
+            "a": "Record presence explicitly. Save whether a value was set, not only the value, so restoring can tell 'was null' apart from 'was never set' and call remove when needed."
           },
           {
             "q": "How can explicit parameters help?",

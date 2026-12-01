@@ -519,7 +519,7 @@ export const foundationsPages = {
         "followups": [
           {
             "q": "What does getAndIncrement return?",
-            "a": "The previous value."
+            "a": "The previous value. getAndIncrement atomically adds one and returns what the variable held before the increment; incrementAndGet returns the new value."
           },
           {
             "q": "What if two fields move together?",
@@ -977,7 +977,7 @@ export const foundationsPages = {
         "followups": [
           {
             "q": "Which object is the implicit guard of an instance method?",
-            "a": "The receiver."
+            "a": "The receiver, which is this. A synchronized instance method locks the object it was called on; a static synchronized method locks the Class object."
           },
           {
             "q": "Can a different reader monitor see the release edge?",
@@ -994,7 +994,7 @@ export const foundationsPages = {
         "followups": [
           {
             "q": "Who may unlock?",
-            "a": "The owning thread."
+            "a": "Only the owning thread. If another thread calls unlock on a ReentrantLock, it throws IllegalMonitorStateException."
           },
           {
             "q": "What happens after only one release of two acquisitions?",
@@ -1011,11 +1011,11 @@ export const foundationsPages = {
         "followups": [
           {
             "q": "Where does the try/finally start?",
-            "a": "After successful acquisition."
+            "a": "After successful acquisition. You call lock or lockInterruptibly first, then start try, and unlock in finally, so you never unlock a lock you did not get."
           },
           {
             "q": "Can a timed tryLock report interruption?",
-            "a": "Yes, through InterruptedException."
+            "a": "Yes. tryLock(timeout, unit) throws InterruptedException if the waiting thread is interrupted, so the caller can stop waiting and clean up."
           }
         ],
         "red": "Always unlock in an outer finally even if acquire fails."
@@ -1295,7 +1295,7 @@ export const foundationsPages = {
         "followups": [
           {
             "q": "Which stronger property describes per-thread bounded progress?",
-            "a": "Wait-freedom."
+            "a": "Wait-freedom. Lock-free only promises that some thread makes progress; wait-free promises every thread finishes in a bounded number of its own steps."
           },
           {
             "q": "What signals hot contention?",

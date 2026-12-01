@@ -383,7 +383,7 @@ const cases = {
         "Replay its committed sequence instead of appending a new message.",
         "I would look up the stable client-generated ID scoped to sender and conversation. The response can have been lost after commit, so I return its original sequence rather than appending a second copy.",
         "Generate a fresh server message on every reconnect.",
-        ["What if the ID is reused with different content?", "Reject the mismatch."],
+        ["What if the ID is reused with different content?", "Reject the mismatch. The same message ID with different content is a client bug or an attack, so the server keeps the first message and returns an error instead of overwriting it."],
         ["Does the server need the sender's clock?", "No. The authoritative sequence determines conversation order."]
       ],
       [

@@ -55,7 +55,7 @@ export const llmPagesA = {
         ['Where do you get exact usage?', 'From response metadata such as ChatResponse usage or TokenUsage.'],
         ['What about non-English text?', 'It usually needs more tokens per word, so budget separately.']],
       ['What happens when the answer hits the output limit?', 'Generation stops mid-answer and the finish reason reports a length stop.', 'The text looks complete but is cut off, which breaks JSON and lists. Code must check the finish reason and either continue, retry with a shorter format, or raise the limit.', 'Do not show or parse truncated output as final.',
-        ['What does Spring AI 2.1 call that category?', 'TRUNCATED, in FinishReasonCategory.'],
+        ['What does Spring AI 2.1 call that category?', 'TRUNCATED, in FinishReasonCategory. It tells you the model stopped because of the output limit, not because the answer was complete.'],
         ['How do you make long outputs safe?', 'Generate in sections or ask for a compact schema.']],
       ['How do you budget a context window for a RAG chat?', 'Reserve output, then fixed parts, then split the rest between retrieval and history.', 'I reserve answer tokens first, add the system prompt, tools and question, and give retrieval a fixed share filled by score. History gets the remainder, oldest turns dropped or summarised first.', 'Do not let retrieval or history grow without a cap.',
         ['What do you drop first?', 'The oldest chat turns, keeping the system prompt and recent turns.'],
@@ -64,7 +64,7 @@ export const llmPagesA = {
         ['When is a long window the right tool?', 'When one long document really must be read as a whole.'],
         ['What is lost in the middle?', 'Weaker use of information placed in the middle of long prompts.']],
       ['How do you keep long conversations within limits?', 'Sliding windows, summaries, or retrieval over stored history.', 'A message or token window keeps recent turns. A running summary keeps continuity cheaply, and the full log can be stored and searched when an old fact is needed.', 'Do not keep unbounded history in every request.',
-        ['Which LangChain4j classes do this?', 'MessageWindowChatMemory and TokenWindowChatMemory.'],
+        ['Which LangChain4j classes do this?', 'MessageWindowChatMemory and TokenWindowChatMemory. The first keeps the last N messages; the second keeps messages up to a token budget.'],
         ['What does Spring AI 2.1 offer?', 'The Session API with compaction and recall.']],
       ['Scenario: after many turns, the chat starts failing with a context length error. Fix it.', 'Cap history by tokens, summarise or drop old turns, and reserve output space.', 'The app resends the full history, so prompts grow until they exceed the window. I would add a token-based window, summarise older turns, and alert when prompts near the limit.', 'Do not just switch to a bigger model.',
         ['How do you detect it before users do?', 'Track prompt tokens per request and alert near the limit.'],
@@ -314,7 +314,7 @@ export const llmPagesA = {
         ['Where do budgets live?', 'In code and in provider spending limits.']],
       ['Scenario: an incident-triage assistant must read logs, metrics and tickets. Agent or workflow?', 'An agent with read-only tools and limits, because the steps depend on findings.', 'The next query depends on what the last one showed, which suits an agent. Tools stay read-only, results are summarised, and the output is a report for a human, not an automatic fix.', 'Do not give it write access to production.',
         ['How do you keep results small?', 'Summarise logs and metrics before appending them.'],
-        ['Who acts on the report?', 'The on-call engineer.']]
+        ['Who acts on the report?', 'The on-call engineer. The assistant only gathers evidence and writes the report; a human decides and takes any action.']]
     ],
     revision: [
       'Agent = model in a loop choosing tool calls until a final answer.',
