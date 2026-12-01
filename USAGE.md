@@ -2,18 +2,40 @@
 
 This guide is for Deepak. It covers what is new, how to study with it every night, and where your progress is saved.
 
-> Status: sections 1–9 went live with PR #37 and sections 10–13 (timed mock interview, the rest of Java + Spring, Kafka, Redis, Resilience & Observability, the LLM pages, DSA Patterns and My Plan) with PR #38, on https://rishabh10045.github.io/ai-learning-platform/.
+> Status: the simple 4-tab layout (sections 0, 1 and 1a) is on the branch `study-desk/simple-ui` and goes live only after Deepak approves it. Sections 2–9 went live with PR #37 and sections 10–13 (timed mock interview, the rest of Java + Spring, Kafka, Redis, Resilience & Observability, the LLM pages, DSA Patterns and My Plan) with PR #38, on https://rishabh10045.github.io/ai-learning-platform/.
 
-## 1. Start every night on Today
-Open the app. The **Today** page now starts with a **Start here** card:
-- **A motivation line** that changes each day.
-- **Your streak**: how many days in a row you studied. A day counts if you started or finished a session, or graded at least one recall question. The streak is saved with your progress.
-- **Tonight's plan** in 4 steps:
-  1. **10 min revision**: the questions in Due today.
-  2. **New topic**: tonight's session from the 56-day plan, plus one topic page from the subject where your readiness is lowest.
-  3. **Code**: the practice and DSA blocks, and the topic's Java 21 example when it has one.
-  4. **Speak 4 questions**: open the topic in Recall mode and answer 4 questions out loud.
-- **Notebook prompt**: what to write by hand tonight. For example: explain the topic in 5–6 lines, draw its diagram from memory, write 3 trade-offs, and write the 30-second answer to Q1.
+## 0. Finding your way: 4 tabs and More
+The app has only **4 main tabs**. On a laptop they sit in the top bar. On a phone they are a bar at the bottom of the screen.
+
+| Tab | What it is for |
+|---|---|
+| **Home** | Tonight in one screen: your streak, one motivation line, one big **Start Day N** button, and the 4 steps for tonight. |
+| **My Plan** | The 70-day plan. Tick a day when you finish it. |
+| **Practice** | **Due today** (spaced revision) and **Mock interview**, as two sub-tabs at the top. The small number on the tab is how many questions are due. |
+| **Library** | All 11 subjects as cards. Open a card to see its topic list; **Start / Continue** takes you to the next unfinished page. |
+
+Everything else is in the **More** menu (top right): **Index & search** (every topic on one page), **AI Tutor Prompts**, **Course (56-day sessions)**, **Today's course session**, **Calendar**, **Activity & XP**, **Reminders**, **Account**, and **Find a lesson or session** (opens the old lesson list with search). Nothing was removed, and old links such as `#topic/java-hashmap`, `#plan`, `#revise`, `#mock` and `#prompts` still open the same pages.
+
+## 1. Start every night on Home
+Open the app. **Home** shows only what you need tonight:
+- **A greeting, your streak and a motivation line** that changes each day. A day counts for the streak if you started or finished a session, or graded at least one recall question. The streak is saved with your progress.
+- **One big button: "Start Day N: …"**. It names tonight's My Plan topics and opens My Plan on that day.
+- **Due today, Interview readiness and Plan days done**: three small numbers. Tap Due today or readiness to open Practice.
+- **Tonight's 4 steps**:
+  1. **Revise due**: 10 minutes of the questions in Due today.
+  2. **Learn**: today's My Plan topic page. Read it, then draw the diagram and 3 trade-offs in your notebook.
+  3. **Code**: type and run the topic's Java 21 example.
+  4. **Speak**: open the topic in Recall mode and answer 4 questions out loud.
+- **Notebook prompt** (tap to open): what to write by hand tonight. For example: explain the topic in 5–6 lines, draw its diagram from memory, write 3 trade-offs, and write the 30-second answer to Q1.
+
+The older session-based Today page (Session N of 56, day off, minutes, XP tasks) is still there: **More → Today's course session**.
+
+## 1a. A topic page is a lesson
+Every topic page now looks like a course lesson:
+- A **breadcrumb** at the top (Library › Subject › Topic) to go back.
+- A **progress line**: which page of the subject this is, and how many of its 10 questions you have graded.
+- A **step bar** that stays at the top while you scroll: **1 Read → 2 Recall → 3 Code → 4 Done**. Tap a step to jump there. **Recall** switches the questions to Recall mode. **Done** gets a tick when all 10 questions are graded; that also marks the page done on its Library card.
+- **Previous / Next** buttons at the bottom take you to the neighbouring topic.
 
 ## 2. Read mode and Recall mode (on every topic page)
 At the top of **Interview questions** there are two buttons:
@@ -39,7 +61,7 @@ Every graded question comes back on a set day:
 
 So the questions you know well come back less often, and your weak ones keep coming back until they stick.
 
-## 4. Due today (sidebar link "Due today (N)")
+## 4. Due today (Practice tab → Due today)
 - It lists every question whose revision day is today or earlier, from all subjects.
 - Answer each one out loud, reveal it, and grade it. It then drops off the list until its next date.
 - If nothing is due, the page suggests **3 new questions** from your weakest subject.
@@ -60,7 +82,7 @@ You can see it on **Due today** and at the top of the **Index**.
 - **Java + Spring pages** (4 pages, 40 questions, 4 runnable Java 21 programs) on rows that were already in the Java subject: HashMap and ConcurrentHashMap internals, equals and hashCode, @Transactional pitfalls, and N+1 queries. Their day links (Day 4, 16 and 47) are unchanged.
 - Also new on this branch: all **18 LLD pages** and **22 Concurrency pages**.
 
-## 7. AI Tutor Prompts (sidebar link)
+## 7. AI Tutor Prompts (More → AI Tutor Prompts)
 - These are copy-paste prompts for **free ChatGPT or free Grok**. Nothing is sent from the app.
 - Type a topic once and every prompt fills it in. The prompts are:
   - **Master tutor**: 8 fixed steps, one question at a time, Hinglish + English, with anti-drift rules.
@@ -78,8 +100,8 @@ You can see it on **Due today** and at the top of the **Index**.
 ## 8. Suggested 9–11 PM routine (weekdays)
 | Time | What to do |
 |---|---|
-| 9:00–9:10 | **Due today**: answer out loud, reveal, grade. |
-| 9:10–9:55 | **New topic**: tonight's session or the suggested topic page in **Read mode**. Run its Java example. |
+| 9:00–9:10 | **Practice → Due today**: answer out loud, reveal, grade. |
+| 9:10–9:55 | **Home → Start Day N**, then the Learn topic page in **Read mode** (step 1 of the step bar). Run its Java example. |
 | 9:55–10:25 | **Code**: the practice and DSA blocks of the session. |
 | 10:25–10:40 | **Recall mode** on the same topic: speak 4 questions and grade them honestly. |
 | 10:40–10:55 | **Notebook prompt** by hand: explanation, diagram, 3 trade-offs. |
@@ -95,7 +117,7 @@ You can see it on **Due today** and at the top of the **Index**.
 - Your old progress (sessions, notes, quiz scores) loads exactly as before. This was tested.
 - Recall grades and the streak are simply added next to it.
 
-## 10. Timed mock interview (sidebar link "Mock interview ⏱")
+## 10. Timed mock interview (Practice tab → Mock interview)
 Use it once or twice a week, after you have studied a few pages, to practise answering under time pressure.
 1. **Set up**: tick the subjects you want (none ticked means all), then choose:
    - **Level**: All levels, Basic, Mid, Senior or Scenario.
@@ -122,8 +144,8 @@ Every page has the same layout as before: why interviewers ask it, 3 sections, a
 - Each page has a **Java 21 template** that solves 3–5 real LeetCode problems on their sample inputs, and a **Practice problems** card with 11–12 free **Medium** problems (158 in total). Every problem was checked on LeetCode.
 - How to use it: read the page, type the template from memory once, then solve 2 practice problems a night from the same pattern. If you are stuck for 25 minutes, read the template again, not a solution.
 
-## 13. My Plan (sidebar link "My Plan ✓")
-A 70-day, 10-week plan made for your evenings, starting **Tue 1 Dec 2026**: weekdays 9–11 PM IST (about 2 hours), Saturday and Sunday about 6.5 hours. The **Start here** card on Today also shows a link to your current plan-day.
+## 13. My Plan (My Plan tab)
+A 70-day, 10-week plan made for your evenings, starting **Tue 1 Dec 2026**: weekdays 9–11 PM IST (about 2 hours), Saturday and Sunday about 6.5 hours. The big **Start Day N** button on Home opens your current plan-day.
 - **Up next** shows one plan-day: 10 minutes of Due today, the new topic pages (each a link), a code task, and 3–4 questions to speak in Recall mode. Weekends add DSA practice, a **timed mock interview** (one every week), and from week 6 **applying** to jobs.
 - **Weeks**: 1–2 self-intro, STAR stories and core Java (plus concurrency); 3–4 Spring in depth; 5 SQL, Kafka, Redis and resilience; 6–7 LLD and HLD, and start applying; 8–10 a Spring AI RAG project, the remaining DSA patterns, revision and mocks. Every topic in the Index appears at least once.
 - **Tick** "Mark Day N done" when you finish. The plan moves forward **only when you tick**, never by the calendar. If you miss an evening, the same day waits for you, with a small note saying how many days behind the suggested date you are. That is fine.

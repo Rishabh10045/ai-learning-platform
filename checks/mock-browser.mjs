@@ -38,8 +38,8 @@ try {
   const go = async hash => { await page.goto('about:blank'); await page.goto(base + '?today=2026-12-01' + hash, { waitUntil: 'load' }); await page.waitForFunction(() => document.body.dataset.ready === 'true'); };
 
   await go('#mock');
-  const nav = await page.$$eval('.sd-sidenav a', as => as.map(a => a.textContent));
-  ok(nav.some(t => /Mock interview/.test(t)), 'sidebar has Mock interview', nav.join(' | '));
+  const nav = await page.evaluate(() => ({ tab: document.querySelector('.sd-maintabs a[aria-current="page"]')?.getAttribute('href'), sub: [...document.querySelectorAll('.sd-subtabs a')].map(a => [a.getAttribute('href'), a.textContent, a.getAttribute('aria-current')]) }));
+  ok(nav.tab === '#practice' && nav.sub.some(([h, t, c]) => h === '#mock' && /Mock interview/.test(t) && c === 'page'), 'Practice tab is current and has a Mock interview sub-tab', JSON.stringify(nav));
   const setup = await page.evaluate(() => ({ subjects: [...document.querySelectorAll('.sd-mock-subjects input')].map(i => i.value), level: !!document.getElementById('sd-mock-level'), count: !!document.getElementById('sd-mock-count'), secs: !!document.getElementById('sd-mock-seconds'), hist: document.getElementById('sd-mock-history').textContent }));
   ok(setup.subjects.includes('java') && setup.subjects.includes('hld') && setup.level && setup.count && setup.secs, 'setup offers subjects, level, count and timer', JSON.stringify(setup.subjects));
   ok(/No mock interviews yet/.test(setup.hist), 'old progress without mocks shows an empty history');

@@ -4,6 +4,14 @@ Live site: https://rishabh10045.github.io/ai-learning-platform/ (GitHub Pages, `
 Newest release first. Times are IST. Every release keeps the progress key `ai-learning-platform.study-desk.v1` and existing lesson IDs, unless an entry says otherwise.
 
 ## Unreleased
+- 2026-12-01, branch `study-desk/simple-ui` (draft, not live): simpler layout for the root app.
+  - Only 4 main tabs: Home, My Plan, Practice (Due today + Mock interview as sub-tabs) and Library (subject cards). On phones they are a bottom tab bar.
+  - Every secondary page moved into a More menu: Index & search, AI Tutor Prompts, Course (56-day sessions), Today's course session (`#course-today`, the older session-based Today), Calendar, Activity & XP, Reminders, Account, and the lesson search drawer. All old hash routes still open.
+  - Home: greeting, streak, one motivation line, one "Start Day N" button from My Plan, a 4-step checklist and small Due today / readiness numbers.
+  - Library: one card per subject with pages, questions, progress and Start/Continue; `#library/<subject>` lists its topics. A page counts as done when all its questions are graded (from the existing `recall` data; nothing new is stored).
+  - Topic pages read like a lesson: breadcrumb, progress, a sticky Read → Recall → Code → Done step bar, and Previous / Next buttons.
+  - Light theme by default with one indigo accent. The fixture previews (`ui/index.html`, `ui/preview.html`) keep the older sidebar layout.
+  - New `checks/ui-nav-browser.mjs` in CI; plan, mock, recall and day1 browser checks now read the new tabs.
 - 2026-11-23 15:00, merge `80e06db` (PR #29):
   - Every quiz question and concept check on all 56 days now has four options. 56 scenario questions and 30 concept checks each got a fourth option. Correct answers, question IDs, pass marks and saved scores are unchanged. Option order on screen may differ, and `assessmentVersion` is now 6.
   - The Days 2–4 practice notes are now in English.

@@ -87,7 +87,7 @@ async function start() {
   if (!res.ok) console.error('Study Desk: curriculum errors', res.errors);
   desk = window.StudyDesk.mount(document.getElementById('app'), {
     course: adapter.course, progress: host.progress(), today: today(), sync: pill(), quizLock: id => host.quizLock(id),
-    headerLinks: [{ label: 'Account', href: '#account' }], renderAccount,
+    layout: 'simple', headerLinks: [{ label: 'Account', href: '#account' }], renderAccount,
     roadmap: topicIndexV2, topicStatus: topicProgressStatus,
     topicPages: { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines, ...topicPagesHld, ...topicPagesHldCases, ...topicPagesCon, ...topicPagesStory, ...topicPagesSql, ...topicPagesJava, ...topicPagesKafka, ...topicPagesRedis, ...topicPagesResilience, ...topicPagesSai, ...topicPagesLlm, ...topicPagesDsa },
     recall: { questionCatalog, dueQuestions, recallReadiness, recallId, studyStreak, labels: RECALL_LABELS },

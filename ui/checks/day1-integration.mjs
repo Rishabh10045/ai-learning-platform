@@ -166,14 +166,14 @@ let completedBlob;
   await page.click('button[data-save-topic="j-oop-01"]'); await sleep(300);
   s = await stored(page);
   check('notes + takeaway saved in Codex fields (personalNotes[1], topicTakeaways)', s.personalNotes[1] === 'Invariant: a failed claim never changes the owner.' && s.topicTakeaways['j-oop-01'] === 'Validate first, then mutate. Mistake: setter on owner.');
-  await route(page, 'today');
+  await route(page, PAGE.includes('preview') ? 'today' : 'course-today');   // root app: the XP strip lives on More → Today's course session
   const xp1 = await txt(page, '.sd-stat-xp .sd-stat-v'), status1 = await page.evaluate(() => document.querySelector('.sd-sync')?.textContent);
   check('score: XP and streak shown on Today after completing Day 1', /^[\d,]+ XP$/.test(xp1) && parseInt(xp1.replace(/,/g, '')) >= 300 && /1-day streak/.test(await txt(page, '.sd-stat-streak')), xp1 + ' · ' + status1);
   await route(page, 'day-1');
   check('completion status: Day 1 shows Complete', /Complete/.test(await txt(page, '.sd-dayhead .sd-badge')));
   // reload
   await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => document.body.dataset.previewReady === 'true'); await sleep(200);
-  await route(page, 'today');
+  await route(page, PAGE.includes('preview') ? 'today' : 'course-today');
   const xp2 = await txt(page, '.sd-stat-xp .sd-stat-v');
   await route(page, 'day-1/my-notes');
   const notesAfter = await page.$eval('#sd-notes-ta', t => t.value), tkAfter = await page.$eval('textarea[data-topic="j-oop-01"]', t => t.value);
@@ -222,7 +222,7 @@ let completedBlob;
   check('upgrade: old notes + takeaway visible', (await page.$eval('#sd-notes-ta', t => t.value)) === 'Notes written in the old Codex app' && (await page.$eval('textarea[data-topic="h-request-01"]', t => t.value)) === 'DNS finds, HTTP routes');
   await route(page, 'day-1/learn');
   check('upgrade: score preserved (lesson check passed, 10 min watched)', /Passed/.test(await txt(page, 'form[data-quiz="q-j-oop-01"] h3 .sd-badge')) && /Watched: 10 min/.test(await txt(page, '[id="lesson-j-oop-01"] .sd-watchlog')));
-  await route(page, 'today');
+  await route(page, PAGE.includes('preview') ? 'today' : 'course-today');
   check('upgrade: XP derived from the old profile', parseInt((await txt(page, '.sd-stat-xp .sd-stat-v')).replace(/,/g, '')) >= 200);
   const keys = await page.evaluate(() => Object.keys(localStorage).sort());
   const same = await page.evaluate(k => localStorage.getItem(k), KEY);
