@@ -23,7 +23,9 @@ const expectedDays = {
   'java-di': [9], 'java-lifecycle': [], 'java-scopes': [], 'java-autoconfig': [], 'java-aop': [], 'java-transactional': [47],
   'java-profiles': [], 'java-actuator': [34],
   'java-rest': [10], 'java-validation': [11], 'java-rfc9457': [], 'java-security': [33, 48], 'java-jwt': [48], 'java-oauth': [48],
-  'java-nplus1': [16], 'java-dirty': [], 'java-lazy': [16], 'java-unit': [8], 'java-slice': [], 'java-testcontainers': [47]
+  'java-nplus1': [16], 'java-dirty': [], 'java-lazy': [16], 'java-unit': [8], 'java-slice': [], 'java-testcontainers': [47],
+  'java-string-pool': [], 'java-optional': [], 'java-iterators': [], 'java-list-impl': [], 'java-comparators': [], 'java-functional': [],
+  'java-boot-startup': [], 'java-scheduling': [], 'java-filters': [], 'java-webflux': [], 'java-http-clients': []
 };
 
 test('java pages fill existing Index rows without changing their days', () => {
@@ -46,7 +48,7 @@ test('java pages fill existing Index rows without changing their days', () => {
   assert.equal(rows.size, Object.keys(expectedDays).length, 'every Java row has its days pinned');
   const parents = subject.topics.map(t => t.id);
   assert.deepEqual(Object.keys(topicPagesJava).sort(), [...parents].sort(), 'every Java + Spring parent row has a page');
-  assert.equal(parents.length, 34);
+  assert.equal(parents.length, 45);
 });
 
 test('java pages meet the topic-page bar', () => {
