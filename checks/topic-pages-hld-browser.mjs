@@ -65,7 +65,7 @@ const checkWidth = async (page, width, route) => assert.ok(await page.evaluate(
 
 let browser;
 try {
-  for (const name of ['topic-pages-hld', 'topic-pages-hld-cases', 'topic-pages-hld-format', 'topic-pages-hld-media', 'topic-pages-hld-code']) {
+  for (const name of ['topic-pages-hld', 'topic-pages-hld-cases', 'topic-pages-hld-format', 'topic-pages-hld-media', 'topic-pages-hld-code', 'topic-pages-hld-cases-code']) {
     assert.equal((await fetch(base + name + '.js', { method: 'HEAD' })).status, 200, name);
   }
   const traversal = await new Promise((resolve, reject) => {

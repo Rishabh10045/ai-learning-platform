@@ -2,6 +2,7 @@ import { hldPage, section, source as doc } from './topic-pages-hld-format.js';
 import { hldVideos } from './topic-pages-hld-media.js';
 import { casesB } from './topic-pages-hld-cases-b.js';
 import { casesC } from './topic-pages-hld-cases-c.js';
+import { hldCasesCode } from './topic-pages-hld-cases-code.js';
 
 const outline = [
   ['requirements', '0–5 min · Clarify scope and requirements'],
@@ -20,6 +21,7 @@ function designCase(id, data) {
   return hldPage(id, {
     ...data,
     sections: outline.map(([key, title]) => section(id + '-' + key, title, ...data[key])),
+    code: hldCasesCode[id],
     videos: hldVideos(id)
   });
 }

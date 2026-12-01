@@ -1,4 +1,4 @@
-// Regenerates topic-pages-*-code.js (SQL, Java, Kafka, Redis, resilience, Spring AI, LLM, new LLD cases, DSA) from notes/java-examples and their real JDK 21 output.
+// Regenerates topic-pages-*-code.js (SQL, Java, Kafka, Redis, resilience, Spring AI, LLM, new LLD cases, HLD case demos, DSA) from notes/java-examples and their real JDK 21 output.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const java = process.env.JAVA || 'java';
@@ -30,6 +30,7 @@ const sets = {
     'llm-support': 'LlmSupportRouter', 'llm-basics': 'LlmNextToken', 'llm-mcp': 'LlmMcpProtocol' }],
   'topic-pages-lld-code.js': ['lldCode', { 'lld-tictactoe': 'LldTicTacToe', 'lld-atm': 'LldAtm', 'lld-food-delivery': 'LldFoodDelivery',
     'lld-cab': 'LldCabBooking', 'lld-pubsub': 'LldPubSub', 'lld-kv-ttl': 'LldKvTtl' }],
+  'topic-pages-hld-cases-code.js': ['hldCasesCode', { 'hld-url-shortener': 'HldShortCodes', 'hld-rate-limiter-case': 'HldSlidingLog' }],
   'topic-pages-dsa-code.js': ['dsaCode', { 'dsa-two-pointers': 'DsaTwoPointers', 'dsa-sliding-window': 'DsaSlidingWindow', 'dsa-prefix-hash': 'DsaPrefixHash',
     'dsa-binary-search': 'DsaBinarySearch', 'dsa-monotonic-stack': 'DsaMonotonicStack', 'dsa-heap': 'DsaHeap', 'dsa-intervals': 'DsaIntervals',
     'dsa-linked-list': 'DsaLinkedList', 'dsa-trees': 'DsaTrees', 'dsa-graphs': 'DsaGraphs', 'dsa-backtracking': 'DsaBacktracking',

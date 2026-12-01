@@ -134,11 +134,11 @@ test('direct subtopic sections have room for their own worked trace', () => {
   }
 });
 
-test('JDK 21 runs the five HLD examples with exact displayed source and stdout', () => {
+test('JDK 21 runs the seven HLD examples (five concept models + two case demos) with exact displayed source and stdout', () => {
   const java = process.env.JAVA || '/tmp/jdk/jdk-21.0.13.1+2/bin/java';
   assert.match(execFileSync(java, ['--version'], { encoding: 'utf8' }), /^(?:openjdk|java) 21\./);
   const models = Object.values(pages).flatMap(page => page.code ? [page.code] : []);
-  assert.equal(models.length, 5);
+  assert.equal(models.length, 7);
   for (const model of models) {
     assert.match(model.file, /^notes\/java-examples\/Hld\w+\.java$/);
     assert.equal(model.run, 'java ' + model.file);
