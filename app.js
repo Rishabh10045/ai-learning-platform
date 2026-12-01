@@ -36,6 +36,7 @@ import { topicPagesResilience } from './topic-pages-resilience.js';
 import { topicPagesSai } from './topic-pages-sai.js';
 import { topicPagesDsa } from './topic-pages-dsa.js';
 import { questionCatalog, dueQuestions, recallReadiness, recallId, studyStreak, RECALL_LABELS } from './topic-recall.js';
+import { planDays, PLAN_WEEKS, currentPlanDay, planDaysBehind } from './topic-plan.js';
 import { pickMockQuestions, mockSummary, MOCK_LEVELS, MOCK_LEVEL_LABELS, MOCK_COUNTS, MOCK_SECONDS } from './topic-mock.js';
 import { aiPrompts, masterTutorPrompt, fillPrompt } from './topic-ai-prompts.js';
 import { createCodexAdapter, createCodexHost } from './ui/adapters/codex-adapter.js';
@@ -89,6 +90,7 @@ async function start() {
     roadmap: topicIndexV2, topicStatus: topicProgressStatus,
     topicPages: { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines, ...topicPagesHld, ...topicPagesHldCases, ...topicPagesCon, ...topicPagesStory, ...topicPagesSql, ...topicPagesJava, ...topicPagesKafka, ...topicPagesRedis, ...topicPagesResilience, ...topicPagesSai, ...topicPagesDsa },
     recall: { questionCatalog, dueQuestions, recallReadiness, recallId, studyStreak, labels: RECALL_LABELS },
+    myPlan: { days: planDays, weeks: PLAN_WEEKS, current: currentPlanDay, behind: planDaysBehind },
     mock: { pick: pickMockQuestions, summary: mockSummary, levels: MOCK_LEVELS, levelLabels: MOCK_LEVEL_LABELS, counts: MOCK_COUNTS, seconds: MOCK_SECONDS },
     aiPrompts: { list: aiPrompts, master: masterTutorPrompt, fill: fillPrompt },
     onChange: async change => { const r = await host.change(change); refresh(); return r; }

@@ -1,6 +1,6 @@
 import {
   beginDay, checkBlock, finishDay, reopenDay, saveNotes, savePersonalNotes, saveUdemyLecture, saveVideoProgress,
-  saveTopicTakeaway, saveRecallGrade, saveMockSession, setPlannedDay, setStudyPreferences, setUnavailable, submitAssessment
+  saveTopicTakeaway, saveRecallGrade, saveMockSession, saveMyPlanDay, setPlannedDay, setStudyPreferences, setUnavailable, submitAssessment
 } from './progress.js';
 import { days } from './curriculum.js';
 
@@ -12,6 +12,7 @@ const operations = {
   topicTakeaway: (state, action) => saveTopicTakeaway(state, action),
   recall: (state, action, today) => saveRecallGrade(state, action, today),
   mock: (state, action, today) => saveMockSession(state, action, today),
+  myPlan: (state, action, today) => saveMyPlanDay(state, action, today),
   lecture: (state, action) => saveUdemyLecture(state, action.day, action),
   watch: (state, action) => saveVideoProgress(state, action.day, action.id, action.minutes, action.watched),
   finish: (state, action, today) => finishDay(state, action.day, today),

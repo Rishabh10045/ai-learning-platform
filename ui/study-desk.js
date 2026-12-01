@@ -116,6 +116,7 @@
       if (m && opts.roadmap) return { view: "topic", topicId: m[1] };
       if (hs === "revise" && opts.recall) return { view: "revise" };
       if (hs === "mock" && opts.recall && opts.mock) return { view: "mock" };
+      if (hs === "plan" && opts.myPlan && opts.roadmap) return { view: "myplan" };   // My Plan ("plan" is the Session view name)
       if (hs === "prompts" && opts.aiPrompts) return { view: "prompts" };
       if (hs === "course" || hs === "calendar" || hs === "today" || hs === "activity" || hs === "settings" || hs === "account") return { view: hs };
       if (!hs) return { view: "today" };
@@ -249,7 +250,7 @@
     function titleFor() {
       var r = state.route;
       if (r.day) { var v = VIEWS.find(function (x) { return x.id === r.view; }); return "Session " + r.day + (v && v.id !== "plan" ? " · " + v.label : ""); }
-      return { today: "Today", course: "Course", calendar: "Calendar", index: "Index", topic: "Topic", revise: "Due today", mock: "Mock interview", prompts: "AI Tutor Prompts", activity: "Activity & XP", settings: "Reminder settings" }[r.view] || "Not found";
+      return { today: "Today", course: "Course", calendar: "Calendar", index: "Index", topic: "Topic", revise: "Due today", myplan: "My Plan", mock: "Mock interview", prompts: "AI Tutor Prompts", activity: "Activity & XP", settings: "Reminder settings" }[r.view] || "Not found";
     }
 
     function matchText(q, hay) { return q.toLowerCase().split(/\s+/).filter(Boolean).every(function (t) { return hay.toLowerCase().indexOf(t) >= 0; }); }
@@ -258,13 +259,14 @@
       var r = state.route, q = state.query.trim();
       sideNav.innerHTML = "";
       var navItems = [["today", "Today", "☀"]];
+      if (opts.myPlan && opts.roadmap) navItems.push(["plan", "My Plan", "✓"]);
       if (opts.roadmap) navItems.push(["index", "Index", "≡"]);
       if (opts.recall && opts.roadmap) navItems.push(["revise", "Due today (" + dueList().length + ")", "↻"]);
       if (opts.recall && opts.roadmap && opts.mock) navItems.push(["mock", "Mock interview", "⏱"]);
       if (opts.aiPrompts) navItems.push(["prompts", "AI Tutor Prompts", "✎"]);
       navItems.push(["course", "Course", "▦"], ["calendar", "Calendar", "▤"]);
       navItems.concat(derived.eng ? [["activity", "Activity", "★"], ["settings", "Reminders", "⚙"]] : []).forEach(function (x) {
-        sideNav.appendChild(h("li", null, h("a", { href: "#" + x[0], class: "sd-sidelink", "aria-current": r.view === x[0] ? "page" : null }, h("span", { "aria-hidden": "true", text: x[2] + " " }), x[1])));
+        sideNav.appendChild(h("li", null, h("a", { href: "#" + x[0], class: "sd-sidelink", "aria-current": r.view === x[0] || (x[0] === "plan" && r.view === "myplan") ? "page" : null }, h("span", { "aria-hidden": "true", text: x[2] + " " }), x[1])));
       });
       tree.innerHTML = "";
       var curLessons = {};
@@ -337,6 +339,7 @@
       if (r.view !== "mock") stopMockTimer();
       if (r.view === "revise" && opts.recall && opts.roadmap) return viewRevise();
       if (r.view === "mock" && opts.recall && opts.roadmap && opts.mock) return viewMock();
+      if (r.view === "myplan" && opts.myPlan && opts.roadmap) return viewMyPlan();
       if (r.view === "prompts" && opts.aiPrompts) return viewPrompts();
       if (r.view === "topic" && opts.roadmap) return viewTopic(r.topicId);
       if (r.view === "course") return viewCourse();
@@ -1434,6 +1437,79 @@
       }
       main.appendChild(hist);
     }
+    /* ---------- My Plan: the 70-day plan from topic-plan.js. Present only when the host passes opts.myPlan. ----------
+       The current plan-day is the first day not ticked; it never moves with the calendar alone. */
+    function planTopicTitle(id) {
+      var subs = opts.roadmap.subjects || [];
+      for (var i = 0; i < subs.length; i++) for (var j = 0; j < subs[i].topics.length; j++) if (subs[i].topics[j].id === id) return subs[i].topics[j].title;
+      return id;
+    }
+    function planDone() { return (data.progress.myPlan && data.progress.myPlan.done) || {}; }
+    function myPlanLink() {
+      if (!opts.myPlan) return null;
+      var cur = opts.myPlan.current(data.progress.myPlan);
+      if (!cur) return h("p", { class: "sd-plan-link" }, h("strong", { text: "My Plan: " }), "all 70 days done. ", h("a", { href: "#plan", id: "sd-start-plan", text: "Open My Plan" }), ".");
+      return h("p", { class: "sd-plan-link" }, h("strong", { text: "My Plan: " }), h("a", { href: "#plan", id: "sd-start-plan", text: "Day " + cur.n + " · " + cur.topics.slice(0, 3).map(planTopicTitle).join(", ") + (cur.topics.length > 3 ? " +" + (cur.topics.length - 3) : "") }), ". Tick it in My Plan when you finish.");
+    }
+    function planItem(it) {
+      var P = opts.topicPages || {};
+      function topicLink(id, recall, label) {
+        return h("a", { href: "#topic/" + id, onclick: recall ? function () { state.topicMode = "recall"; } : null, text: label || planTopicTitle(id) });
+      }
+      var soon = function (id) { return P[id] ? null : h("small", { class: "sd-muted", text: " (page coming soon: read the Index row)" }); };
+      switch (it.kind) {
+        case "revise": return h("li", { class: "sd-pi sd-pi-revise" }, h("strong", { text: "Revise: " }), h("a", { href: "#revise", text: "Due today" }), " · " + it.text.replace(/^1[05] min Due today: /, ""));
+        case "topic": return h("li", { class: "sd-pi sd-pi-topic" }, h("strong", { text: "Learn: " }), topicLink(it.topic), soon(it.topic));
+        case "recall": return h("li", { class: "sd-pi sd-pi-topic" }, h("strong", { text: "Revise page: " }), topicLink(it.topic, true, planTopicTitle(it.topic) + " in Recall mode"));
+        case "dsa": return h("li", { class: "sd-pi sd-pi-dsa" }, h("strong", { text: "DSA: " }), topicLink(it.topic), " · " + it.text);
+        case "speak": return h("li", { class: "sd-pi" }, h("strong", { text: "Speak: " }), it.text.replace(/ in Recall mode.*$/, " in "), topicLink(it.topic, true, planTopicTitle(it.topic) + " (Recall mode)"), ", answer out loud and grade yourself honestly.");
+        case "mock": return h("li", { class: "sd-pi sd-pi-mock" }, h("strong", { text: "Mock: " }), h("a", { href: "#mock", text: "Open Mock interview" }), " · " + it.text.replace(/^Mock interview: /, ""));
+        default: return h("li", { class: "sd-pi" }, h("strong", { text: { code: "Code: ", project: "Project: ", apply: "Apply: " }[it.kind] || "" }), it.text.replace(/^Project: /, ""));
+      }
+    }
+    function planTick(day, done) {
+      var id = "sd-plan-tick-" + day.n;
+      var cb = h("input", { type: "checkbox", id: id, class: "sd-plan-cb", checked: !!done, "data-day": String(day.n) });
+      cb.addEventListener("change", function () { emit({ type: "myPlan", day: day.n, done: cb.checked }); });
+      return h("label", { class: "sd-plan-tick", for: id }, cb, h("span", { text: done ? "Done" : "Mark Day " + day.n + " done" }));
+    }
+    function planDayHead(day, done) {
+      return [h("span", { class: "sd-plan-dn", text: "Day " + day.n }),
+        h("span", { class: "sd-plan-dd", text: day.dow + " " + fmtDate(day.date) + " · " + (day.weekend ? "about 6.5 h" : "about 2 h") + (day.revise ? " · revision" : "") }),
+        done ? h("span", { class: "sd-chip sd-plan-donechip", text: "✓ done " + fmtDate(done) }) : null];
+    }
+    function viewMyPlan() {
+      var M = opts.myPlan, days = M.days, done = planDone(), cur = M.current(data.progress.myPlan);
+      var count = days.filter(function (d) { return done[String(d.n)]; }).length;
+      add(main, [h("header", { class: "sd-hero" }, h("p", { class: "sd-eyebrow", text: "10 weeks · weekdays 9–11 PM IST · weekends about 6.5 h" }), h("h1", { text: "My Plan" }),
+        h("p", { class: "sd-muted", text: "One plan-day at a time. Tick a day when you finish it. The plan moves only when you tick, never by the calendar, so a missed evening simply waits for you." }),
+        h("div", { class: "sd-plan-overall" }, h("span", { text: count + " of " + days.length + " days done" }), meter(Math.round(count * 100 / days.length), "My Plan progress")))]);
+      if (cur) {
+        var behind = M.behind(cur, data.today);
+        main.appendChild(h("section", { class: "sd-card sd-plan-current", id: "sd-plan-current", "aria-labelledby": "sd-plan-cur-h" },
+          h("div", { class: "sd-card-h" }, h("h2", { id: "sd-plan-cur-h", text: "Up next: Day " + cur.n + " of " + days.length }), h("span", { class: "sd-chip", text: "Week " + cur.week })),
+          h("p", { class: "sd-muted", text: "Suggested for " + cur.dow + " " + fmtDate(cur.date, true) + " · " + (cur.weekend ? "about 6.5 hours" : "about 2 hours") + "." + (behind ? " You are " + behind + " day" + (behind === 1 ? "" : "s") + " behind the suggested date. That is fine: continue from here." : "") }),
+          h("ol", { class: "sd-plan-items" }, cur.items.map(planItem)),
+          planTick(cur, null)));
+      } else main.appendChild(h("section", { class: "sd-card sd-plan-current", id: "sd-plan-current" }, h("h2", { text: "All " + days.length + " days done" }), h("p", { text: "Keep Due today going every evening and do one mock interview a week." })));
+      M.weeks.forEach(function (title, wi) {
+        var wk = days.filter(function (d) { return d.week === wi + 1; });
+        var wdone = wk.filter(function (d) { return done[String(d.n)]; }).length;
+        var open = cur ? cur.week === wi + 1 : false;
+        var list = h("ol", { class: "sd-plan-days" });
+        wk.forEach(function (d) {
+          var isCur = cur && cur.n === d.n, dn = done[String(d.n)];
+          var li = h("li", { class: "sd-plan-day" + (isCur ? " is-current" : "") + (dn ? " is-done" : "") + (d.weekend ? " is-weekend" : ""), id: "sd-plan-day-" + d.n, "aria-current": isCur ? "step" : null },
+            h("div", { class: "sd-plan-dh" }, planDayHead(d, dn), isCur ? h("span", { class: "sd-chip sd-plan-nowchip", text: "Up next" }) : null),
+            h("ul", { class: "sd-plan-items" }, d.items.filter(function (it) { return it.kind !== "code" && it.kind !== "speak" && it.kind !== "revise"; }).map(planItem)),
+            planTick(d, dn));
+          list.appendChild(li);
+        });
+        main.appendChild(h("details", { class: "sd-card sd-plan-week", id: "sd-plan-week-" + (wi + 1), open: open },
+          h("summary", null, h("strong", { text: "Week " + (wi + 1) + " · " + title }), h("span", { class: "sd-plan-wc", text: wdone + "/" + wk.length })),
+          h("p", { class: "sd-muted", text: "Every day also has: 10 min Due today, run the Java example, and speak 3–4 questions in Recall mode." }), list));
+      });
+    }
     function topicTitleOf(id) { var f = recallCatalog().find(function (q) { return q.topicId === id; }); return f ? f.topicTitle : id; }
     function viewMockRun(ms) {
       var entry = ms.items[ms.i], item = entry.question, left = mockLeft(ms);
@@ -1547,6 +1623,7 @@
         h("div", { class: "sd-card-h" }, h("h2", { id: "sd-start-h", text: "Start here" }),
           h("span", { class: "sd-chip sd-streak", text: "🔥 " + streak.current + "-day streak" + (streak.best > streak.current ? " · best " + streak.best : "") + (streak.today ? "" : " · study today to keep it") })),
         h("p", { class: "sd-motivation", text: line }),
+        myPlanLink(),
         h("h3", { text: "Tonight’s plan (about 2 hours)" }), steps,
         h("h3", { text: "Notebook prompt (write by hand)" }), h("ul", { class: "sd-notebook" }, note.map(function (t) { return h("li", { text: t }); })),
         h("p", { class: "sd-muted", text: "Streak counts days with a session started or finished, or at least one recall grade. It is saved with your progress." }));
