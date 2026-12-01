@@ -1475,7 +1475,7 @@
     }
     function planDayHead(day, done) {
       return [h("span", { class: "sd-plan-dn", text: "Day " + day.n }),
-        h("span", { class: "sd-plan-dd", text: day.dow + " " + fmtDate(day.date) + " · " + (day.weekend ? "about 6.5 h" : "about 2 h") + (day.revise ? " · revision" : "") }),
+        h("span", { class: "sd-plan-dd", text: fmtDate(day.date) + " · " + (day.weekend ? "about 6.5 h" : "about 2 h") + (day.revise ? " · revision" : "") }),
         done ? h("span", { class: "sd-chip sd-plan-donechip", text: "✓ done " + fmtDate(done) }) : null];
     }
     function viewMyPlan() {
@@ -1488,7 +1488,7 @@
         var behind = M.behind(cur, data.today);
         main.appendChild(h("section", { class: "sd-card sd-plan-current", id: "sd-plan-current", "aria-labelledby": "sd-plan-cur-h" },
           h("div", { class: "sd-card-h" }, h("h2", { id: "sd-plan-cur-h", text: "Up next: Day " + cur.n + " of " + days.length }), h("span", { class: "sd-chip", text: "Week " + cur.week })),
-          h("p", { class: "sd-muted", text: "Suggested for " + cur.dow + " " + fmtDate(cur.date, true) + " · " + (cur.weekend ? "about 6.5 hours" : "about 2 hours") + "." + (behind ? " You are " + behind + " day" + (behind === 1 ? "" : "s") + " behind the suggested date. That is fine: continue from here." : "") }),
+          h("p", { class: "sd-muted", text: "Suggested for " + fmtDate(cur.date, true) + " · " + (cur.weekend ? "about 6.5 hours" : "about 2 hours") + "." + (behind ? " You are " + behind + " day" + (behind === 1 ? "" : "s") + " behind the suggested date. That is fine: continue from here." : "") }),
           h("ol", { class: "sd-plan-items" }, cur.items.map(planItem)),
           planTick(cur, null)));
       } else main.appendChild(h("section", { class: "sd-card sd-plan-current", id: "sd-plan-current" }, h("h2", { text: "All " + days.length + " days done" }), h("p", { text: "Keep Due today going every evening and do one mock interview a week." })));

@@ -33,6 +33,8 @@ run recall       node --test checks/recall.test.mjs
 run recall-browser node checks/recall-browser.mjs "$OUT/recall"
 run mock         node --test checks/mock.test.mjs
 run mock-browser node checks/mock-browser.mjs "$OUT/mock"
+run my-plan      node --test checks/my-plan.test.mjs
+run plan-browser node checks/plan-browser.mjs "$OUT/plan"
 run content-audit node checks/content-audit.mjs 1 56
 run java         node checks/java-examples.mjs
 run browser      node ui/checks/run-checks.mjs "$OUT/browser"
@@ -40,6 +42,6 @@ run day1-2       node ui/checks/day1-integration.mjs "$OUT/day1"
 run integrated   env STUDY_SCREENSHOTS="$OUT/integrated" node checks/integrated.mjs
 run qa-browser   node checks/qa-browser.mjs
 echo; printf '%s\n' "${summary[@]}"
-for f in "$OUT"/{backend,engine,adapter,upgrade,coverage,late-depth,engagement,content,topic-index,topic-pages,recall,mock}.log; do printf '%s: %s\n' "$(basename "$f" .log)" "$(grep -E '^ℹ (pass|fail)' "$f" | tr '\n' ' ')"; done
-for f in hld-browser con-browser recall-browser mock-browser content-audit java browser day1-2 integrated qa-browser; do printf '%s: %s\n' "$f" "$(grep -E 'passed|compile and run|meet the standard' "$OUT/$f.log" | tail -1)"; done
+for f in "$OUT"/{backend,engine,adapter,upgrade,coverage,late-depth,engagement,content,topic-index,topic-pages,recall,mock,my-plan}.log; do printf '%s: %s\n' "$(basename "$f" .log)" "$(grep -E '^ℹ (pass|fail)' "$f" | tr '\n' ' ')"; done
+for f in hld-browser con-browser recall-browser mock-browser plan-browser content-audit java browser day1-2 integrated qa-browser; do printf '%s: %s\n' "$f" "$(grep -E 'passed|compile and run|meet the standard' "$OUT/$f.log" | tail -1)"; done
 exit $status
