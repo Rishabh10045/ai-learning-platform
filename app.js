@@ -31,6 +31,7 @@ import { topicPagesStory } from './topic-pages-story.js';
 import { topicPagesSql } from './topic-pages-sql.js';
 import { topicPagesJava } from './topic-pages-java.js';
 import { questionCatalog, dueQuestions, recallReadiness, recallId, studyStreak, RECALL_LABELS } from './topic-recall.js';
+import { pickMockQuestions, mockSummary, MOCK_LEVELS, MOCK_LEVEL_LABELS, MOCK_COUNTS, MOCK_SECONDS } from './topic-mock.js';
 import { aiPrompts, masterTutorPrompt, fillPrompt } from './topic-ai-prompts.js';
 import { createCodexAdapter, createCodexHost } from './ui/adapters/codex-adapter.js';
 
@@ -83,6 +84,7 @@ async function start() {
     roadmap: topicIndexV2, topicStatus: topicProgressStatus,
     topicPages: { ...topicPagesLld, ...topicPagesLldPatterns, ...topicPagesLldMachines, ...topicPagesHld, ...topicPagesHldCases, ...topicPagesCon, ...topicPagesStory, ...topicPagesSql, ...topicPagesJava },
     recall: { questionCatalog, dueQuestions, recallReadiness, recallId, studyStreak, labels: RECALL_LABELS },
+    mock: { pick: pickMockQuestions, summary: mockSummary, levels: MOCK_LEVELS, levelLabels: MOCK_LEVEL_LABELS, counts: MOCK_COUNTS, seconds: MOCK_SECONDS },
     aiPrompts: { list: aiPrompts, master: masterTutorPrompt, fill: fillPrompt },
     onChange: async change => { const r = await host.change(change); refresh(); return r; }
   });
