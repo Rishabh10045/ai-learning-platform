@@ -6,7 +6,7 @@ const levels = ['basic', 'basic', 'mid', 'mid', 'senior', 'senior', 'senior', 's
 export const section = (id, title, ...paragraphs) => ({ id, title, paragraphs });
 export const source = (title, url) => ({ title, url });
 
-export function makePage(id, { title, kind, why, visual, sections, steps, questions, mistakes, failures, tradeoffs, revision, docs, code, problems }) {
+export function makePage(id, { title, kind, why, visual, sections, steps, questions, mistakes, failures, tradeoffs, revision, docs, code, problems, classDiagram, sqlLab }) {
   const prompt = kind === 'story'
     ? [
       'Coach me on "' + title + '" for a 5-year Java backend interview in India. Speak simple Hinglish, but write every model answer in clear spoken English.',
@@ -22,8 +22,10 @@ export function makePage(id, { title, kind, why, visual, sections, steps, questi
     ].join('\n');
   return {
     id, why, sections, visual,
-    diagram: { kind: 'sequence', title, steps },
+    // classDiagram (LLD/HLD pages added Dec 2026): the renderer's class boxes become the main diagram and the steps the request sequence.
+    ...(classDiagram ? { diagram: { kind: 'class', ...classDiagram }, sequence: { kind: 'sequence', title, steps } } : { diagram: { kind: 'sequence', title, steps } }),
     ...(code && { code }),
+    ...(sqlLab && { sqlLab }),
     ...(problems && { problems }),
     mistakes, failures,
     tradeoffs: tradeoffs.map(([choice, use, avoid, alternative]) => ({ choice, use, avoid, alternative })),

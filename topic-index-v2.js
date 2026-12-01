@@ -286,6 +286,42 @@ export const topicIndexV2 = {
           summary: "Email, SMS and push share one channel interface, with one retry. Day 8 only said the seat should not know how mail is sent.",
           subtopics: []
         },
+        {
+          id: "lld-tictactoe", title: "Tic-tac-toe", depth: "Mid",
+          days: [], coming: true,
+          summary: "Board, players, turn order, O(1) win detection and an N×N extension.",
+          subtopics: []
+        },
+        {
+          id: "lld-atm", title: "ATM", depth: "Senior",
+          days: [], coming: true,
+          summary: "States from card insert to cash out, PIN retries, cash dispensing by denomination and the bank call.",
+          subtopics: []
+        },
+        {
+          id: "lld-food-delivery", title: "Food delivery (Swiggy/Zomato)", depth: "Senior",
+          days: [], coming: true,
+          summary: "Restaurants, carts, orders, an order state machine and assigning the nearest free delivery partner.",
+          subtopics: []
+        },
+        {
+          id: "lld-cab", title: "Cab booking", depth: "Senior",
+          days: [], coming: true,
+          summary: "Riders, drivers, ride states, matching by distance, pricing strategy and one driver per ride under concurrency.",
+          subtopics: []
+        },
+        {
+          id: "lld-pubsub", title: "Pub-sub message queue", depth: "Senior",
+          days: [], coming: true,
+          summary: "Topics, subscribers with their own offsets, at-least-once delivery, retries and a dead-letter list.",
+          subtopics: []
+        },
+        {
+          id: "lld-kv-ttl", title: "Key-value store with TTL", depth: "Senior",
+          days: [], coming: true,
+          summary: "Get, put and delete with expiry, lazy plus active expiry, an injectable clock and thread safety.",
+          subtopics: []
+        }
       ]
     },
     {
@@ -607,6 +643,36 @@ export const topicIndexV2 = {
           summary: "Design GPS ingestion, nearby matching, fenced dispatch and authoritative trip status.",
           subtopics: []
         },
+        {
+          id: "hld-video-streaming", title: "YouTube and Netflix video streaming", depth: "Senior",
+          days: [], coming: true,
+          summary: "Upload, transcoding to an adaptive-bitrate ladder, segments and manifests, CDN delivery, metadata and view counts.",
+          subtopics: []
+        },
+        {
+          id: "hld-id-generator", title: "Unique ID generator (Snowflake)", depth: "Senior",
+          days: [], coming: true,
+          summary: "Snowflake bit layout, worker ids, clock skew, sequence overflow and the alternatives: UUID v7, DB sequences and ranges.",
+          subtopics: []
+        },
+        {
+          id: "hld-web-crawler", title: "Web crawler", depth: "Senior",
+          days: [], coming: true,
+          summary: "URL frontier, politeness per host, robots.txt, dedupe of URLs and content, and scaling fetchers.",
+          subtopics: []
+        },
+        {
+          id: "hld-google-docs", title: "Google Docs collaborative editing", depth: "Senior",
+          days: [], coming: true,
+          summary: "Operational transformation versus CRDTs, a per-document sequencer, presence, snapshots and offline edits.",
+          subtopics: []
+        },
+        {
+          id: "hld-flash-sale", title: "E-commerce flash sale", depth: "Senior",
+          days: [], coming: true,
+          summary: "Inventory that never oversells, a queue in front of checkout, Redis reservation, payment timeouts and bots.",
+          subtopics: []
+        }
       ]
     },
     {
@@ -770,6 +836,12 @@ export const topicIndexV2 = {
           summary: "Not a lesson.",
           subtopics: []
         },
+        {
+          id: "con-forkjoin", title: "ForkJoin and parallel streams", depth: "Senior",
+          days: [], coming: true,
+          summary: "Work stealing, RecursiveTask, the common pool, parallel stream pitfalls and when parallelism actually helps.",
+          subtopics: []
+        }
       ]
     },
     {
@@ -892,6 +964,12 @@ export const topicIndexV2 = {
           summary: "Day 54 keeps booking on its own path while the model adapter is down.",
           subtopics: []
         },
+        {
+          id: "llm-mcp", title: "Model Context Protocol (MCP)", depth: "Senior",
+          days: [], coming: true,
+          summary: "Hosts, clients and servers, tools, resources and prompts, JSON-RPC over stdio or Streamable HTTP, and security.",
+          subtopics: []
+        }
       ]
     },
     {
@@ -1141,6 +1219,72 @@ export const topicIndexV2 = {
           summary: "Named so a cross-instance test can start PostgreSQL. Not a from-scratch Testcontainers lab.",
           subtopics: []
         },
+        {
+          id: "java-string-pool", title: "String pool and intern()", depth: "Mid",
+          days: [], coming: true,
+          summary: "String literals, the pool in the heap, intern(), == versus equals, compile-time constants and String deduplication.",
+          subtopics: []
+        },
+        {
+          id: "java-optional", title: "Optional", depth: "Mid",
+          days: [], coming: true,
+          summary: "Where Optional belongs, map/flatMap/orElseGet, orElse versus orElseGet, and the anti-patterns interviewers look for.",
+          subtopics: []
+        },
+        {
+          id: "java-iterators", title: "Fail-fast and fail-safe iterators", depth: "Mid",
+          days: [], coming: true,
+          summary: "modCount and ConcurrentModificationException, safe removal, CopyOnWriteArrayList snapshots and weakly consistent iterators.",
+          subtopics: []
+        },
+        {
+          id: "java-list-impl", title: "ArrayList versus LinkedList", depth: "Mid",
+          days: [], coming: true,
+          summary: "Array growth, cache locality, real costs of add, get and remove, ArrayDeque and when LinkedList is still used.",
+          subtopics: []
+        },
+        {
+          id: "java-comparators", title: "Comparable and Comparator", depth: "Mid",
+          days: [], coming: true,
+          summary: "Natural order, comparator chains, the compare contract, consistency with equals and TreeMap/TreeSet traps.",
+          subtopics: []
+        },
+        {
+          id: "java-functional", title: "Functional interfaces and lambdas", depth: "Mid",
+          days: [], coming: true,
+          summary: "java.util.function, method references, effectively final captures, checked exceptions and lambdas versus anonymous classes.",
+          subtopics: []
+        },
+        {
+          id: "java-boot-startup", title: "Spring Boot startup: what SpringApplication.run does", depth: "Senior",
+          days: [], coming: true,
+          summary: "Environment, ApplicationContext creation, refresh, auto-configuration, embedded server start, runners and startup events.",
+          subtopics: []
+        },
+        {
+          id: "java-scheduling", title: "@Scheduled and ShedLock", depth: "Senior",
+          days: [], coming: true,
+          summary: "@EnableScheduling, fixedRate versus fixedDelay versus cron, the scheduler thread pool and one-run-per-cluster with ShedLock.",
+          subtopics: []
+        },
+        {
+          id: "java-filters", title: "Filter versus HandlerInterceptor versus AOP", depth: "Senior",
+          days: [], coming: true,
+          summary: "Where each runs in a Spring MVC request, what each can see, ordering and which to pick for auth, logging and auditing.",
+          subtopics: []
+        },
+        {
+          id: "java-webflux", title: "WebFlux and reactive basics", depth: "Senior",
+          days: [], coming: true,
+          summary: "Mono and Flux, the event loop, backpressure, blocking traps and when WebFlux beats virtual threads or not.",
+          subtopics: []
+        },
+        {
+          id: "java-http-clients", title: "RestClient, WebClient, Feign and Spring Cloud", depth: "Senior",
+          days: [], coming: true,
+          summary: "Choosing an HTTP client, timeouts and retries, HTTP interface clients, OpenFeign, load balancing and config.",
+          subtopics: []
+        }
       ]
     },
     {
@@ -1275,6 +1419,42 @@ export const topicIndexV2 = {
           summary: "HikariCP settings, pool sizing, and why remote calls inside transactions exhaust the pool.",
           subtopics: []
         },
+        {
+          id: "sql-joins", title: "JOINs: inner, outer, semi and anti joins", depth: "Mid",
+          days: [], coming: true,
+          summary: "INNER, LEFT, RIGHT, FULL and CROSS joins, self joins, EXISTS semi joins and NOT EXISTS anti joins, with the NULL traps.",
+          subtopics: []
+        },
+        {
+          id: "sql-aggregation", title: "GROUP BY, HAVING and aggregates", depth: "Mid",
+          days: [], coming: true,
+          summary: "Logical query order, COUNT(*) versus COUNT(col), WHERE versus HAVING, grouping rules and conditional aggregation.",
+          subtopics: []
+        },
+        {
+          id: "sql-subqueries", title: "Subqueries and CTEs", depth: "Senior",
+          days: [], coming: true,
+          summary: "Scalar, IN, EXISTS and correlated subqueries, WITH clauses, recursive CTEs and when the planner inlines them.",
+          subtopics: []
+        },
+        {
+          id: "sql-window", title: "Window functions", depth: "Senior",
+          days: [], coming: true,
+          summary: "ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD, running totals, frames and PARTITION BY versus GROUP BY.",
+          subtopics: []
+        },
+        {
+          id: "sql-query-practice", title: "Classic SQL interview queries", depth: "Senior",
+          days: [], coming: true,
+          summary: "Nth highest salary, top N per group, duplicates, gaps and islands, consecutive days, second purchase and pivoting.",
+          subtopics: []
+        },
+        {
+          id: "sql-nosql", title: "Choosing SQL or NoSQL: MongoDB, Cassandra, DynamoDB", depth: "Senior",
+          days: [], coming: true,
+          summary: "Data models, access-pattern design, consistency knobs and when a relational database is still the right choice.",
+          subtopics: []
+        }
       ]
     },
     {
@@ -1471,6 +1651,54 @@ export const topicIndexV2 = {
           id: "dsa-greedy", title: "Greedy", depth: "Mid",
           days: [], coming: true,
           summary: "Locally optimal choices with an exchange argument, jumps, gas stations and partitions.",
+          subtopics: []
+        },
+        {
+          id: "dsa-trie", title: "Tries", depth: "Mid",
+          days: [], coming: true,
+          summary: "Prefix trees for word search, autocomplete and word games, with array versus map children.",
+          subtopics: []
+        },
+        {
+          id: "dsa-union-find", title: "Union-Find (disjoint set)", depth: "Mid",
+          days: [], coming: true,
+          summary: "Find with path compression, union by rank or size, counting components and detecting cycles.",
+          subtopics: []
+        }
+      ]
+    },
+    {
+      id: "devops", title: "DevOps & Cloud",
+      blurb: "Docker, Kubernetes, AWS, CI/CD and Git for a Java backend engineer.",
+      topics: [
+        {
+          id: "devops-docker", title: "Docker for Java services", depth: "Mid",
+          days: [], coming: true,
+          summary: "Images and layers, a multi-stage Dockerfile for Spring Boot, JVM memory in containers and image hygiene.",
+          subtopics: []
+        },
+        {
+          id: "devops-kubernetes", title: "Kubernetes for backend developers", depth: "Senior",
+          days: [], coming: true,
+          summary: "Pods, Deployments, Services, probes, resources, ConfigMaps and Secrets, rolling updates and autoscaling.",
+          subtopics: []
+        },
+        {
+          id: "devops-aws", title: "AWS core services for backend developers", depth: "Senior",
+          days: [], coming: true,
+          summary: "EC2, ECS/EKS, Lambda, S3, RDS, DynamoDB, SQS/SNS, IAM roles, VPC basics and CloudWatch.",
+          subtopics: []
+        },
+        {
+          id: "devops-cicd", title: "CI/CD pipelines", depth: "Mid",
+          days: [], coming: true,
+          summary: "Build, test, scan, package and deploy stages, GitHub Actions, artifact promotion and safe rollout strategies.",
+          subtopics: []
+        },
+        {
+          id: "devops-git", title: "Git workflow and interview questions", depth: "Mid",
+          days: [], coming: true,
+          summary: "Branching models, merge versus rebase, resolving conflicts, cherry-pick, revert versus reset and reflog.",
           subtopics: []
         }
       ]

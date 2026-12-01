@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const java = process.env.JAVA || 'java';
 const sets = {
-  'topic-pages-sql-code.js': ['sqlCode', { 'sql-indexes': 'SqlCompositeIndex', 'sql-isolation': 'SqlMvccSnapshot', 'sql-locking': 'SqlOptimisticLock', 'sql-pagination': 'SqlKeysetPagination', 'sql-pool': 'SqlPoolExhaustion' }],
+  'topic-pages-sql-code.js': ['sqlCode', { 'sql-indexes': 'SqlCompositeIndex', 'sql-isolation': 'SqlMvccSnapshot', 'sql-locking': 'SqlOptimisticLock', 'sql-pagination': 'SqlKeysetPagination', 'sql-pool': 'SqlPoolExhaustion', 'sql-nosql': 'SqlNoSqlKeys' }],
   'topic-pages-java-code.js': ['javaCode', { 'java-collections': 'JavaHashMapInternals', 'java-equals': 'JavaEqualsHashCode', 'java-transactional': 'JavaTransactionalProxy', 'java-nplus1': 'JavaNPlusOne',
     'java-oop': 'JavaOopDispatch', 'java-generics': 'JavaGenericsBounds', 'java-streams': 'JavaStreamsPipeline', 'java-records': 'JavaRecordsValue',
     'java-sealed': 'JavaSealedPayments', 'java-exceptions': 'JavaExceptionsFlow', 'java-immutability': 'JavaImmutableSnapshot',
