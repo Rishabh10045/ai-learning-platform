@@ -18,7 +18,10 @@ const sets = {
   'topic-pages-redis-code.js': ['redisCode', { 'redis-structures': 'RedisStructures', 'redis-cache-patterns': 'RedisCacheAside', 'redis-spring': 'RedisSpringCache',
     'redis-locks': 'RedisLockFencing', 'redis-ha': 'RedisClusterSlots' }],
   'topic-pages-resilience-code.js': ['resilienceCode', { 'res-timeouts': 'ResilTimeoutRetry', 'res-circuit': 'ResilCircuitBreaker', 'res-metrics': 'ResilMetrics',
-    'res-tracing': 'ResilTraceContext', 'res-slo': 'ResilSloBurnRate' }]
+    'res-tracing': 'ResilTraceContext', 'res-slo': 'ResilSloBurnRate' }],
+  'topic-pages-sai-code.js': ['saiCode', { 'llm-spring-ai': 'SaiAdvisorChain', 'llm-rag': 'SaiRagPipeline', 'llm-embeddings': 'SaiEmbeddings',
+    'llm-vectordb': 'SaiVectorIndex', 'llm-tools': 'SaiToolLoop', 'llm-structured': 'SaiStructuredOutput', 'llm-eval': 'SaiEvalHarness',
+    'llm-guardrails': 'SaiGuardrails' }]
 };
 const only = process.argv.slice(2);
 for (const [target, [name, files]] of Object.entries(sets)) {
