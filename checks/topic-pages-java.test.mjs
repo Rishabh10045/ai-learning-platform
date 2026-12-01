@@ -16,8 +16,14 @@ import { assertPage } from './page-rules.mjs';
 const repo = new URL('../', import.meta.url);
 const subject = topicIndexV2.subjects.find(s => s.id === 'java');
 const expectedDays = {
-  'java-collections': [4], 'java-hashmap': [4], 'java-chm': [],
-  'java-equals': [4], 'java-transactional': [47], 'java-nplus1': [16]
+  'java-oop': [1], 'java-equals': [4], 'java-collections': [4], 'java-hashmap': [4], 'java-chm': [],
+  'java-generics': [6], 'java-streams': [6], 'java-records': [], 'java-sealed': [], 'java-exceptions': [5], 'java-immutability': [4],
+  'java-jvm-memory': [7, 46], 'java-stacks': [7], 'java-heap-layout': [], 'java-gc': [], 'java-g1': [], 'java-zgc': [],
+  'java-classloading': [], 'java-heapdump': [], 'java-threaddump': [46],
+  'java-di': [9], 'java-lifecycle': [], 'java-scopes': [], 'java-autoconfig': [], 'java-aop': [], 'java-transactional': [47],
+  'java-profiles': [], 'java-actuator': [34],
+  'java-rest': [10], 'java-validation': [11], 'java-rfc9457': [], 'java-security': [33, 48], 'java-jwt': [48], 'java-oauth': [48],
+  'java-nplus1': [16], 'java-dirty': [], 'java-lazy': [16], 'java-unit': [8], 'java-slice': [], 'java-testcontainers': [47]
 };
 
 test('java pages fill existing Index rows without changing their days', () => {
@@ -37,6 +43,10 @@ test('java pages fill existing Index rows without changing their days', () => {
     if (entry !== parent) assert.ok(topicPagesJava[parent.id].sections.find(s => s.id === id)?.paragraphs.length >= 2, id);
     assert.equal(topicProgressStatus(entry, {}, {}, true), 'not-studied', id);
   }
+  assert.equal(rows.size, Object.keys(expectedDays).length, 'every Java row has its days pinned');
+  const parents = subject.topics.map(t => t.id);
+  assert.deepEqual(Object.keys(topicPagesJava).sort(), [...parents].sort(), 'every Java + Spring parent row has a page');
+  assert.equal(parents.length, 34);
 });
 
 test('java pages meet the topic-page bar', () => {

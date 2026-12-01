@@ -267,6 +267,8 @@ export function createCodexAdapter({ S, E, codex }) {
     p.challenges = clone(side.challenges || {});
     p.spaced = clone(side.spaced || {});
     p.recall = clone(state.recall || {});
+    p.mocks = clone(state.mocks || []);
+    p.myPlan = clone(state.myPlan || { done: {} });
     // Study days for the Today streak, all from the main progress key: session starts/finishes plus recall grades.
     const studyDays = new Set(Object.keys(state.recallDays || {}));
     for (const s of Object.values(state.sessions || {})) { if (s?.startedOn) studyDays.add(s.startedOn); if (s?.completedOn) studyDays.add(s.completedOn); }
@@ -370,6 +372,12 @@ export function createCodexAdapter({ S, E, codex }) {
         if (!/^[a-z0-9][a-z0-9-]*:q(?:10|[1-9])$/.test(change.id || '')) return fail('Unknown interview question ' + change.id);
         if (!['got', 'partly', 'missed'].includes(change.grade)) return fail('Choose Got it, Partly or Missed');
         return { actions: [{ kind: 'recall', id: change.id, grade: change.grade }], side };
+      case 'mock': // {session: {subjects, level, count, seconds, got, partly, missed, weak}}: one finished mock interview, under `mocks`
+        if (!change.session || typeof change.session !== 'object') return fail('No mock interview to save');
+        return { actions: [{ kind: 'mock', session: change.session }], side };
+      case 'myPlan': // {day: 1-70, done}: tick or untick one My Plan day, under `myPlan.done`
+        if (!Number.isInteger(change.day) || change.day < 1) return fail('Unknown plan day ' + change.day);
+        return { actions: [{ kind: 'myPlan', day: change.day, done: change.done !== false }], side };
       case 'challenge':
         if (change.done === false) delete side.challenges[change.id]; else side.challenges[change.id] = { doneOn: date, kind: change.kind || null, title: change.title || null };
         return { actions: [], side };

@@ -4,6 +4,8 @@ import { assessmentVersion, gradeAssessment, passCount, sessionQA } from './sess
 import { defaultPreferences, indiaTime, missedPlanPenalty, missedPlannedSessions } from './study-planner.js';
 import { getTopic, takeawayLimit } from './topic-index.js';
 import { cleanRecall, cleanRecallDays, saveRecall as applyRecall } from './topic-recall.js';
+import { cleanMocks, saveMock } from './topic-mock.js';
+import { cleanMyPlan, setMyPlanDay } from './topic-plan.js';
 
 export const storageKey = 'ai-learning-platform.study-desk.v1';
 
@@ -14,7 +16,7 @@ export function todayInIndia(now = new Date()) {
 export function emptyProgress() {
   return {
     sessions: {}, unavailable: [], videoProgress: {}, personalNotes: {}, udemyLectures: {},
-    assessments: {}, planned: {}, topicTakeaways: {}, recall: {}, recallDays: {}, preferences: { ...defaultPreferences }
+    assessments: {}, planned: {}, topicTakeaways: {}, recall: {}, recallDays: {}, mocks: [], myPlan: { done: {} }, preferences: { ...defaultPreferences }
   };
 }
 
@@ -46,6 +48,10 @@ export function readProgress(storage) {
   // Recall grades were added in Dec 2026. Progress saved before that has no `recall` and loads as {}.
   state.recall = cleanRecall(parsed?.recall);
   state.recallDays = cleanRecallDays(parsed?.recallDays);
+  // Mock interview summaries were added in Dec 2026 (P1). Older progress has no `mocks` and loads as [].
+  state.mocks = cleanMocks(parsed?.mocks);
+  // My Plan ticks were added in Dec 2026 (P1). Older progress has no `myPlan` and loads as { done: {} }.
+  state.myPlan = cleanMyPlan(parsed?.myPlan);
   for (const [date, number] of Object.entries(parsed?.planned || {})) {
     if (validDate(date) && date >= START_DATE && Number.isInteger(number) && days[number - 1]) state.planned[date] = number;
   }
@@ -325,4 +331,15 @@ export function checkpoint(state, day, date) {
 export function saveRecallGrade(state, action, today) {
   if (!validDate(today)) throw new Error('Choose a valid date.');
   return applyRecall(state, action, today);
+}
+
+// A finished timed mock interview. Its per-question grades are saved separately as normal recall grades.
+export function saveMockSession(state, action, today) {
+  return saveMock(state, action.session, today);
+}
+
+// Tick or untick one My Plan day. The current plan-day is the first day not ticked (topic-plan.js).
+export function saveMyPlanDay(state, action, today) {
+  if (!validDate(today)) throw new Error('Choose a valid date.');
+  return setMyPlanDay(state, { day: action.day, done: action.done }, today);
 }

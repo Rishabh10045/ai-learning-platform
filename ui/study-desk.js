@@ -115,6 +115,8 @@
       m = /^topic\/([a-z0-9-]+)$/.exec(hs);
       if (m && opts.roadmap) return { view: "topic", topicId: m[1] };
       if (hs === "revise" && opts.recall) return { view: "revise" };
+      if (hs === "mock" && opts.recall && opts.mock) return { view: "mock" };
+      if (hs === "plan" && opts.myPlan && opts.roadmap) return { view: "myplan" };   // My Plan ("plan" is the Session view name)
       if (hs === "prompts" && opts.aiPrompts) return { view: "prompts" };
       if (hs === "course" || hs === "calendar" || hs === "today" || hs === "activity" || hs === "settings" || hs === "account") return { view: hs };
       if (!hs) return { view: "today" };
@@ -248,7 +250,7 @@
     function titleFor() {
       var r = state.route;
       if (r.day) { var v = VIEWS.find(function (x) { return x.id === r.view; }); return "Session " + r.day + (v && v.id !== "plan" ? " · " + v.label : ""); }
-      return { today: "Today", course: "Course", calendar: "Calendar", index: "Index", topic: "Topic", revise: "Due today", prompts: "AI Tutor Prompts", activity: "Activity & XP", settings: "Reminder settings" }[r.view] || "Not found";
+      return { today: "Today", course: "Course", calendar: "Calendar", index: "Index", topic: "Topic", revise: "Due today", myplan: "My Plan", mock: "Mock interview", prompts: "AI Tutor Prompts", activity: "Activity & XP", settings: "Reminder settings" }[r.view] || "Not found";
     }
 
     function matchText(q, hay) { return q.toLowerCase().split(/\s+/).filter(Boolean).every(function (t) { return hay.toLowerCase().indexOf(t) >= 0; }); }
@@ -257,12 +259,14 @@
       var r = state.route, q = state.query.trim();
       sideNav.innerHTML = "";
       var navItems = [["today", "Today", "☀"]];
+      if (opts.myPlan && opts.roadmap) navItems.push(["plan", "My Plan", "✓"]);
       if (opts.roadmap) navItems.push(["index", "Index", "≡"]);
       if (opts.recall && opts.roadmap) navItems.push(["revise", "Due today (" + dueList().length + ")", "↻"]);
+      if (opts.recall && opts.roadmap && opts.mock) navItems.push(["mock", "Mock interview", "⏱"]);
       if (opts.aiPrompts) navItems.push(["prompts", "AI Tutor Prompts", "✎"]);
       navItems.push(["course", "Course", "▦"], ["calendar", "Calendar", "▤"]);
       navItems.concat(derived.eng ? [["activity", "Activity", "★"], ["settings", "Reminders", "⚙"]] : []).forEach(function (x) {
-        sideNav.appendChild(h("li", null, h("a", { href: "#" + x[0], class: "sd-sidelink", "aria-current": r.view === x[0] ? "page" : null }, h("span", { "aria-hidden": "true", text: x[2] + " " }), x[1])));
+        sideNav.appendChild(h("li", null, h("a", { href: "#" + x[0], class: "sd-sidelink", "aria-current": r.view === x[0] || (x[0] === "plan" && r.view === "myplan") ? "page" : null }, h("span", { "aria-hidden": "true", text: x[2] + " " }), x[1])));
       });
       tree.innerHTML = "";
       var curLessons = {};
@@ -332,7 +336,10 @@
       if (!derived.res.ok) main.appendChild(h("div", { class: "sd-alert", role: "alert" }, h("strong", { text: "Curriculum check failed: " }), derived.res.errors.slice(0, 5).join(" · ") + (derived.res.errors.length > 5 ? " …" : "")));
       if (r.view === "today") return viewToday();
       if (r.view === "index" && opts.roadmap) return viewIndex();
+      if (r.view !== "mock") stopMockTimer();
       if (r.view === "revise" && opts.recall && opts.roadmap) return viewRevise();
+      if (r.view === "mock" && opts.recall && opts.roadmap && opts.mock) return viewMock();
+      if (r.view === "myplan" && opts.myPlan && opts.roadmap) return viewMyPlan();
       if (r.view === "prompts" && opts.aiPrompts) return viewPrompts();
       if (r.view === "topic" && opts.roadmap) return viewTopic(r.topicId);
       if (r.view === "course") return viewCourse();
@@ -1144,6 +1151,14 @@
           h("h3", { text: "Expected output" }),
           h("pre", { class: "sd-code", tabindex: "0", "aria-label": "Expected output" }, h("code", { text: code.expected }))));
       }
+      if (page.problems && page.problems.length) {
+        main.appendChild(h("section", { class: "sd-card sd-problems", "aria-labelledby": "sd-prob-h" },
+          h("div", { class: "sd-card-h" }, h("h2", { id: "sd-prob-h", text: "Practice problems" }), h("span", { class: "sd-muted", text: page.problems.length + " · Medium" })),
+          h("p", { class: "sd-muted", text: "Free LeetCode problems for this pattern. Try each one with the template above before reading any solution." }),
+          h("ol", { class: "sd-problist" }, page.problems.map(function (p) {
+            return h("li", null, h("a", { href: p.url, target: "_blank", rel: "noopener", text: p.title + " ↗" }), h("span", { class: "sd-muted", text: " #" + p.id }));
+          }))));
+      }
       main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Common mistakes" }), h("ul", null, (page.mistakes || []).map(function (t) { return h("li", { text: t }); }))));
       main.appendChild(h("section", { class: "sd-card" }, h("h2", { text: "Production failures" }), h("ul", null, (page.failures || []).map(function (t) { return h("li", { text: t }); }))));
       var trades = h("section", { class: "sd-card" }, h("h2", { text: "Trade-offs" }));
@@ -1332,6 +1347,236 @@
         main.appendChild(fresh);
       }
     }
+    /* ---------- timed mock interview (#mock) ---------- */
+    // Setup → one question at a time with a countdown → reveal → self-grade (saved as a normal recall grade) → summary.
+    // Only the finished summary is stored (progress `mocks`); typed answers stay in memory and are never saved.
+    function mockState() {
+      if (!state.mock) state.mock = { phase: "setup", cfg: { subjects: [], level: "all", count: 10, seconds: 120 }, items: [], i: 0, grades: {}, answers: {}, revealed: false, deadline: 0, saved: false, runs: 0 };
+      return state.mock;
+    }
+    function stopMockTimer() { if (state.mockTimer) { clearInterval(state.mockTimer); state.mockTimer = null; } }
+    function mockLeft(ms) { return Math.max(0, Math.ceil((ms.deadline - Date.now()) / 1000)); }
+    function fmtClock(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+    function startMockTimer() {
+      stopMockTimer();
+      state.mockTimer = setInterval(function () {
+        var ms = state.mock;
+        if (!ms || ms.phase !== "run" || ms.revealed || state.route.view !== "mock") { stopMockTimer(); return; }
+        var left = mockLeft(ms), el = document.getElementById("sd-mock-timer");
+        if (el) { el.textContent = fmtClock(left); el.classList.toggle("is-low", left <= 15); }
+        if (left <= 0) { ms.revealed = true; ms.timedOut = ms.timedOut || {}; ms.timedOut[ms.items[ms.i].id] = true; stopMockTimer(); render(false); }
+      }, 250);
+    }
+    function mockSubjects() {
+      var have = {};
+      recallCatalog().forEach(function (q) { have[q.subject] = (have[q.subject] || 0) + 1; });
+      return (opts.roadmap.subjects || []).filter(function (s) { return have[s.id]; }).map(function (s) { return { id: s.id, title: s.title, n: have[s.id] }; });
+    }
+    function beginMock() {
+      var ms = mockState(), seed = 7;
+      for (var i = 0; i < data.today.length; i++) seed = (seed * 31 + data.today.charCodeAt(i)) % 1000003;
+      ms.runs++;
+      ms.items = opts.mock.pick(recallCatalog(), ms.cfg, recallMap(), seed + ms.runs * 7919 + Date.now() % 997);
+      if (!ms.items.length) { toast("No questions match. Choose another subject or level."); return; }
+      ms.phase = "run"; ms.i = 0; ms.grades = {}; ms.answers = {}; ms.revealed = false; ms.saved = false; ms.timedOut = {};
+      ms.deadline = Date.now() + ms.cfg.seconds * 1000;
+      render(true);
+    }
+    function finishMock() {
+      var ms = mockState(), sum = opts.mock.summary(ms.items, ms.grades);
+      stopMockTimer();
+      ms.phase = "done"; ms.result = sum;
+      if (sum.graded && !ms.saved) {
+        ms.saved = true;
+        emit({ type: "mock", session: { subjects: ms.cfg.subjects.slice(), level: ms.cfg.level, count: ms.items.length, seconds: ms.cfg.seconds, got: sum.got, partly: sum.partly, missed: sum.missed, weak: sum.weak.map(function (w) { return w.topicId; }) } });
+      }
+      render(true);
+    }
+    function viewMock() {
+      var ms = mockState();
+      if (ms.phase === "run") return viewMockRun(ms);
+      if (ms.phase === "done") return viewMockDone(ms);
+      stopMockTimer();
+      var M = opts.mock, subs = mockSubjects();
+      add(main, [h("header", { class: "sd-hero" }, h("p", { class: "sd-eyebrow", text: "Practice like the real thing" }), h("h1", { text: "Mock interview" }),
+        h("p", { class: "sd-muted", text: "Pick subjects and a level. Each question gets a timer and an answer box. When time is up (or you are ready), reveal the model answer and grade yourself. Grades go into Due today and your readiness, the same as Recall mode." }))]);
+      var form = h("form", { class: "sd-card sd-mock-setup", id: "sd-mock-setup", "aria-labelledby": "sd-mock-setup-h" }, h("h2", { id: "sd-mock-setup-h", text: "Set up" }));
+      var fs = h("fieldset", { class: "sd-mock-subjects" }, h("legend", { text: "Subjects (none ticked = all)" }));
+      subs.forEach(function (s) {
+        var id = "sd-mock-s-" + s.id, cb = h("input", { type: "checkbox", id: id, value: s.id, checked: ms.cfg.subjects.indexOf(s.id) >= 0 });
+        cb.addEventListener("change", function () { var set = ms.cfg.subjects.filter(function (x) { return x !== s.id; }); if (cb.checked) set.push(s.id); ms.cfg.subjects = set; });
+        fs.appendChild(h("label", { class: "sd-mock-check", for: id }, cb, " " + s.title + " ", h("small", { class: "sd-muted", text: "(" + s.n + ")" })));
+      });
+      form.appendChild(fs);
+      function picker(id, label, values, cur, fmt, onPick) {
+        var sel = h("select", { id: id, class: "sd-input sd-mock-select" });
+        values.forEach(function (v) { sel.appendChild(h("option", { value: String(v), selected: v === cur, text: fmt(v) })); });
+        sel.addEventListener("change", function () { onPick(sel.value); });
+        return h("div", { class: "sd-mock-field" }, h("label", { for: id, text: label }), sel);
+      }
+      form.appendChild(h("div", { class: "sd-mock-row" },
+        picker("sd-mock-level", "Level", M.levels, ms.cfg.level, function (v) { return M.levelLabels[v]; }, function (v) { ms.cfg.level = v; }),
+        picker("sd-mock-count", "Questions", M.counts, ms.cfg.count, function (v) { return v + " questions"; }, function (v) { ms.cfg.count = +v; }),
+        picker("sd-mock-seconds", "Time per question", M.seconds, ms.cfg.seconds, function (v) { return fmtClock(v) + " min"; }, function (v) { ms.cfg.seconds = +v; })));
+      form.appendChild(h("p", { class: "sd-muted", text: "Questions you missed or graded Partly come first, then new ones. At most two per topic page." }));
+      form.appendChild(h("div", { class: "sd-ev-actions" }, h("button", { type: "submit", class: "sd-btn sd-btn-primary", id: "sd-mock-start" }, "Start mock interview")));
+      form.addEventListener("submit", function (e) { e.preventDefault(); beginMock(); });
+      main.appendChild(form);
+      var past = (data.progress.mocks || []).slice().reverse();
+      var hist = h("section", { class: "sd-card", id: "sd-mock-history", "aria-labelledby": "sd-mock-hist-h" }, h("h2", { id: "sd-mock-hist-h", text: "Past mock interviews" }));
+      if (!past.length) hist.appendChild(h("p", { class: "sd-emptynote", text: "No mock interviews yet. Your results will appear here." }));
+      else {
+        var ul = h("ul", { class: "sd-mock-past" });
+        past.slice(0, 8).forEach(function (m) {
+          var graded = m.got + m.partly + m.missed, pctv = graded ? Math.round((m.got + m.partly / 2) * 100 / graded) : 0;
+          ul.appendChild(h("li", null, h("strong", { text: fmtDate(m.at, true) + " · " + pctv + "%" }),
+            " · " + m.count + " questions, " + M.levelLabels[m.level].toLowerCase() + " · Got it " + m.got + ", Partly " + m.partly + ", Missed " + m.missed +
+            (m.weak.length ? " · revise: " + m.weak.slice(0, 3).map(topicTitleOf).join(", ") : "")));
+        });
+        hist.appendChild(ul);
+      }
+      main.appendChild(hist);
+    }
+    /* ---------- My Plan: the 70-day plan from topic-plan.js. Present only when the host passes opts.myPlan. ----------
+       The current plan-day is the first day not ticked; it never moves with the calendar alone. */
+    function planTopicTitle(id) {
+      var subs = opts.roadmap.subjects || [];
+      for (var i = 0; i < subs.length; i++) for (var j = 0; j < subs[i].topics.length; j++) if (subs[i].topics[j].id === id) return subs[i].topics[j].title;
+      return id;
+    }
+    function planDone() { return (data.progress.myPlan && data.progress.myPlan.done) || {}; }
+    function myPlanLink() {
+      if (!opts.myPlan) return null;
+      var cur = opts.myPlan.current(data.progress.myPlan);
+      if (!cur) return h("p", { class: "sd-plan-link" }, h("strong", { text: "My Plan: " }), "all 70 days done. ", h("a", { href: "#plan", id: "sd-start-plan", text: "Open My Plan" }), ".");
+      return h("p", { class: "sd-plan-link" }, h("strong", { text: "My Plan: " }), h("a", { href: "#plan", id: "sd-start-plan", text: "Day " + cur.n + " · " + cur.topics.slice(0, 3).map(planTopicTitle).join(", ") + (cur.topics.length > 3 ? " +" + (cur.topics.length - 3) : "") }), ". Tick it in My Plan when you finish.");
+    }
+    function planItem(it) {
+      var P = opts.topicPages || {};
+      function topicLink(id, recall, label) {
+        return h("a", { href: "#topic/" + id, onclick: recall ? function () { state.topicMode = "recall"; } : null, text: label || planTopicTitle(id) });
+      }
+      var soon = function (id) { return P[id] ? null : h("small", { class: "sd-muted", text: " (full page coming: the link shows its summary and session)" }); };
+      switch (it.kind) {
+        case "revise": return h("li", { class: "sd-pi sd-pi-revise" }, h("strong", { text: "Revise: " }), h("a", { href: "#revise", text: "Due today" }), " · " + it.text.replace(/^1[05] min Due today: /, ""));
+        case "topic": return h("li", { class: "sd-pi sd-pi-topic" }, h("strong", { text: "Learn: " }), topicLink(it.topic), soon(it.topic));
+        case "recall": return h("li", { class: "sd-pi sd-pi-topic" }, h("strong", { text: "Revise page: " }), topicLink(it.topic, true, planTopicTitle(it.topic) + " in Recall mode"));
+        case "dsa": return h("li", { class: "sd-pi sd-pi-dsa" }, h("strong", { text: "DSA: " }), topicLink(it.topic), " · " + it.text);
+        case "speak": return h("li", { class: "sd-pi" }, h("strong", { text: "Speak: " }), it.text.replace(/ in Recall mode.*$/, " in "), topicLink(it.topic, true, planTopicTitle(it.topic) + " (Recall mode)"), ", answer out loud and grade yourself honestly.");
+        case "mock": return h("li", { class: "sd-pi sd-pi-mock" }, h("strong", { text: "Mock: " }), h("a", { href: "#mock", text: "Open Mock interview" }), " · " + it.text.replace(/^Mock interview: /, ""));
+        default: return h("li", { class: "sd-pi" }, h("strong", { text: { code: "Code: ", project: "Project: ", apply: "Apply: " }[it.kind] || "" }), it.text.replace(/^Project: /, ""));
+      }
+    }
+    function planTick(day, done) {
+      var id = "sd-plan-tick-" + day.n;
+      var cb = h("input", { type: "checkbox", id: id, class: "sd-plan-cb", checked: !!done, "data-day": String(day.n) });
+      cb.addEventListener("change", function () { emit({ type: "myPlan", day: day.n, done: cb.checked }); });
+      return h("label", { class: "sd-plan-tick", for: id }, cb, h("span", { text: done ? "Done" : "Mark Day " + day.n + " done" }));
+    }
+    function planDayHead(day, done) {
+      return [h("span", { class: "sd-plan-dn", text: "Day " + day.n }),
+        h("span", { class: "sd-plan-dd", text: fmtDate(day.date) + " · " + (day.weekend ? "about 6.5 h" : "about 2 h") + (day.revise ? " · revision" : "") }),
+        done ? h("span", { class: "sd-chip sd-plan-donechip", text: "✓ done " + fmtDate(done) }) : null];
+    }
+    function viewMyPlan() {
+      var M = opts.myPlan, days = M.days, done = planDone(), cur = M.current(data.progress.myPlan);
+      var count = days.filter(function (d) { return done[String(d.n)]; }).length;
+      add(main, [h("header", { class: "sd-hero" }, h("p", { class: "sd-eyebrow", text: "10 weeks · weekdays 9–11 PM IST · weekends about 6.5 h" }), h("h1", { text: "My Plan" }),
+        h("p", { class: "sd-muted", text: "One plan-day at a time. Tick a day when you finish it. The plan moves only when you tick, never by the calendar, so a missed evening simply waits for you." }),
+        h("div", { class: "sd-plan-overall" }, h("span", { text: count + " of " + days.length + " days done" }), meter(Math.round(count * 100 / days.length), "My Plan progress")))]);
+      if (cur) {
+        var behind = M.behind(cur, data.today);
+        main.appendChild(h("section", { class: "sd-card sd-plan-current", id: "sd-plan-current", "aria-labelledby": "sd-plan-cur-h" },
+          h("div", { class: "sd-card-h" }, h("h2", { id: "sd-plan-cur-h", text: "Up next: Day " + cur.n + " of " + days.length }), h("span", { class: "sd-chip", text: "Week " + cur.week })),
+          h("p", { class: "sd-muted", text: "Suggested for " + fmtDate(cur.date, true) + " · " + (cur.weekend ? "about 6.5 hours" : "about 2 hours") + "." + (behind ? " You are " + behind + " day" + (behind === 1 ? "" : "s") + " behind the suggested date. That is fine: continue from here." : "") }),
+          h("ol", { class: "sd-plan-items" }, cur.items.map(planItem)),
+          planTick(cur, null)));
+      } else main.appendChild(h("section", { class: "sd-card sd-plan-current", id: "sd-plan-current" }, h("h2", { text: "All " + days.length + " days done" }), h("p", { text: "Keep Due today going every evening and do one mock interview a week." })));
+      M.weeks.forEach(function (title, wi) {
+        var wk = days.filter(function (d) { return d.week === wi + 1; });
+        var wdone = wk.filter(function (d) { return done[String(d.n)]; }).length;
+        var open = cur ? cur.week === wi + 1 : false;
+        var list = h("ol", { class: "sd-plan-days" });
+        wk.forEach(function (d) {
+          var isCur = cur && cur.n === d.n, dn = done[String(d.n)];
+          var li = h("li", { class: "sd-plan-day" + (isCur ? " is-current" : "") + (dn ? " is-done" : "") + (d.weekend ? " is-weekend" : ""), id: "sd-plan-day-" + d.n, "aria-current": isCur ? "step" : null },
+            h("div", { class: "sd-plan-dh" }, planDayHead(d, dn), isCur ? h("span", { class: "sd-chip sd-plan-nowchip", text: "Up next" }) : null),
+            h("ul", { class: "sd-plan-items" }, d.items.filter(function (it) { return it.kind !== "code" && it.kind !== "speak" && it.kind !== "revise"; }).map(planItem)),
+            planTick(d, dn));
+          list.appendChild(li);
+        });
+        main.appendChild(h("details", { class: "sd-card sd-plan-week", id: "sd-plan-week-" + (wi + 1), open: open },
+          h("summary", null, h("strong", { text: "Week " + (wi + 1) + " · " + title }), h("span", { class: "sd-plan-wc", text: wdone + "/" + wk.length })),
+          h("p", { class: "sd-muted", text: "Every day also has: 10 min Due today, run the Java example, and speak 3–4 questions in Recall mode." }), list));
+      });
+    }
+    function topicTitleOf(id) { var f = recallCatalog().find(function (q) { return q.topicId === id; }); return f ? f.topicTitle : id; }
+    function viewMockRun(ms) {
+      var entry = ms.items[ms.i], item = entry.question, left = mockLeft(ms);
+      add(main, [h("header", { class: "sd-hero sd-mock-hero" }, h("p", { class: "sd-eyebrow", text: "Mock interview · question " + (ms.i + 1) + " of " + ms.items.length }),
+        h("div", { class: "sd-mock-bar" }, meter(Math.round(ms.i * 100 / ms.items.length), "Mock interview progress"),
+          h("span", { class: "sd-mock-timer" + (!ms.revealed && left <= 15 ? " is-low" : ""), id: "sd-mock-timer", role: "timer", "aria-label": "Time left", text: ms.revealed ? (ms.timedOut && ms.timedOut[entry.id] ? "0:00" : "Done") : fmtClock(left) })))]);
+      var card = h("article", { class: "sd-card sd-mock-q", "data-qid": entry.id });
+      card.appendChild(h("p", { class: "sd-muted" }, h("span", { class: "sd-pill", text: item.level }), " " + entry.subjectTitle + " · " + entry.topicTitle));
+      card.appendChild(h("h2", { class: "sd-recall-q", id: "sd-mock-qtext", text: item.q }));
+      var ta = h("textarea", { class: "sd-notes-ta sd-mock-ta", id: "sd-mock-answer", rows: "5", placeholder: "Answer as you would out loud: the 30-second version first, then depth. Not saved." });
+      ta.value = ms.answers[entry.id] || "";
+      ta.addEventListener("input", function () { ms.answers[entry.id] = ta.value; });
+      card.appendChild(h("label", { for: "sd-mock-answer", class: "sd-vh", text: "Your answer" }));
+      card.appendChild(ta);
+      if (!ms.revealed) {
+        card.appendChild(h("div", { class: "sd-ev-actions" },
+          h("button", { type: "button", class: "sd-btn sd-btn-primary", id: "sd-mock-reveal", onclick: function () { ms.revealed = true; stopMockTimer(); render(false); var g = document.querySelector(".sd-mock-q .sd-grade button"); if (g) g.focus(); } }, "Reveal model answer"),
+          h("button", { type: "button", class: "sd-btn sd-btn-ghost", id: "sd-mock-stop", onclick: finishMock }, "End interview")));
+        main.appendChild(card);
+        startMockTimer();
+        setTimeout(function () { var t = document.getElementById("sd-mock-answer"); if (t && document.activeElement === document.body) t.focus({ preventScroll: true }); }, 0);
+        return;
+      }
+      if (ms.timedOut && ms.timedOut[entry.id]) card.appendChild(h("p", { class: "sd-callout sd-callout-warn", text: "Time is up. Compare your answer with the model answer and grade honestly." }));
+      card.appendChild(answerBody(item));
+      var grades = h("div", { class: "sd-grade", role: "group", "aria-label": "Grade yourself" }, h("span", { class: "sd-muted", text: "How did you do? " }));
+      ["got", "partly", "missed"].forEach(function (g) {
+        grades.appendChild(h("button", { type: "button", class: "sd-btn sd-grade-" + g, "data-grade": g, onclick: function () {
+          ms.grades[entry.id] = g;
+          emit({ type: "recall", id: entry.id, grade: g }).then(function (r) { if (r && r.ok === false) delete ms.grades[entry.id]; });
+          if (ms.i + 1 >= ms.items.length) { finishMock(); return; }
+          ms.i++; ms.revealed = false; ms.deadline = Date.now() + ms.cfg.seconds * 1000;
+          render(true);
+        } }, gradeLabel(g)));
+      });
+      card.appendChild(grades);
+      card.appendChild(h("div", { class: "sd-ev-actions" }, h("button", { type: "button", class: "sd-btn sd-btn-ghost", id: "sd-mock-stop", onclick: finishMock }, "End interview")));
+      main.appendChild(card);
+    }
+    function viewMockDone(ms) {
+      var sum = ms.result || opts.mock.summary(ms.items, ms.grades);
+      add(main, [h("header", { class: "sd-hero" }, h("p", { class: "sd-eyebrow", text: "Mock interview · " + fmtDate(data.today, true) }), h("h1", { text: "Session summary" }),
+        h("p", { class: "sd-muted", text: sum.graded ? "You graded " + sum.graded + " of " + sum.total + " questions. Each grade is already in Due today and your readiness." : "No questions were graded, so nothing was saved." }))]);
+      var card = h("section", { class: "sd-card sd-mock-summary", id: "sd-mock-summary", "aria-labelledby": "sd-mock-sum-h" },
+        h("div", { class: "sd-card-h" }, h("h2", { id: "sd-mock-sum-h", text: "Score" }), h("strong", { class: "sd-ready-overall", id: "sd-mock-score", text: sum.score + "%" })),
+        h("ul", { class: "sd-mock-counts" },
+          h("li", null, h("strong", { text: String(sum.got) }), " Got it"), h("li", null, h("strong", { text: String(sum.partly) }), " Partly"),
+          h("li", null, h("strong", { text: String(sum.missed) }), " Missed"), h("li", null, h("strong", { text: String(sum.skipped) }), " Not answered")));
+      main.appendChild(card);
+      var weak = h("section", { class: "sd-card", id: "sd-mock-weak", "aria-labelledby": "sd-mock-weak-h" }, h("h2", { id: "sd-mock-weak-h", text: "Weak topics to revise" }));
+      if (!sum.weak.length) weak.appendChild(h("p", { class: "sd-emptynote", text: sum.graded ? "No weak topics this time. Well done. Try a harder level next." : "Grade some questions to see weak topics." }));
+      else {
+        var ul = h("ol", { class: "sd-mock-weaklist" });
+        sum.weak.forEach(function (w) { ul.appendChild(h("li", null, h("a", { href: "#topic/" + w.topicId, onclick: function () { state.topicMode = "recall"; }, text: w.topicTitle }), " · " + w.subjectTitle)); });
+        weak.appendChild(ul);
+        weak.appendChild(h("p", { class: "sd-muted", text: "Open each topic in Recall mode and answer its questions again. Missed questions also come back in Due today tomorrow." }));
+      }
+      main.appendChild(weak);
+      var list = h("section", { class: "sd-card", "aria-labelledby": "sd-mock-list-h" }, h("h2", { id: "sd-mock-list-h", text: "Questions" }));
+      var ol = h("ol", { class: "sd-mock-qlist" });
+      ms.items.forEach(function (q) { var g = ms.grades[q.id]; ol.appendChild(h("li", null, h("span", { class: "sd-pill sd-recall-" + (g || "new"), text: g ? gradeLabel(g) : "Not answered" }), " " + q.question.q + " ", h("a", { href: "#topic/" + q.topicId, text: q.topicTitle }))); });
+      list.appendChild(ol);
+      main.appendChild(list);
+      main.appendChild(h("div", { class: "sd-ev-actions" },
+        h("button", { type: "button", class: "sd-btn sd-btn-primary", id: "sd-mock-again", onclick: function () { ms.phase = "setup"; render(true); } }, "New mock interview"),
+        h("a", { class: "sd-btn sd-btn-ghost", href: "#revise", text: "Open Due today" })));
+    }
     var MOTIVATION = [
       "Five years of real work is your edge. Tonight you only turn it into words you can say out loud.",
       "Confidence is not a feeling you wait for. It is the pile of questions you have already answered from memory.",
@@ -1355,15 +1600,25 @@
       var eng = (derived.eng && derived.eng.streak) || {};
       return { current: Math.max(mine.current, eng.current || 0), best: Math.max(mine.best, eng.best || 0, mine.current, eng.current || 0), today: mine.today || !!eng.todayDone };
     }
+    // Tonight's new topic follows My Plan (the first page of the current plan-day) so Today and My Plan never disagree.
+    function planTopic() {
+      if (!opts.myPlan) return null;
+      var cur = opts.myPlan.current(data.progress.myPlan), P = opts.topicPages || {};
+      if (!cur) return null;
+      for (var i = 0; i < cur.topics.length; i++) {
+        var f = P[cur.topics[i]] && findRoadEntry(cur.topics[i]);
+        if (f) return { topicId: f.entry.id, topicTitle: f.entry.title, subjectTitle: f.subject.title, fromPlan: true };
+      }
+      return null;
+    }
     function startHere(rs) {
-      var streak = mergedStreak();
-      var due = dueList(), sug = suggestTopic(), seed = 0;
+      var due = dueList(), sug = planTopic() || suggestTopic(), seed = 0;
       for (var i = 0; i < data.today.length; i++) seed = (seed * 31 + data.today.charCodeAt(i)) % 9973;
       var line = MOTIVATION[seed % MOTIVATION.length];
       var page = sug && opts.topicPages[sug.topicId];
       var steps = h("ol", { class: "sd-start-steps" },
         h("li", null, h("strong", { text: "10 min · Revision: " }), due.length ? [due.length + " question" + (due.length === 1 ? "" : "s") + " due. ", h("a", { href: "#revise", text: "Open Due today" }), "."] : ["nothing due yet. ", h("a", { href: "#revise", text: "Recall 3 new questions" }), " to start your queue."]),
-        h("li", null, h("strong", { text: "New topic: " }), rs ? [h("a", { href: "#day-" + rs.n, text: "Session " + rs.n }), " from the 56-day plan"] : null, sug ? [rs ? ", plus the topic page " : "", h("a", { href: "#topic/" + sug.topicId, text: sug.topicTitle }), " (" + sug.subjectTitle + ", your weakest subject right now)."] : "."),
+        h("li", null, h("strong", { text: "New topic: " }), rs ? [h("a", { href: "#day-" + rs.n, text: "Session " + rs.n }), " from the 56-day plan"] : null, sug ? [rs ? ", plus the topic page " : "", h("a", { href: "#topic/" + sug.topicId, text: sug.topicTitle }), " (" + sug.subjectTitle + (sug.fromPlan ? ", today’s My Plan topic)." : ", your weakest subject right now).")] : "."),
         h("li", null, h("strong", { text: "Code: " }), rs ? ["do the practice and DSA blocks in ", h("a", { href: "#day-" + rs.n + "/practice", text: "Session " + rs.n + " practice" })] : "run the Java example on the topic page", page && page.code ? [", then run ", h("code", { text: page.code.run })] : null, "."),
         h("li", null, h("strong", { text: "Speak 4 questions: " }), sug ? ["open ", h("a", { href: "#topic/" + sug.topicId, onclick: function () { state.topicMode = "recall"; }, text: sug.topicTitle + " in Recall mode" }), ", answer 4 questions out loud and grade yourself."] : "pick any topic, switch to Recall mode and answer 4 questions out loud."));
       var note = [];
@@ -1375,9 +1630,9 @@
         if (page.questions && page.questions[0]) note.push("Write the 30-second answer to “" + page.questions[0].q + "” and one thing you must not say.");
       } else note.push("Write tonight’s topic in your own words, draw its diagram, and list 3 trade-offs.");
       return h("section", { class: "sd-card sd-start", id: "sd-start", "aria-labelledby": "sd-start-h" },
-        h("div", { class: "sd-card-h" }, h("h2", { id: "sd-start-h", text: "Start here" }),
-          h("span", { class: "sd-chip sd-streak", text: "🔥 " + streak.current + "-day streak" + (streak.best > streak.current ? " · best " + streak.best : "") + (streak.today ? "" : " · study today to keep it") })),
+        h("div", { class: "sd-card-h" }, h("h2", { id: "sd-start-h", text: "Start here" })),
         h("p", { class: "sd-motivation", text: line }),
+        myPlanLink(),
         h("h3", { text: "Tonight’s plan (about 2 hours)" }), steps,
         h("h3", { text: "Notebook prompt (write by hand)" }), h("ul", { class: "sd-notebook" }, note.map(function (t) { return h("li", { text: t }); })),
         h("p", { class: "sd-muted", text: "Streak counts days with a session started or finished, or at least one recall grade. It is saved with your progress." }));
@@ -1482,7 +1737,7 @@
       getRoute: function () { return Object.assign({}, state.route); },
       getDerived: function () { return derived; },
       flush: flushNotes,
-      destroy: function () { flushNotes(); window.removeEventListener("hashchange", onHash); window.removeEventListener("pagehide", flushNotes); window.removeEventListener("beforeunload", flushNotes); document.removeEventListener("visibilitychange", onVis); document.removeEventListener("keydown", onKey); setNav(false); root.innerHTML = ""; root.classList.remove("sd-root"); }
+      destroy: function () { flushNotes(); stopMockTimer(); window.removeEventListener("hashchange", onHash); window.removeEventListener("pagehide", flushNotes); window.removeEventListener("beforeunload", flushNotes); document.removeEventListener("visibilitychange", onVis); document.removeEventListener("keydown", onKey); setNav(false); root.innerHTML = ""; root.classList.remove("sd-root"); }
     };
   }
 

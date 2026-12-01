@@ -774,7 +774,7 @@ export const topicIndexV2 = {
     },
     {
       id: "llm", title: "LLM in Java (GenAI)",
-      blurb: "Models, retrieval, tools, and a Java port. LangChain4j is not in the course.",
+      blurb: "Models, retrieval, tools, and a Java port. The course builds with Spring AI; the LangChain4j page covers the other common Java framework.",
       topics: [
         {
           id: "llm-basics", title: "LLM basics", depth: "Senior",
@@ -877,7 +877,7 @@ export const topicIndexV2 = {
         {
           id: "llm-langchain4j", title: "LangChain4j", depth: "Senior",
           days: [], coming: true,
-          summary: "Not used. The stack in the course is Spring AI.",
+          summary: "Not used in the 56-day course, which builds with Spring AI. The topic page covers LangChain4j for interviews.",
           subtopics: []
         },
         {
@@ -1275,6 +1275,204 @@ export const topicIndexV2 = {
           summary: "HikariCP settings, pool sizing, and why remote calls inside transactions exhaust the pool.",
           subtopics: []
         },
+      ]
+    },
+    {
+      id: "kafka", title: "Kafka & Messaging",
+      blurb: "Partitions, consumer groups, delivery guarantees, ordering and retries, the outbox pattern and Spring for Apache Kafka.",
+      topics: [
+        {
+          id: "kafka-core", title: "Topics, partitions and consumer groups", depth: "Senior",
+          days: [], coming: true,
+          summary: "How a partitioned log stores records, how offsets and consumer groups share work, and how rebalancing works.",
+          subtopics: []
+        },
+        {
+          id: "kafka-delivery", title: "Delivery guarantees and idempotent producers", depth: "Senior",
+          days: [], coming: true,
+          summary: "acks, retries, idempotent producers, transactions and what exactly-once really covers.",
+          subtopics: []
+        },
+        {
+          id: "kafka-ordering", title: "Ordering, retries and dead-letter topics", depth: "Senior",
+          days: [], coming: true,
+          summary: "Keys for per-entity order, retry topics without blocking a partition, and dead-letter handling.",
+          subtopics: []
+        },
+        {
+          id: "kafka-outbox", title: "Transactional outbox and idempotent consumers", depth: "Senior",
+          days: [], coming: true,
+          summary: "Publishing events without dual writes, change data capture, and consumers that tolerate duplicates.",
+          subtopics: []
+        },
+        {
+          id: "kafka-spring", title: "Spring for Apache Kafka in production", depth: "Senior",
+          days: [], coming: true,
+          summary: "KafkaTemplate, @KafkaListener, error handlers, retryable topics, concurrency and Testcontainers tests.",
+          subtopics: []
+        }
+      ]
+    },
+    {
+      id: "redis", title: "Redis & Caching",
+      blurb: "Redis data structures, caching patterns and stampedes, Spring Cache, locks and counters, and running Redis reliably.",
+      topics: [
+        {
+          id: "redis-structures", title: "Data structures and the single-threaded model", depth: "Mid",
+          days: [], coming: true,
+          summary: "Strings, hashes, lists, sets, sorted sets and streams, atomic commands, pipelining and Lua.",
+          subtopics: []
+        },
+        {
+          id: "redis-cache-patterns", title: "Cache-aside, TTLs and stampedes", depth: "Senior",
+          days: [], coming: true,
+          summary: "Cache-aside versus write-through, TTL and jitter, invalidation, stampede protection and hot keys.",
+          subtopics: []
+        },
+        {
+          id: "redis-spring", title: "Spring Cache and Spring Data Redis", depth: "Mid",
+          days: [], coming: true,
+          summary: "@Cacheable and friends, RedisCacheManager, serialisation, TTL per cache and the proxy pitfalls.",
+          subtopics: []
+        },
+        {
+          id: "redis-locks", title: "Distributed locks and counters", depth: "Senior",
+          days: [], coming: true,
+          summary: "SET NX PX locks with fencing tokens, why Redlock is debated, and atomic rate-limit counters.",
+          subtopics: []
+        },
+        {
+          id: "redis-ha", title: "Persistence, eviction, replication and Cluster", depth: "Senior",
+          days: [], coming: true,
+          summary: "RDB and AOF, maxmemory policies, replicas and Sentinel, Cluster hash slots and failover behaviour.",
+          subtopics: []
+        }
+      ]
+    },
+    {
+      id: "resilience", title: "Resilience & Observability",
+      blurb: "Timeouts, retries, circuit breakers and bulkheads with Resilience4j, plus metrics, logs, traces and SLOs.",
+      topics: [
+        {
+          id: "res-timeouts", title: "Timeouts and retries with backoff", depth: "Senior",
+          days: [], coming: true,
+          summary: "Connect and read timeouts, deadline budgets, retries with exponential backoff and jitter, and retry storms.",
+          subtopics: []
+        },
+        {
+          id: "res-circuit", title: "Circuit breakers, bulkheads and fallbacks", depth: "Senior",
+          days: [], coming: true,
+          summary: "Resilience4j circuit breaker states, bulkheads, rate limiters and safe fallbacks.",
+          subtopics: []
+        },
+        {
+          id: "res-metrics", title: "Metrics and logs with Micrometer", depth: "Senior",
+          days: [], coming: true,
+          summary: "Counters, timers and gauges, RED and USE methods, cardinality, structured logs and correlation.",
+          subtopics: []
+        },
+        {
+          id: "res-tracing", title: "Distributed tracing", depth: "Senior",
+          days: [], coming: true,
+          summary: "Trace and span context, W3C traceparent propagation, Micrometer Tracing with OpenTelemetry, and sampling.",
+          subtopics: []
+        },
+        {
+          id: "res-slo", title: "SLOs, alerting and incident response", depth: "Senior",
+          days: [], coming: true,
+          summary: "SLIs, SLOs and error budgets, burn-rate alerts, dashboards and running an incident.",
+          subtopics: []
+        }
+      ]
+    },
+    {
+      id: "dsa", title: "DSA Patterns",
+      blurb: "About 150 medium LeetCode problems grouped by pattern, with a Java 21 template for each pattern.",
+      topics: [
+        {
+          id: "dsa-two-pointers", title: "Two pointers", depth: "Mid",
+          days: [], coming: true,
+          summary: "Opposite-end and same-direction pointers on sorted arrays and strings.",
+          subtopics: []
+        },
+        {
+          id: "dsa-sliding-window", title: "Sliding window", depth: "Mid",
+          days: [], coming: true,
+          summary: "Variable and fixed windows with counts, for longest or shortest subarrays and substrings.",
+          subtopics: []
+        },
+        {
+          id: "dsa-prefix-hash", title: "Prefix sums and hashing", depth: "Mid",
+          days: [], coming: true,
+          summary: "Prefix sums with a hash map of seen values, counting and grouping by key.",
+          subtopics: []
+        },
+        {
+          id: "dsa-binary-search", title: "Binary search", depth: "Mid",
+          days: [], coming: true,
+          summary: "Search on sorted data and on the answer, with a lower-bound template.",
+          subtopics: []
+        },
+        {
+          id: "dsa-monotonic-stack", title: "Stacks and monotonic stacks", depth: "Mid",
+          days: [], coming: true,
+          summary: "Next greater element, spans, parsing and expression evaluation.",
+          subtopics: []
+        },
+        {
+          id: "dsa-heap", title: "Heaps and top K", depth: "Mid",
+          days: [], coming: true,
+          summary: "Priority queues for top K, k-way merge, scheduling and running medians.",
+          subtopics: []
+        },
+        {
+          id: "dsa-intervals", title: "Intervals", depth: "Mid",
+          days: [], coming: true,
+          summary: "Sort by start, merge, insert, and count overlaps with a sweep.",
+          subtopics: []
+        },
+        {
+          id: "dsa-linked-list", title: "Linked lists", depth: "Mid",
+          days: [], coming: true,
+          summary: "Dummy heads, fast and slow pointers, reversal and reordering.",
+          subtopics: []
+        },
+        {
+          id: "dsa-trees", title: "Trees and BST", depth: "Mid",
+          days: [], coming: true,
+          summary: "DFS returning values, BFS by level, BST properties and construction.",
+          subtopics: []
+        },
+        {
+          id: "dsa-graphs", title: "Graphs", depth: "Senior",
+          days: [], coming: true,
+          summary: "BFS and DFS on grids and graphs, topological sort, union-find and shortest paths.",
+          subtopics: []
+        },
+        {
+          id: "dsa-backtracking", title: "Backtracking", depth: "Mid",
+          days: [], coming: true,
+          summary: "Choose, explore, un-choose for subsets, permutations, combinations and boards.",
+          subtopics: []
+        },
+        {
+          id: "dsa-dp-1d", title: "Dynamic programming: 1D", depth: "Senior",
+          days: [], coming: true,
+          summary: "State, transition and base case for sequences, with tabulation and space optimisation.",
+          subtopics: []
+        },
+        {
+          id: "dsa-dp-2d", title: "Dynamic programming: 2D and strings", depth: "Senior",
+          days: [], coming: true,
+          summary: "Grids, two-string problems, knapsack-style choices and interval DP.",
+          subtopics: []
+        },
+        {
+          id: "dsa-greedy", title: "Greedy", depth: "Mid",
+          days: [], coming: true,
+          summary: "Locally optimal choices with an exchange argument, jumps, gas stations and partitions.",
+          subtopics: []
+        }
       ]
     },
   ]

@@ -56,9 +56,10 @@ try {
 
   // Today: Start here with motivation, plan, notebook prompt, streak from the existing session start.
   await go('2026-12-01', '#today');
-  const start = await page.$eval('#sd-start', el => ({ text: el.textContent, steps: el.querySelectorAll('.sd-start-steps li').length, notes: el.querySelectorAll('.sd-notebook li').length, streak: el.querySelector('.sd-streak').textContent }));
+  const start = await page.$eval('#sd-start', el => ({ text: el.textContent, steps: el.querySelectorAll('.sd-start-steps li').length, notes: el.querySelectorAll('.sd-notebook li').length, streak: document.querySelector('.sd-stat-streak').textContent, chips: el.querySelectorAll('.sd-streak').length }));
   ok(start.steps === 4 && start.notes >= 3, 'Start here shows a 4-step plan and a notebook prompt', JSON.stringify(start));
   ok(/1-day streak/.test(start.streak), 'streak counts yesterday’s session start', start.streak);
+  ok(start.chips === 0 && (await page.$$('.sd-stat-streak')).length === 1, 'Today shows the streak once (stat card only, no second chip in Start here)');
   ok(/Revision/.test(start.text) && /Speak 4 questions/.test(start.text) && start.text.includes('Notebook prompt'), 'Start here names revision, new topic, code and speaking');
   await snap(page, '01-today-start-here');
 
@@ -117,7 +118,7 @@ try {
 
   // Streak: 30 Nov session start, 1 and 2 Dec recall grades.
   await go('2026-12-02', '#today');
-  const streak = await page.$eval('#sd-start .sd-streak', el => el.textContent);
+  const streak = await page.$eval('.sd-stat-streak', el => el.textContent);
   ok(/3-day streak/.test(streak), 'streak grows with daily recall', streak);
 
   // Index shows the readiness card.
