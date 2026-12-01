@@ -10,9 +10,9 @@ The app has only **4 main tabs**. On a laptop they sit in the top bar. On a phon
 | Tab | What it is for |
 |---|---|
 | **Home** | Tonight in one screen: your streak, one motivation line, one big **Start Day N** button, and the 4 steps for tonight. |
-| **My Plan** | The 70-day plan. Tick a day when you finish it. |
+| **My Plan** | The 84-day plan. Tick a day when you finish it. |
 | **Practice** | **Due today** (spaced revision) and **Mock interview**, as two sub-tabs at the top. The small number on the tab is how many questions are due. |
-| **Library** | All 11 subjects as cards. Open a card to see its topic list; **Start / Continue** takes you to the next unfinished page. |
+| **Library** | All 12 subjects as cards. Open a card to see its topic list; **Start / Continue** takes you to the next unfinished page. |
 
 Everything else is in the **More** menu (top right): **Index & search** (every topic on one page), **AI Tutor Prompts**, **Course (56-day sessions)**, **Today's course session**, **Calendar**, **Activity & XP**, **Reminders**, **Account**, and **Find a lesson or session** (opens the old lesson list with search). Nothing was removed, and old links such as `#topic/java-hashmap`, `#plan`, `#revise`, `#mock` and `#prompts` still open the same pages.
 
@@ -72,7 +72,7 @@ You can see it on **Due today** and at the top of the **Index**.
 - It is based only on recall grades, not on pages you opened.
 - Per question: Got it = 1, Partly = ½, Missed = 0, never recalled = 0. A Got it that you leave overdue for a long time counts as ½, because memory fades.
 - It is shown per subject (LLD, HLD, Concurrency, Interview & Project Story, SQL & Databases…) as a percentage, with graded, Got it, Partly, Missed and Due counts.
-- Expect small numbers in the first weeks. With the P1 branch there are 1,500 recall questions on 150 topic pages, and the score grows as you grade more. Watch your weakest subject and give it more time.
+- Expect small numbers in the first weeks. There are now 1,960 recall questions on 196 topic pages, and the score grows as you grade more. Watch your weakest subject and give it more time.
 
 ## 6. New subjects
 - **Interview & Project Story** (7 pages, 70 questions): 60-second and 2-minute self-intro, explaining your project, 8 STAR story templates (production incident, ownership, deadline, performance fix, conflict, failure, mentoring, design decision), why switch / why this company, salary and notice period, and questions to ask the interviewer.
@@ -136,8 +136,8 @@ Every page has the same layout as before: why interviewers ask it, 3 sections, a
 - **Kafka & Messaging** (5 pages, 50 questions): core model, delivery guarantees, ordering and partitions, the outbox pattern, Spring for Apache Kafka.
 - **Redis & Caching** (5 pages, 50 questions): data structures, cache patterns and stampedes, Spring Cache with Redis, locks and counters, persistence, eviction and Cluster.
 - **Resilience & Observability** (5 pages, 50 questions): timeouts and retries, circuit breakers and bulkheads, metrics and logs, distributed tracing, SLOs and incident response.
-- **LLM in Java (GenAI)** (16 pages, 160 questions) on the existing **LLM** rows, so their days stay the same. Spring AI & RAG: Spring AI (ChatClient and advisors), RAG with chunking, embeddings, vector databases, tool calling, structured output, evaluation, and guardrails; API names follow Spring AI 2.1 (released 20 Nov 2026). Also: tokens and the context window, temperature and sampling, prompt engineering, agents, cost and latency, LangChain4j (1.24.1, 27 Nov 2026), RAG chatbot design and support assistant design. The Java programs are small simulations that run without an API key. LLM basics has no full page yet; its link opens the summary and the Day 35 session.
-- New subjects in the Index show **Coming** because they are not in the 56-day plan. Open them from the Index or from **My Plan** any time.
+- **LLM in Java (GenAI)** (16 pages, 160 questions) on the existing **LLM** rows, so their days stay the same. Spring AI & RAG: Spring AI (ChatClient and advisors), RAG with chunking, embeddings, vector databases, tool calling, structured output, evaluation, and guardrails; API names follow Spring AI 2.1 (released 20 Nov 2026). Also: tokens and the context window, temperature and sampling, prompt engineering, agents, cost and latency, LangChain4j (1.24.1, 27 Nov 2026), RAG chatbot design and support assistant design. The Java programs are small simulations that run without an API key.
+- New subjects and pages show **Not in the 56-day plan** because the old 56-session course does not teach them. That is expected: every one of them is in **My Plan**. Open them from Library, the Index or My Plan.
 
 ## 12. DSA Patterns (about 150 LeetCode problems)
 - 14 pattern pages: two pointers, sliding window, prefix sums and hashing, binary search, stacks, heaps, intervals, linked lists, trees, graphs, backtracking, DP 1D, DP 2D and greedy.
@@ -145,9 +145,23 @@ Every page has the same layout as before: why interviewers ask it, 3 sections, a
 - How to use it: read the page, type the template from memory once, then solve 2 practice problems a night from the same pattern. If you are stuck for 25 minutes, read the template again, not a solution.
 
 ## 13. My Plan (My Plan tab)
-A 70-day, 10-week plan made for your evenings, starting **Tue 1 Dec 2026**: weekdays 9–11 PM IST (about 2 hours), Saturday and Sunday about 6.5 hours. The big **Start Day N** button on Home opens your current plan-day.
+An 84-day, 12-week plan made for your evenings, starting **Tue 1 Dec 2026**: weekdays 9–11 PM IST (about 2 hours), Saturday and Sunday about 6.5 hours. The big **Start Day N** button on Home opens your current plan-day.
 - **Up next** shows one plan-day: 10 minutes of Due today, the new topic pages (each a link), a code task, and 3–4 questions to speak in Recall mode. Weekends add DSA practice, a **timed mock interview** (one every week), and from week 6 **applying** to jobs.
-- **Weeks**: 1–2 self-intro, STAR stories and core Java (plus concurrency); 3–4 Spring in depth; 5 SQL, Kafka, Redis and resilience; 6–7 LLD and HLD, and start applying; 8–10 a Spring AI RAG project, the remaining DSA patterns, revision and mocks. Every topic in the Index appears at least once.
+- **Weeks**: 1–2 self-intro, STAR stories and core Java (plus concurrency); 3–4 Spring in depth; 5 SQL, Kafka, Redis and resilience; 6–7 LLD and HLD, and start applying; 8–10 a Spring AI RAG project, the remaining DSA patterns, revision and mocks; 11 DevOps & Cloud and the new LLD machine-coding problems; 12 the new HLD case studies and a final mock week. The new SQL, core Java and Spring pages sit inside weeks 1–5 next to their subjects. Every topic in the Index appears at least once.
 - **Tick** "Mark Day N done" when you finish. The plan moves forward **only when you tick**, never by the calendar. If you miss an evening, the same day waits for you, with a small note saying how many days behind the suggested date you are. That is fine.
 - You can untick a day, or tick a later day early. Ticks are saved inside the same progress (`ai-learning-platform.study-desk.v1`); older progress loads with no days ticked.
-- One row, LLM basics, still has no full page. Its link opens a short page with the topic summary and the Day 35 session that covers it. Use that session and the official docs that night.
+- Progress saved with the old 70-day plan keeps every tick: days 1–70 keep their numbers and dates, and weeks 11–12 were added at the end. Some earlier days gained one or two new pages; if you had already ticked such a day, open the new page from Library when you have time.
+
+## 14. Gap-fill pages (Dec 2026)
+Every page has the full layout: 10 questions (2 basic, 2 mid, 3 senior, 3 scenario) with at least 2 follow-ups each.
+- **SQL query writing** (6 pages): JOINs (inner, outer, semi, anti), GROUP BY and HAVING, subqueries and CTEs, window functions, classic interview queries (Nth highest salary, top N per group, duplicates, running totals) and SQL vs NoSQL (MongoDB, Cassandra, DynamoDB). Five pages have a **Runnable SQL lab** you can read and type into any database.
+- **Core Java** (6 pages): String pool and `intern()`, `Optional`, fail-fast iterators and `ConcurrentModificationException`, ArrayList vs LinkedList, Comparable vs Comparator, functional interfaces and lambdas.
+- **Spring** (5 pages): what `SpringApplication.run` does at startup, `@Scheduled` + ShedLock, Filter vs HandlerInterceptor vs AOP, WebFlux and reactive basics, RestClient/WebClient/Feign and Spring Cloud basics (LoadBalancer, discovery, Gateway, Config).
+- **LLM**: the **LLM basics** page is now written, and a new **MCP** page follows the 2026-07-28 specification.
+- **Concurrency**: a new Fork/Join page, runnable Java programs on 10 more pages, and deeper explanations on the 12 thinnest pages.
+- **LLD** (6 new machine-coding problems): tic-tac-toe, ATM, food delivery, cab booking, pub-sub queue, key-value store with TTL.
+- **HLD** (5 new case studies): YouTube/Netflix video streaming, unique ID generator (Snowflake), web crawler, Google Docs collaborative editing, flash sale.
+- **DSA**: Tries and Union-Find pattern pages with 20 more free Medium LeetCode problems.
+- **DevOps & Cloud** (new subject, 5 pages): Docker, Kubernetes, AWS core services, CI/CD and Git.
+- 139 very short follow-up answers were rewritten as full answers, and repeated questions across pages were reworded.
+
