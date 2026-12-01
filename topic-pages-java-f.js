@@ -128,7 +128,7 @@ export const javaPagesF = {
         ['Which associations are lazy by default?', '@OneToMany and @ManyToMany.'],
         ['How do you check if it is loaded?', 'Hibernate.isInitialized(entity.getSeats()).']],
       ['Why should @ManyToOne usually be LAZY?', 'Because EAGER applies to every query and cannot be turned off per query.', 'EAGER to-one associations add joins or extra selects everywhere, often causing N+1. LAZY lets each use case fetch what it needs. It is the safe default.', 'Do not keep JPA\'s EAGER default for to-one.',
-        ['Can you override EAGER in a query?', 'No, a fetch plan cannot make an EAGER association lazy.'],
+        ['Can you override EAGER in a query?', 'Not reliably. A JPA fetch graph is meant to treat unlisted attributes as lazy, but providers may still load EAGER mappings, so declare LAZY in the mapping.'],
         ['Is lazy @OneToOne always possible?', 'Not on the inverse side without bytecode enhancement.']],
       ['What causes LazyInitializationException?', 'Accessing an uninitialised lazy association after the session closed.', 'The entity is detached when the transaction ends. A controller or serializer then touches the association. Hibernate has no session to run the query.', 'Do not blame the database.',
         ['Where does it usually appear?', 'In controllers or Jackson serialisation.'],

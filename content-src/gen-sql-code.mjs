@@ -1,4 +1,4 @@
-// Regenerates topic-pages-*-code.js (SQL, Java, Kafka, Redis, resilience, Spring AI, DSA) from notes/java-examples and their real JDK 21 output.
+// Regenerates topic-pages-*-code.js (SQL, Java, Kafka, Redis, resilience, Spring AI, LLM, DSA) from notes/java-examples and their real JDK 21 output.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const java = process.env.JAVA || 'java';
@@ -22,6 +22,9 @@ const sets = {
   'topic-pages-sai-code.js': ['saiCode', { 'llm-spring-ai': 'SaiAdvisorChain', 'llm-rag': 'SaiRagPipeline', 'llm-embeddings': 'SaiEmbeddings',
     'llm-vectordb': 'SaiVectorIndex', 'llm-tools': 'SaiToolLoop', 'llm-structured': 'SaiStructuredOutput', 'llm-eval': 'SaiEvalHarness',
     'llm-guardrails': 'SaiGuardrails' }],
+  'topic-pages-llm-code.js': ['llmCode', { 'llm-tokens': 'LlmTokenBudget', 'llm-temperature': 'LlmSampling', 'llm-prompts': 'LlmPromptTemplate',
+    'llm-agents': 'LlmAgentLoop', 'llm-cost': 'LlmCostLatency', 'llm-langchain4j': 'LlmAiServiceProxy', 'llm-rag-chatbot': 'LlmRagChatbot',
+    'llm-support': 'LlmSupportRouter' }],
   'topic-pages-dsa-code.js': ['dsaCode', { 'dsa-two-pointers': 'DsaTwoPointers', 'dsa-sliding-window': 'DsaSlidingWindow', 'dsa-prefix-hash': 'DsaPrefixHash',
     'dsa-binary-search': 'DsaBinarySearch', 'dsa-monotonic-stack': 'DsaMonotonicStack', 'dsa-heap': 'DsaHeap', 'dsa-intervals': 'DsaIntervals',
     'dsa-linked-list': 'DsaLinkedList', 'dsa-trees': 'DsaTrees', 'dsa-graphs': 'DsaGraphs', 'dsa-backtracking': 'DsaBacktracking',

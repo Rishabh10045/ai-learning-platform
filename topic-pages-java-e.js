@@ -263,7 +263,7 @@ export const javaPagesE = {
       section('java-security-pitfalls', 'Passwords, CORS and common pitfalls',
         'Store passwords only as adaptive hashes: use PasswordEncoderFactories.createDelegatingPasswordEncoder() (bcrypt by default), which prefixes the algorithm id so you can migrate later. Never log credentials or tokens. Rate limit login endpoints and lock or slow down after repeated failures.',
         'CORS is a browser rule, not a security boundary for APIs: configure allowed origins explicitly with http.cors() and a CorsConfigurationSource, never "*" together with credentials. CSRF protects cookie-authenticated browser sessions; disabling it on such apps is a real vulnerability.',
-        'Common incidents: a permitAll matcher placed before a more specific secured matcher, a forgotten actuator endpoint exposed publicly, roles checked with hasRole("ROLE_ADMIN") (double prefix), and object-level authorization missing so users can read other users\' bookings by changing an id (IDOR). Write security tests with @WithMockUser and the jwt() request post-processor for every rule.')
+        'Common incidents: a permitAll matcher placed before a more specific secured matcher, a forgotten actuator endpoint exposed publicly, roles mixed up between hasRole("ADMIN") and hasAuthority("ROLE_ADMIN") (hasRole adds the ROLE_ prefix itself), and object-level authorization missing so users can read other users\' bookings by changing an id (IDOR). Write security tests with @WithMockUser and the jwt() request post-processor for every rule.')
     ],
     steps: ['DelegatingFilterProxy → FilterChainProxy picks a SecurityFilterChain', 'Authentication filter extracts credentials (e.g. bearer JWT)', 'AuthenticationManager verifies; SecurityContext holds the user', 'AuthorizationFilter checks URL rules (401 vs 403)', 'Method security checks ownership; controller runs'],
     code: javaCode['java-security'],
@@ -272,7 +272,7 @@ export const javaPagesE = {
       'Placing a broad permitAll before specific secured matchers.',
       'Disabling CSRF on a cookie-session browser app.',
       'Checking only roles, not object ownership (IDOR).',
-      'Using hasRole("ROLE_ADMIN"), which adds the prefix twice.'
+      'Passing "ROLE_ADMIN" to hasRole() in the URL DSL, which already adds the ROLE_ prefix (Spring rejects it at startup); use hasRole("ADMIN") or hasAuthority("ROLE_ADMIN").'
     ],
     failures: [
       'A rule requestMatchers("/**").permitAll() was added above the admin rule during debugging and shipped, exposing admin endpoints.',

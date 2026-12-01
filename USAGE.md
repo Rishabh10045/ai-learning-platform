@@ -2,7 +2,7 @@
 
 This guide is for Deepak. It covers what is new, how to study with it every night, and where your progress is saved.
 
-> Status: sections 1–9 are live (PR #37). Sections 10–13 (timed mock interview, the rest of Java + Spring, Kafka, Redis, Resilience & Observability, Spring AI & RAG, DSA Patterns and My Plan) are on the branch `study-desk/p1-complete` (draft PR). They go live on https://rishabh10045.github.io/ai-learning-platform/ only after you say "live" and that PR is merged.
+> Status: sections 1–9 went live with PR #37 and sections 10–13 (timed mock interview, the rest of Java + Spring, Kafka, Redis, Resilience & Observability, the LLM pages, DSA Patterns and My Plan) with PR #38, on https://rishabh10045.github.io/ai-learning-platform/.
 
 ## 1. Start every night on Today
 Open the app. The **Today** page now starts with a **Start here** card:
@@ -114,7 +114,7 @@ Every page has the same layout as before: why interviewers ask it, 3 sections, a
 - **Kafka & Messaging** (5 pages, 50 questions): core model, delivery guarantees, ordering and partitions, the outbox pattern, Spring for Apache Kafka.
 - **Redis & Caching** (5 pages, 50 questions): data structures, cache patterns and stampedes, Spring Cache with Redis, locks and counters, persistence, eviction and Cluster.
 - **Resilience & Observability** (5 pages, 50 questions): timeouts and retries, circuit breakers and bulkheads, metrics and logs, distributed tracing, SLOs and incident response.
-- **Spring AI & RAG** (8 pages, 80 questions), on the existing **LLM** rows instead of a new subject, so their days stay the same: Spring AI (ChatClient and advisors), RAG with chunking, embeddings, vector databases, tool calling, structured output, evaluation, and guardrails. API names follow Spring AI 2.1 (released 20 Nov 2026). The Java programs are small simulations that run without an API key.
+- **LLM in Java (GenAI)** (16 pages, 160 questions) on the existing **LLM** rows, so their days stay the same. Spring AI & RAG: Spring AI (ChatClient and advisors), RAG with chunking, embeddings, vector databases, tool calling, structured output, evaluation, and guardrails; API names follow Spring AI 2.1 (released 20 Nov 2026). Also: tokens and the context window, temperature and sampling, prompt engineering, agents, cost and latency, LangChain4j (1.24.1, 27 Nov 2026), RAG chatbot design and support assistant design. The Java programs are small simulations that run without an API key. LLM basics has no full page yet; its link opens the summary and the Day 35 session.
 - New subjects in the Index show **Coming** because they are not in the 56-day plan. Open them from the Index or from **My Plan** any time.
 
 ## 12. DSA Patterns (about 150 LeetCode problems)
@@ -128,4 +128,4 @@ A 70-day, 10-week plan made for your evenings, starting **Tue 1 Dec 2026**: week
 - **Weeks**: 1–2 self-intro, STAR stories and core Java (plus concurrency); 3–4 Spring in depth; 5 SQL, Kafka, Redis and resilience; 6–7 LLD and HLD, and start applying; 8–10 a Spring AI RAG project, the remaining DSA patterns, revision and mocks. Every topic in the Index appears at least once.
 - **Tick** "Mark Day N done" when you finish. The plan moves forward **only when you tick**, never by the calendar. If you miss an evening, the same day waits for you, with a small note saying how many days behind the suggested date you are. That is fine.
 - You can untick a day, or tick a later day early. Ticks are saved inside the same progress (`ai-learning-platform.study-desk.v1`); older progress loads with no days ticked.
-- Nine LLM rows (for example LLM basics and RAG chatbot) still have no full page. Their link opens a short page with the topic summary and, where there is one, the 56-day session that covers it. Use that session and the official docs that night.
+- One row, LLM basics, still has no full page. Its link opens a short page with the topic summary and the Day 35 session that covers it. Use that session and the official docs that night.

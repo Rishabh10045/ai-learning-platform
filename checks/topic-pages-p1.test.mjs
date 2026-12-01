@@ -1,5 +1,5 @@
 // P1 subjects (new Index ids approved by Deepak): Kafka & Messaging, Redis & Caching, Resilience & Observability,
-// Spring AI & RAG (filling the existing LLM rows) and DSA Patterns. Every page fills a parent Index row, meets the
+// Spring AI & RAG plus the other LLM pages (filling the existing LLM rows) and DSA Patterns. Every page fills a parent Index row, meets the
 // topic-page bar, and shows a Java 21 model whose source and stdout match the file on disk exactly.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -11,6 +11,7 @@ import { topicPagesKafka } from '../topic-pages-kafka.js';
 import { topicPagesRedis } from '../topic-pages-redis.js';
 import { topicPagesResilience } from '../topic-pages-resilience.js';
 import { topicPagesSai } from '../topic-pages-sai.js';
+import { topicPagesLlm } from '../topic-pages-llm.js';
 import { topicPagesDsa } from '../topic-pages-dsa.js';
 import { dsaProblems, leetcodeUrl } from '../topic-dsa-problems.js';
 
@@ -20,6 +21,7 @@ export const p1 = [
   { subject: 'redis', pages: topicPagesRedis, prefix: 'Redis', count: 5 },
   { subject: 'resilience', pages: topicPagesResilience, prefix: 'Resil', count: 5 },
   { subject: 'llm', pages: topicPagesSai, prefix: 'Sai', count: 8 },
+  { subject: 'llm', pages: topicPagesLlm, prefix: 'Llm', count: 8 },
   { subject: 'dsa', pages: topicPagesDsa, prefix: 'Dsa', count: 14 }
 ];
 
@@ -102,4 +104,11 @@ test('DSA templates and sources only cite listed problems', () => {
       assert.equal(doc.title, 'LeetCode ' + p.id + ' · ' + p.title, id);
     }
   }
+});
+
+test('LLM rows: every row except llm-basics has a page; llm-basics stays the scheduled "Coming" fixture', () => {
+  const llm = topicIndexV2.subjects.find(s => s.id === 'llm');
+  const pages = { ...topicPagesSai, ...topicPagesLlm };
+  assert.equal(Object.keys(topicPagesSai).filter(id => topicPagesLlm[id]).length, 0, 'no LLM page is defined twice');
+  assert.deepEqual(llm.topics.filter(t => !pages[t.id]).map(t => t.id), ['llm-basics']);
 });

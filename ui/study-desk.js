@@ -1600,15 +1600,25 @@
       var eng = (derived.eng && derived.eng.streak) || {};
       return { current: Math.max(mine.current, eng.current || 0), best: Math.max(mine.best, eng.best || 0, mine.current, eng.current || 0), today: mine.today || !!eng.todayDone };
     }
+    // Tonight's new topic follows My Plan (the first page of the current plan-day) so Today and My Plan never disagree.
+    function planTopic() {
+      if (!opts.myPlan) return null;
+      var cur = opts.myPlan.current(data.progress.myPlan), P = opts.topicPages || {};
+      if (!cur) return null;
+      for (var i = 0; i < cur.topics.length; i++) {
+        var f = P[cur.topics[i]] && findRoadEntry(cur.topics[i]);
+        if (f) return { topicId: f.entry.id, topicTitle: f.entry.title, subjectTitle: f.subject.title, fromPlan: true };
+      }
+      return null;
+    }
     function startHere(rs) {
-      var streak = mergedStreak();
-      var due = dueList(), sug = suggestTopic(), seed = 0;
+      var due = dueList(), sug = planTopic() || suggestTopic(), seed = 0;
       for (var i = 0; i < data.today.length; i++) seed = (seed * 31 + data.today.charCodeAt(i)) % 9973;
       var line = MOTIVATION[seed % MOTIVATION.length];
       var page = sug && opts.topicPages[sug.topicId];
       var steps = h("ol", { class: "sd-start-steps" },
         h("li", null, h("strong", { text: "10 min · Revision: " }), due.length ? [due.length + " question" + (due.length === 1 ? "" : "s") + " due. ", h("a", { href: "#revise", text: "Open Due today" }), "."] : ["nothing due yet. ", h("a", { href: "#revise", text: "Recall 3 new questions" }), " to start your queue."]),
-        h("li", null, h("strong", { text: "New topic: " }), rs ? [h("a", { href: "#day-" + rs.n, text: "Session " + rs.n }), " from the 56-day plan"] : null, sug ? [rs ? ", plus the topic page " : "", h("a", { href: "#topic/" + sug.topicId, text: sug.topicTitle }), " (" + sug.subjectTitle + ", your weakest subject right now)."] : "."),
+        h("li", null, h("strong", { text: "New topic: " }), rs ? [h("a", { href: "#day-" + rs.n, text: "Session " + rs.n }), " from the 56-day plan"] : null, sug ? [rs ? ", plus the topic page " : "", h("a", { href: "#topic/" + sug.topicId, text: sug.topicTitle }), " (" + sug.subjectTitle + (sug.fromPlan ? ", today’s My Plan topic)." : ", your weakest subject right now).")] : "."),
         h("li", null, h("strong", { text: "Code: " }), rs ? ["do the practice and DSA blocks in ", h("a", { href: "#day-" + rs.n + "/practice", text: "Session " + rs.n + " practice" })] : "run the Java example on the topic page", page && page.code ? [", then run ", h("code", { text: page.code.run })] : null, "."),
         h("li", null, h("strong", { text: "Speak 4 questions: " }), sug ? ["open ", h("a", { href: "#topic/" + sug.topicId, onclick: function () { state.topicMode = "recall"; }, text: sug.topicTitle + " in Recall mode" }), ", answer 4 questions out loud and grade yourself."] : "pick any topic, switch to Recall mode and answer 4 questions out loud."));
       var note = [];
@@ -1620,8 +1630,7 @@
         if (page.questions && page.questions[0]) note.push("Write the 30-second answer to “" + page.questions[0].q + "” and one thing you must not say.");
       } else note.push("Write tonight’s topic in your own words, draw its diagram, and list 3 trade-offs.");
       return h("section", { class: "sd-card sd-start", id: "sd-start", "aria-labelledby": "sd-start-h" },
-        h("div", { class: "sd-card-h" }, h("h2", { id: "sd-start-h", text: "Start here" }),
-          h("span", { class: "sd-chip sd-streak", text: "🔥 " + streak.current + "-day streak" + (streak.best > streak.current ? " · best " + streak.best : "") + (streak.today ? "" : " · study today to keep it") })),
+        h("div", { class: "sd-card-h" }, h("h2", { id: "sd-start-h", text: "Start here" })),
         h("p", { class: "sd-motivation", text: line }),
         myPlanLink(),
         h("h3", { text: "Tonight’s plan (about 2 hours)" }), steps,

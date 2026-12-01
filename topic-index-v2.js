@@ -774,7 +774,7 @@ export const topicIndexV2 = {
     },
     {
       id: "llm", title: "LLM in Java (GenAI)",
-      blurb: "Models, retrieval, tools, and a Java port. LangChain4j is not in the course.",
+      blurb: "Models, retrieval, tools, and a Java port. The course builds with Spring AI; the LangChain4j page covers the other common Java framework.",
       topics: [
         {
           id: "llm-basics", title: "LLM basics", depth: "Senior",
@@ -877,7 +877,7 @@ export const topicIndexV2 = {
         {
           id: "llm-langchain4j", title: "LangChain4j", depth: "Senior",
           days: [], coming: true,
-          summary: "Not used. The stack in the course is Spring AI.",
+          summary: "Not used in the 56-day course, which builds with Spring AI. The topic page covers LangChain4j for interviews.",
           subtopics: []
         },
         {
