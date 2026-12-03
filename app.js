@@ -15,7 +15,8 @@ import { emptyProgress, passedAssessment, readProgress, storageKey, todayInIndia
 import { applyStudyAction } from './study-actions.js';
 import { defaultPreferences } from './study-planner.js';
 import { StudySync, defaultSyncOrigin } from './study-sync.js';
-import { accountCard } from './study-panels.js';
+import { accountCard, profileCard } from './study-panels.js';
+import { profileStorage, profileStorageKey, StudyProfiles } from './study-profiles.js';
 import { warmupLessons, depthPackets, stretchPlans } from './day-depth.js';
 import { topicIndexV2, topicProgressStatus } from './topic-index-v2.js';
 import { topicPagesLld } from './topic-pages-lld.js';
@@ -42,7 +43,7 @@ import { questionCatalog, dueQuestions, recallReadiness, recallId, studyStreak, 
 import { planDays, PLAN_WEEKS, currentPlanDay, planDaysBehind } from './topic-plan.js';
 import { pickMockQuestions, mockSummary, MOCK_LEVELS, MOCK_LEVEL_LABELS, MOCK_COUNTS, MOCK_SECONDS } from './topic-mock.js';
 import { aiPrompts, masterTutorPrompt, fillPrompt } from './topic-ai-prompts.js';
-import { createCodexAdapter, createCodexHost } from './ui/adapters/codex-adapter.js';
+import { createCodexAdapter, createCodexHost, SIDECAR_KEY } from './ui/adapters/codex-adapter.js';
 
 const S = window.StudyDeskSchedule, E = window.StudyDeskEngagement, qs = new URLSearchParams(location.search);
 const codex = { days, courses, START_DATE, courseOutline, studyLessons, sessionQA, passCount, assessmentVersion, topicLessons, getTopic,
@@ -55,12 +56,33 @@ const notice = text => { noticeEl.textContent = text || ''; noticeEl.hidden = !t
 
 const adapter = createCodexAdapter({ S, E, codex });
 const sync = new StudySync();
-const host = createCodexHost({ S, E, adapter, codex, storage: localStorage, sync, today, onError: notice });
-window.STUDY_DESK = { adapter, host };
+const profiles = new StudyProfiles(localStorage, sessionStorage);
+let host;
 let desk;
 
+const localScope = () => profiles.current ? JSON.stringify(['profile', profiles.current]) : '';
+
+function loadLearner() {
+  const account = sync.account;
+  const scope = account ? JSON.stringify(['server', account.origin, account.email]) : localScope();
+  const storage = profileStorage(localStorage, scope);
+  const accountSync = account ? {
+    account,
+    get current() { return sync.account === account ? sync.current : null; },
+    save(action) {
+      if (sync.account !== account) throw new Error('The active account changed. Retry the edit in the current account.');
+      return sync.save(action);
+    }
+  } : null;
+  host = createCodexHost({ S, E, adapter, codex, storage, sync: accountSync, today, onError: notice });
+  window.STUDY_DESK.host = host;
+}
+
+window.STUDY_DESK = { adapter };
+loadLearner();
+
 const pill = () => sync.account ? { state: sync.current ? 'signed-in' : 'syncing', label: 'Account · ' + sync.account.email }
-  : { state: 'local', label: 'Saved in this browser' };
+  : { state: 'local', label: profiles.current ? 'Profile · ' + profiles.current : 'Saved in this browser' };
 function refresh() {
   desk?.update({ progress: host.progress(), sync: pill(), today: today() });
   renderAccount();
@@ -73,12 +95,28 @@ function renderAccount(slot) {
   if (slot) accountSlot = slot;
   const body = accountSlot;
   if (!body || !body.isConnected) return;
-  body.replaceChildren(accountCard({ sync, defaultOrigin: defaultSyncOrigin(), localHasProgress: localHasProgress(), storageWarning: '',
-    login: async (origin, email, password) => { await sync.signIn(origin, email, password); host.adopt(sync.current.state); refresh(); },
-    logout: async () => { await sync.signOut(); host.reload(); refresh(); },
+  const server = () => accountCard({ sync, defaultOrigin: defaultSyncOrigin(), localHasProgress: localHasProgress(), storageWarning: '',
+    login: async (origin, email, password) => { await sync.signIn(origin, email, password); loadLearner(); refresh(); },
+    logout: async () => { await sync.signOut(); loadLearner(); refresh(); },
     pull: async () => { try { await sync.pull(); host.adopt(sync.current.state); refresh(); } catch (e) { notice(e.message); } },
     importLocal: async () => { try { await sync.importLocal(readProgress(localStorage)); host.adopt(sync.current.state); refresh(); } catch (e) { notice(e.message); } }
+  });
+  if (sync.account) {
+    body.replaceChildren(server());
+    return;
+  }
+  body.replaceChildren(profileCard({ id: profiles.current,
+    signIn: async (id, password) => { await profiles.signIn(id, password); loadLearner(); refresh(); },
+    signUp: async (id, password) => { await profiles.signUp(id, password); loadLearner(); refresh(); },
+    signOut: () => { profiles.signOut(); loadLearner(); refresh(); }
   }));
+  if (!profiles.current) {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Existing server account';
+    details.append(summary, server());
+    body.append(details);
+  }
 }
 
 async function start() {
@@ -104,7 +142,10 @@ async function start() {
   document.body.dataset.ready = 'true';
 }
 window.addEventListener('storage', event => {
-  if (sync.account || (event.key !== storageKey && event.key !== null && !String(event.key).includes('ui-sidecar'))) return;
+  if (sync.account) return;
+  const scope = localScope();
+  if (event.key !== null && event.key !== profileStorageKey(storageKey, scope) &&
+      event.key !== profileStorageKey(SIDECAR_KEY, scope)) return;
   host.reload(); refresh();
 });
 document.addEventListener('visibilitychange', async () => {

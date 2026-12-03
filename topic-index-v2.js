@@ -892,8 +892,8 @@ export const topicIndexV2 = {
           subtopics: [
             {
               id: "llm-chunking", title: "Chunking", depth: "Senior",
-              days: [], coming: true,
-              summary: "Not a lesson.",
+              days: [39], coming: false,
+              summary: "Split by structure, tune overlap, and measure retrieval against labeled examples.",
               subtopics: []
             },
           ]

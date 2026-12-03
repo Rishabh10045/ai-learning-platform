@@ -33,10 +33,12 @@ async function startBrowser(errors) {
 }
 async function signIn(page) {
   await go(page, 'account');
-  await page.waitForSelector('.sd-account-slot input[type="password"]');
-  await page.type('.sd-account-slot input[type="email"]', email);
-  await page.type('.sd-account-slot input[type="password"]', password);
-  await page.click('.sd-account-slot button[type=submit]');
+  await page.click('.sd-account-slot details > summary');
+  const form = '.sd-account-slot details form';
+  await page.waitForSelector(form + ' input[type="password"]', { visible: true });
+  await page.type(form + ' input[type="email"]', email);
+  await page.type(form + ' input[type="password"]', password);
+  await page.click(form + ' button[type=submit]');
   await page.waitForFunction(() => /Account · /.test(document.querySelector('.sd-sync')?.textContent || ''), { timeout: 8000 });
 }
 async function practice(page, id, evidence) {

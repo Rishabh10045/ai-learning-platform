@@ -230,3 +230,48 @@ export function accountCard({ sync, defaultOrigin, localHasProgress, storageWarn
   return card('Study account', el('p', {}, 'Progress currently saves in this browser. Sign in with the same study account on each browser to sync through the database.'),
     form);
 }
+
+export function profileCard({ id, signIn, signUp, signOut }) {
+  if (id) {
+    const exit = button('Sign out');
+    exit.addEventListener('click', signOut);
+    return card('Study profile', el('p', {}, id + ' · Saved in this browser'), exit);
+  }
+
+  const input = el('input', { name: 'login-id', required: true, maxlength: 64, autocomplete: 'username' });
+  const password = el('input', { name: 'login-password', type: 'password', required: true, maxlength: 128,
+    autocomplete: 'current-password' });
+  const status = el('p', { role: 'status' });
+  const submit = button('Sign in', { type: 'submit', class: 'sd-btn sd-btn-primary' });
+  const toggle = button('Create profile');
+  const form = el('form', { class: 'study-form' }, field('Login ID', input), field('Password', password),
+    el('div', { class: 'study-row' }, submit, ' ', toggle), status);
+  let creating = false;
+  toggle.addEventListener('click', () => {
+    creating = !creating;
+    submit.textContent = creating ? 'Create profile' : 'Sign in';
+    toggle.textContent = creating ? 'Back to sign in' : 'Create profile';
+    password.autocomplete = creating ? 'new-password' : 'current-password';
+    password.value = '';
+    status.textContent = '';
+    input.focus();
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    submit.disabled = true;
+    toggle.disabled = true;
+    status.textContent = creating ? 'Creating profile…' : 'Signing in…';
+    try {
+      await (creating ? signUp : signIn)(input.value, password.value);
+    } catch (error) {
+      status.textContent = error.message;
+      password.focus();
+    } finally {
+      password.value = '';
+      submit.disabled = false;
+      toggle.disabled = false;
+    }
+  });
+  return card('Study profile', el('p', {}, 'Create a profile to keep your progress separate on this browser.'), form);
+}

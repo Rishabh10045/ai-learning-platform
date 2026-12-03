@@ -2,6 +2,14 @@
 
 Study Desk has a Java-first curriculum with 56 implemented sessions, a subject tree and a daily study schedule. Sessions include English notes, readings or videos, interactive examples where relevant, hands-on assignments, quizzes and interview questions. Day 1 starts on Sunday, 22 November 2026. The standard session is two hours from 9–11 PM IST, with a 12-minute recap from Day 2. Saturday and Sunday default to 390 minutes, including the two-hour core. Preferences can change the budget without changing what counts as a completed session.
 
+## Study profiles
+
+Open **Account** and select **Create profile** to choose a login ID and password.
+Sign out and use another ID to study under a separate profile. The 56-session
+Course, My Plan ticks and study activity are kept per profile in the current
+browser. Guest progress has its own record. Use the same browser and profile
+to resume. GitHub Pages can run this flow directly.
+
 ## Run with account sync
 
 Use Node.js 24 or later. The server runs without package installation.
