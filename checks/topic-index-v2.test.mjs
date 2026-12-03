@@ -72,3 +72,20 @@ test('page presence is independent of a scheduled day', () => {
   assert.equal(topicProgressStatus(scheduled, { lessons: stored.lessons }, sessions, true), 'studied');
   assert.equal(topicProgressStatus(scheduled, stored, sessions, true), 'revised');
 });
+
+test('every Index entry resolves to a mounted topic page or a named section', async () => {
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const pages = {};
+  for (const [, name, file] of app.matchAll(/import \{ (topicPages\w+) \} from '([^']+)'/g)) {
+    Object.assign(pages, (await import(new URL(file, new URL('../app.js', import.meta.url))))[name]);
+  }
+  for (const subject of topicIndexV2.subjects) {
+    for (const topic of subject.topics) {
+      assert.ok(pages[topic.id], topic.id);
+      for (const child of topic.subtopics || []) {
+        assert.ok(pages[child.id] || pages[topic.id].sections?.some(section => section.id === child.id), child.id);
+      }
+    }
+  }
+});
