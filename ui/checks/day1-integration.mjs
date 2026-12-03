@@ -250,7 +250,11 @@ let completedBlob;
     const back = await page.evaluate(() => location.hash.slice(1));
     let A = '#pv-account';
     if (PAGE.includes('preview')) await page.$eval('#pv-account', d => { d.open = true; });
-    else { await route(page, 'account'); A = '.sd-account-slot'; }
+    else {
+      await route(page, 'account');
+      await page.click('.sd-account-slot details > summary');
+      A = '.sd-account-slot details form';
+    }
     await page.$eval(A + ' input[type=url]', (i, v) => { i.value = v; }, apiOrigin);
     await page.type(A + ' input[type=email]', 'deepak@example.test');
     await page.type(A + ' input[type=password]', 'preview-only-password-1');
